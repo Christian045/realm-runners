@@ -136,11 +136,13 @@ const assert=require('node:assert/strict');
   // A versioned main module alone does not bust an imported ./game.js URL.
   // Prevent an old cached combat engine from running after a release.
   const currentCombat=await page.evaluate(()=>performance.getEntriesByType('resource')
-    .some(entry=>entry.name.includes('/src/game.js?v=0.75.1')));
+    .map(entry=>new URL(entry.name))
+    .find(url=>url.origin===location.origin&&url.pathname.endsWith('/src/game.js')&&
+      /^\d+\.\d+\.\d+$/.test(url.searchParams.get('v')||''))?.href);
   assert.ok(currentCombat,'the browser must load the versioned combat engine');
-  const realBattle=await page.evaluate(async()=>{
+  const realBattle=await page.evaluate(async combatUrl=>{
    const [{Game},{defaultProgress}]=await Promise.all([
-    import('./src/game.js?v=0.75.1'),import('./src/progression.js')]);
+    import(combatUrl),import('./src/progression.js')]);
    const input={movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),
     attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false};
    for(const seed of [5,71,150]){
@@ -153,7 +155,7 @@ const assert=require('node:assert/strict');
     if(g.player.hp===hp)return {seed,passed:false};
    }
    return {passed:true};
-  });
+  },currentCombat);
   assert.ok(realBattle.passed,'live browser combat must damage an idle player: '+JSON.stringify(realBattle));
   // Verify deployed dungeon format and essential room types in the real browser.
   const dungeonResult=await page.evaluate(async()=>{
