@@ -22,7 +22,7 @@ const {chromium}=require('playwright');
   assert.ok(await page.locator('#dashTouch').isVisible());
   assert.ok(await page.locator('#abilityTouch').isVisible());
   await page.evaluate(async()=>{
-   const {Input}=await import('./src/input.js?v=0.75.2');
+   const {Input}=await import('./src/input.js?v=0.76.9');
    window.__dualStickProbe=new Input(document.querySelector('#gameCanvas'));
   });
   const rect=async id=>{
@@ -46,10 +46,20 @@ const {chromium}=require('playwright');
   assert.ok(state.aim.x>.9,'right stick should aim east: '+JSON.stringify(state));
   assert.equal(state.attacking,true);
   assert.ok(state.attackX>15,'attack knob must visibly follow the aim direction');
+  const extra=touch(3,left.x+10,left.y);
+  await page.evaluate(()=>document.querySelector('#joystick').addEventListener('pointerdown',()=>{
+   window.__extraStickTouch=true;
+  },{once:true}));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+   touch(1,left.x-38,left.y),touch(2,right.x+38,right.y),extra]});
+  await page.waitForFunction(()=>window.__extraStickTouch===true);
+  const afterExtra=await page.evaluate(()=>({move:window.__dualStickProbe.movement(),aim:window.__dualStickProbe.attackAim}));
+  assert.ok(afterExtra.move.x<-.8,'extra finger must not steal movement: '+JSON.stringify(afterExtra));
+  assert.ok(afterExtra.aim.x>.9,'extra finger must not disturb right-stick aim');
   fs.mkdirSync('test-output',{recursive:true});
   await page.screenshot({path:'test-output/mobile-dual-stick.png'});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
-   touch(1,left.x-38,left.y),touch(2,right.x,right.y-38)]});
+   touch(1,left.x-38,left.y),touch(2,right.x,right.y-38),extra]});
   // CDP acknowledges the gesture before its DOM pointermove is always handled.
   // Wait for the real input listener rather than sampling an old direction.
   await page.waitForFunction(()=>window.__dualStickProbe.attackAim?.y<-.9,null,{timeout:4000});
@@ -65,12 +75,28 @@ const {chromium}=require('playwright');
   assert.deepEqual(rest.move,{x:0,y:0});
   assert.equal(rest.attacking,false);
   assert.equal(rest.knob,'0px');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(4,left.x,left.y)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(4,left.x-38,left.y)]});
+  await page.waitForFunction(()=>window.__dualStickProbe.movement().x<-.8);
+  await page.evaluate(()=>{
+   window.dispatchEvent(new Event('blur'));
+   document.addEventListener('pointermove',()=>{window.__movedAfterBlur=true;},{once:true,capture:true});
+  });
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(4,left.x-20,left.y)]});
+  await page.waitForFunction(()=>window.__movedAfterBlur===true);
+  assert.deepEqual(await page.evaluate(()=>window.__dualStickProbe.movement()),{x:0,y:0},
+   'a finger held through blur must not resume movement');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(5,left.x,left.y)]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(5,left.x-38,left.y)]});
+  await page.waitForFunction(()=>window.__dualStickProbe.movement().x<-.8);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.touchscreen.tap((await rect('#dashTouch')).x,(await rect('#dashTouch')).y);
   assert.equal(await page.evaluate(()=>window.__dualStickProbe.consumeDash()),true);
   await page.touchscreen.tap((await rect('#abilityTouch')).x,(await rect('#abilityTouch')).y);
   assert.equal(await page.evaluate(()=>window.__dualStickProbe.consumeAbility()),true);
   assert.equal(await page.evaluate(()=>visualViewport.scale),1);
   assert.deepEqual(errors,[]);
-  console.log('PASS: two simultaneous mobile sticks, independent movement and directional shots');
+  console.log('PASS: independent mobile sticks, extra touch isolation, and blur recovery');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

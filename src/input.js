@@ -3,6 +3,7 @@ export class Input {
  constructor(canvas){
   this.canvas=canvas;this.keys=new Set();this.mouse={x:0,y:0,down:false,active:false};
   this.stick={x:0,y:0};this.aim={x:1,y:0};this.attackAim=null;
+  this.movePointer=null;
   this.dashQueued=false;this.abilityQueued=false;this.mobileAttack=false;this.attackPointer=null;
   this.attackTapQueued=false;this.attackTapAim=null;
   this.lobReleaseQueued=false;this.touchLobAim=null;
@@ -29,7 +30,6 @@ export class Input {
   }});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   const stick=document.querySelector('#joystick');
-  let pointer=null;
   const update=e=>{
    const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
    const dx=(e.clientX-cx)/(r.width*.34),dy=(e.clientY-cy)/(r.height*.34);
@@ -38,10 +38,15 @@ export class Input {
    stick.style.setProperty('--sx',(this.stick.x*30)+'px');
    stick.style.setProperty('--sy',(this.stick.y*30)+'px');
   };
-  stick.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);update(e)});
-  stick.addEventListener('pointermove',e=>{if(e.pointerId===pointer)update(e)});
+  stick.addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   if(this.movePointer!==null)return;
+   this.movePointer=e.pointerId;stick.setPointerCapture(e.pointerId);update(e);
+  });
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===this.movePointer)update(e)});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,e=>{
-   if(e.pointerId!==pointer)return;pointer=null;this.stick={x:0,y:0};stick.style.setProperty('--sx','0px');stick.style.setProperty('--sy','0px');
+   if(e.pointerId!==this.movePointer)return;
+   this.movePointer=null;this.stick={x:0,y:0};stick.style.setProperty('--sx','0px');stick.style.setProperty('--sy','0px');
   });
   const attack=document.querySelector('#attackTouch');
   const updateAttackAim=e=>{
@@ -98,6 +103,7 @@ export class Input {
   this.lobReleaseQueued=false;this.touchLobAim=null;
   this.dashQueued=false;
   this.abilityQueued=false;
+  this.movePointer=null;
   this.stick={x:0,y:0};
   const stick=document.querySelector('#joystick');
   if(stick){
