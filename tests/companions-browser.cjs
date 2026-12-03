@@ -1,13 +1,5 @@
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
-// Use the touch input path on the iPhone viewport. WebKit's mouse-click
-// auto-scroll can close its renderer after a live Canvas screenshot.
-async function activate(page,selector,mobile){
- const control=page.locator(selector);
- if(!mobile){await control.click();return;}
- await control.evaluate(node=>node.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'}));
- const box=await control.boundingBox();assert.ok(box,'Missing touch control: '+selector);
- await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
-}
+const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
 (async()=>{
  fs.mkdirSync('test-output',{recursive:true});
  for(const [engine,type,mobile] of [['chromium',chromium,false],['webkit',webkit,true]]){
@@ -74,7 +66,8 @@ async function activate(page,selector,mobile){
      // the mobile UI intentionally exposes only movement and directional attack.
      await live.keyboard.press('KeyQ');
      await live.waitForTimeout(800);
-     await live.screenshot({path:'test-output/companion-'+kind+'-live-'+engine+'.png'});
+     const imagePath='test-output/companion-'+kind+'-live-'+engine+'.png';
+     await captureLiveFrame(live,'test-output/companion-'+kind+'-live-'+engine+'.png',mobile);
      assert.equal(await live.evaluate(()=>visualViewport.scale),1);
      await activate(live,'#pauseBtn',mobile);
      await live.locator('[data-action="menu"]').waitFor({state:'visible'});
