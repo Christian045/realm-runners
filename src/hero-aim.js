@@ -1,3 +1,4 @@
+import {summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
 import {rifleShot,riflemanEnabled} from './glass-rifleman.js?v=0.76.8';
 import {mageReady,mageShot} from './mage-production.js?v=0.75.1';
 import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.75.1';
@@ -29,6 +30,7 @@ export function castingIntensity(action){
   progress<.64?1:Math.cos((progress-.64)/.36*Math.PI/2);
 }
 export function heroShot(p,action=p.heroAction){
+ if(p.kind==='summoner'&&summonerEnabled())return summonerShot(p,action);
  if(p.kind==='glasscannon'&&riflemanEnabled())return rifleShot(p,action);
  if(p.kind==='hunter'&&hunterProductionEnabled())return hunterIdentityEnabled()?hunterIdentityShot(p,action):hunterProductionShot(p,action);
  if(p.kind==='mage'&&mageReady())return mageShot(p,action);

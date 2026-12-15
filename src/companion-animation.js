@@ -1,7 +1,11 @@
-import {COMPANION_EMISSION} from './companion-emission.js?v=0.31.0';
+import {COMPANION_EMISSION} from './companion-emission.js?v=0.77.0';
 export const COMPANION_KINDS=Object.freeze(['bat','imp','spirit','giant']);
 export const COMPANION_ATTACKS=Object.freeze({bat:{duration:.36,cooldown:.7},imp:{duration:.30,cooldown:.48},spirit:{duration:.60,cooldown:1.05},giant:{duration:.54,cooldown:.68}});
-export function companionFacing(d={x:0,y:1}){return Math.abs(d.x)>Math.abs(d.y)?d.x<0?'left':'right':d.y<0?'up':'down';}
+export const COMPANION_FACES = Object.freeze(['down', 'downRight', 'right', 'upRight', 'up', 'upLeft', 'left', 'downLeft']);
+export function companionFacing(direction = {x: 0, y: 1}) {
+ const sector = Math.round(Math.atan2(direction.x, direction.y) / (Math.PI / 4));
+ return COMPANION_FACES[(sector + 8) % 8];
+}
 export function beginCompanionAttack(s,target){
  const spec=COMPANION_ATTACKS[s.kind],dx=target.x-s.x,dy=target.y-s.y,len=Math.hypot(dx,dy)||1;
  s.direction={x:dx/len,y:dy/len};s.cooldown=spec.cooldown;
@@ -16,10 +20,11 @@ export function advanceCompanion(s,dt,onRelease){
 }
 export function companionPose(s,time=0){
  const a=s.companionAction,direction=a?.direction||s.direction||{x:0,y:1};
- let clip='motion',progress,face=companionFacing(direction);
- if(s.vanishElapsed!==undefined){clip='vanish';progress=s.vanishElapsed/.48;face='down';}
+ let clip='motion',progress;
+ const face=companionFacing(direction);
+ if(s.vanishElapsed!==undefined){clip='vanish';progress=s.vanishElapsed/.48;}
  else if(a){clip='attack';progress=a.elapsed/a.duration;}
- else if((s.appearanceElapsed??1)<.42){clip='summon';progress=s.appearanceElapsed/.42;face='down';}
+ else if((s.appearanceElapsed??1)<.42){clip='summon';progress=s.appearanceElapsed/.42;}
  else{const duration=s.kind==='bat'?(s.moving?.42:.62):s.kind==='imp'?(s.moving?.50:.78):s.kind==='giant'?.9:1.05;progress=(s.visualTime??time)/duration;}
  return {clip,face,direction,frame:clip==='motion'?Math.floor(Math.max(0,progress)*6)%6:Math.min(5,Math.floor(Math.max(0,progress)*6)),progress:Math.min(1,Math.max(0,progress))};
 }

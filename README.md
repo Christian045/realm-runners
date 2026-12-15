@@ -1,3 +1,11 @@
+## 0.77.0 – Der neue Beschwörer
+
+Der Beschwörer trägt eine Schnabelmaske mit grünen Gläsern, einen geknickten Hexenhut und einen geteilten Reisemantel. Er hält sein aufgeschlagenes Zauberbuch mit beiden Händen. Im Lauf kann er sich zum Ziel drehen. Die Seiten bleiben dabei an den Händen und der Zauber fliegt von der Buchseite zum Ziel.
+
+Zum Runstart ruft er seinen Diener. Wer sofort losläuft oder angreift, kann die Geste ohne Wartezeit abbrechen. Fledermaus, Feuerkobold, Geist und der Riese aus dem Riesenruf haben in acht Richtungen eigene Bewegungen, Angriffe und Übergänge. Schadenswerte, Abklingzeiten und Spielstände bleiben unverändert.
+
+In der [Trainingshalle](https://christian045.github.io/realm-runners/?v=0.77.0&debugAnimations=1) lassen sich alle acht Ansichten und Aktionen Bild für Bild vergleichen. Der Browser-Test `npm run test:summoner-browser` prüft die Buchpositionen und spielt mit Maus, Tastatur und zwei Touch-Sticks im Dungeon und Turm. Die Aufnahmen liegen danach unter `test-output/summoner-*.png`.
+
 ## 0.76.6 – Magischer Kristallkarabiner
 
 Der Glaskanonier trägt ein schlankes Gewehr aus Holz und dunklem Metall mit einem kleinen Kristall im Gehäuse. Das Fadenkreuz zeigt beim Spielen mit der Maus den Zielpunkt.

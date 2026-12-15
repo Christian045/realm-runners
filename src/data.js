@@ -3,7 +3,7 @@ export const CLASSES = Object.freeze({
   hunter: { name: 'Jäger', subtitle: 'Fernkampf · schnell', hp: 100, speed: 245, damage: 15, cooldown: .24, range: 510, color: '#a8e18f', ability: 'Pfeilhagel' },
   mage: { name: 'Magier', subtitle: 'Magie · Flächenschaden', hp: 100, speed: 225, damage: 22, cooldown: .48, range: 490, color: '#c4a1ff', ability: 'Arkanschlag' },
   glasscannon:{name:'Glaskanonier',subtitle:'Kristallkarabiner · hoher Schaden, zerbrechlich',hp:100,speed:218,damage:35,cooldown:.46,range:550,color:'#e4b4fc',ability:'Kristallnova'},
-  summoner:{name:'Beschwörer',subtitle:'Diener · geringer Eigenschaden',hp:100,speed:213,damage:8,cooldown:.64,range:390,color:'#a7decd',ability:'Riesenruf'},
+  summoner:{name:'Beschwörer',subtitle:'Siegelbuch · Diener und Riesenruf',hp:100,speed:213,damage:8,cooldown:.64,range:390,color:'#a7decd',ability:'Riesenruf'},
   alchemist:{name:'Alchemist',subtitle:'Tränke · Flächen- und Statuseffekte',hp:100,speed:222,damage:18,cooldown:.63,range:410,color:'#bce78e',ability:'Große Mixtur'}
 });
 export const UPGRADES = Object.freeze([

@@ -1,20 +1,25 @@
+import {getSummonerAtlas} from './summoner.js?v=0.77.0';
 import {getGlassRifleman} from './glass-rifleman.js?v=0.76.8';
 import {getMageProduction} from './mage-production.js?v=0.75.1';
 import {getHunterProduction} from './hunter-production.js?v=0.75.1';
 import {getHeroRig,previewHeroRig} from './articulated-hero.js?v=0.68.0';
 import {drawRobedWalk,isRobedWalker} from './robed-walk.js?v=0.39.0';
 import {prepareWalkPivots,walkFrameAnchorY} from './grounded-walk.js?v=0.36.0';
-import {heroShot} from './hero-aim.js?v=0.76.8';
+import {heroShot} from './hero-aim.js?v=0.77.0';
 import {HERO_KINDS,heroPose} from './hero-animation.js?v=0.75.1';
 
 export class HeroSpriteAtlas{
  constructor(){
-  this.rifleman=getGlassRifleman();this.mage=getMageProduction();this.hunter=getHunterProduction();
-  this.rigs=Object.fromEntries(['warrior',...HERO_KINDS].map(kind=>[kind,getHeroRig(kind)]));
+  this.summoner=getSummonerAtlas();this.rifleman=getGlassRifleman();this.mage=getMageProduction();this.hunter=getHunterProduction();
+  this.rigs=Object.fromEntries(['warrior',...HERO_KINDS].map(kind=>[kind,kind==='summoner'&&this.summoner?null:getHeroRig(kind)]));
   this.kind=null;this.ready=false;this.failed=false;this.images={};this.previews={};this.generation=0;
   this.useLegacyRobedWalk=typeof window!=='undefined'&&new URLSearchParams(window.location.search).has('oldRobedWalk');
   this.previewLoading=Promise.all(['warrior',...HERO_KINDS].map(async kind=>{
    try{
+    if(kind==='summoner'&&this.summoner){
+     await this.summoner.previewLoading;
+     if(this.summoner.sheets.idle){this.previews[kind]=this.summoner.sheets.idle;return;}
+    }
     // Class selection uses the same character design as walking and idle.
     const path=kind==='warrior'?'../assets/knight/preview.png?v=0.28.0':'../assets/heroes/'+kind+'/preview.png?v=0.28.0';
     const legacy=await this.loadImage(new URL(path,import.meta.url));
@@ -36,9 +41,14 @@ export class HeroSpriteAtlas{
  select(kind){
   if(!HERO_KINDS.includes(kind)){this.release();return;}
   if(this.kind===kind)return;
-  this.kind=kind;this.ready=false;this.failed=false;this.images={};this.walkPivots={};const generation=++this.generation;
+  this.kind=kind;this.ready=false;this.failed=false;this.manifest=null;this.images={};this.walkPivots={};const generation=++this.generation;
   this.loading=(async()=>{
    try{
+    if(kind==='summoner'&&this.summoner){
+     await this.summoner.loading;
+     if(generation!==this.generation)return;
+     if(this.summoner.ready){this.ready=true;return;}
+    }
     if(kind==='glasscannon')await this.rifleman?.loading;
     if(kind==='mage')await this.mage?.loading;
     if(kind==='hunter')await this.hunter?.loading;
@@ -67,6 +77,7 @@ export class HeroSpriteAtlas{
  }
  release(){this.generation++;this.kind=null;this.ready=false;this.images={};this.walkPivots={};this.manifest=null;}
  draw(ctx,p,time){
+  if(p.kind==='summoner'&&this.summoner?.draw(ctx,p,time))return true;
   if(p.kind==='glasscannon'&&this.rifleman?.draw(ctx,p,time))return true;
   if(p.kind==='hunter'&&this.hunter?.draw(ctx,p,time))return true;
   if(p.kind==='mage'&&this.mage?.draw(ctx,p,time))return true;
@@ -160,6 +171,7 @@ export class HeroSpriteAtlas{
   ctx.restore();
  }
  preview(ctx,kind,width,height,time){
+  if(kind==='summoner'&&this.summoner&&!this.summoner.failed)return this.summoner.preview(ctx,width,height,time);
   if(kind==='glasscannon'&&this.rifleman?.preview(ctx,width,height,time))return true;
   if(kind==='hunter'&&this.hunter?.preview(ctx,width,height,time))return true;
   if(kind==='mage'&&this.mage?.preview(ctx,width,height,time))return true;
@@ -179,7 +191,7 @@ export class HeroSpriteAtlas{
  }
 }
 
-const COLORS={hunter:['#daf1ba','#81b46d'],mage:['#eaffff','#75e8f0'],glasscannon:['#fff3ff','#bb87d5'],summoner:['#ddc5ff','#8761c7'],alchemist:['#eeffce','#9fcd6a']};
+const COLORS={hunter:['#daf1ba','#81b46d'],mage:['#eaffff','#75e8f0'],glasscannon:['#fff3ff','#bb87d5'],summoner:['#e6ffdb','#86cba3'],alchemist:['#eeffce','#9fcd6a']};
 export function drawHeroRelease(ctx,e,alpha){
  const colors=COLORS[e.kind]||COLORS.mage,t=1-alpha;
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle||0);ctx.globalAlpha=alpha;

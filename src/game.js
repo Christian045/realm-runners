@@ -1,13 +1,14 @@
+import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
 import {knightStrikePlanted,knightProductionImpact} from './knight-production.js?v=0.75.0';
-import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.31.0';
+import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.77.0';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
-import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.76.8';
+import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.77.0';
 import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.75.1';
 import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.75.1';
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
-import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.76.8';
+import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.77.0';
 import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.26.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.21.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
@@ -191,6 +192,10 @@ export class Game {
   this.statisticsSaveClock=0;this.ambientClock=9;
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
   this.servant=kind==='summoner'?{kind:this.servantChoice,x:this.player.x-30,y:this.player.y-30,radius:11,cooldown:0,healClock:0,direction:{x:0,y:1},appearanceElapsed:0,visualTime:0,friendly:true,path:[],pathClock:0,stuckClock:0}:null;
+  if(this.servant&&summonerEnabled()){
+   this.player.summonElapsed=0;
+   this.player.summonDirection=normalized(this.servant.x-this.player.x,this.servant.y-this.player.y);
+  }
   this.camera.x=this.player.x-this.camera.w/2;this.camera.y=this.player.y-this.camera.h/2;
   this.playSound('start');
   this.notify();
@@ -495,6 +500,7 @@ export class Game {
   // The right-hand attack stick owns facing while the left stick still moves.
   p.touchAiming=Boolean((this.input.mobileAttack&&this.input.attackAim)||
    (this.input.attackTapQueued&&this.input.attackTapAim));
+  if(p.kind==='summoner')p.summonerAimActive=Boolean(this.input.mouse?.active);
   const moveFromX=p.x,moveFromY=p.y;
   let locomotionDash=p.dashTimer>0;
   p.attackTimer=Math.max(0,(p.attackTimer||0)-dt);
@@ -558,6 +564,14 @@ export class Game {
    }
   }else if(attacking&&p.attackCooldown<=0&&!(p.hurtTimer>.20))this.attack();
   if(this.input.consumeAbility()&&p.abilityCooldown<=0)this.ability();
+  if(p.summonElapsed<SUMMON_DURATION){
+   const previous=p.summonElapsed;
+   const interrupted=p.moving||p.heroAction||p.hurtTimer>0||attacking;
+   p.summonElapsed=interrupted?SUMMON_DURATION:Math.min(SUMMON_DURATION,previous+dt);
+   if(!interrupted&&previous<SUMMON_DURATION/2&&p.summonElapsed>=SUMMON_DURATION/2&&this.servant){
+    this.linkSummon(summonerShot(p),this.servant);
+   }
+  }
   this.entrance(this.dungeon.roomAt(p.x,p.y));
   this.updateEnemies(dt);
   if(this.mode!=='playing')return;
@@ -694,6 +708,7 @@ export class Game {
     kind==='summoner'?p.damage*.32:shotDamage,
     ['mage','glasscannon','summoner'].includes(kind),false,shotSpeed);
    this.projectiles[this.projectiles.length-1].magicSplash=kind==='mage';
+   if(kind==='summoner')this.projectiles.at(-1).spellColor='#a4dfbf';
    if(kind==='mage')this.projectiles.at(-1).spellColor=p.specialization==='pyromancer'?'#ffb866':p.specialization==='cryomancer'?'#a4efff':'#75e8f0';
    if(kind==='hunter'&&p.specialization==='marksman'){
      const bolt=this.projectiles[this.projectiles.length-1];
@@ -728,6 +743,9 @@ export class Game {
   this.spawnProjectile(shot.x,shot.y+height,direction,damage,magic,hostile,speed);
   const bullet=this.projectiles.at(-1);bullet.visualHeight=height;
   bullet.launchStart={x:shot.mount.x,y:shot.mount.y+height};
+ }
+ linkSummon(shot,ally){
+  this.effects.push({type:'grimoire-link',x:shot.x,y:shot.y,toX:ally.x,toY:ally.y-12,life:.30,maxLife:.30});
  }
  heroReleaseEffect(action){
   const p=this.player,shot=heroShot(p,action);
@@ -821,6 +839,7 @@ export class Game {
    const valid=this.dungeon.canMove(center.x,center.y,25,false);
    const x=valid?center.x:p.x,y=valid?center.y:p.y;
    this.giant={x,y,kind:'giant',radius:25,friendly:true,life:3.8,maxLife:3.8,cooldown:0,direction:{...aim},appearanceElapsed:0,visualTime:0};
+   if(summonerEnabled())this.linkSummon(shot,this.giant);
    if(hasRunPower(p,'servantAegis'))p.shield=Math.min(45,Math.max(0,p.shield||0)+12);
    this.createEffect('ring',x,y,'#e7c3a0',.75,85);
    this.createEffect('text',x,y-70,'RIESENRUF','#f4d4a4',.9);

@@ -21,7 +21,21 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       if(!atlas.ready)throw new Error('Failed atlas '+kind);
       const c=document.createElement('canvas');c.width=192;c.height=192;const ctx=c.getContext('2d');
       let minUnique=6,minPixels=1e9,edges=0;
-      for(const face of ['down','right','up','left'])for(let row=0;row<7;row++){
+      if(kind==='summoner'){
+       // Inspect the mounted production sheets, including each of the eight book views.
+       for(const [clip,sheet] of Object.entries(atlas.summoner.sheets)) {
+        if(sheet.width!==768||sheet.height!==768)throw Error('Invalid grimoire '+clip);
+        for(let row=0;row<8;row++){const hashes=new Set();
+         for(let frame=0;frame<8;frame++){
+          ctx.clearRect(0,0,96,96);ctx.drawImage(sheet,frame*96,row*96,96,96,0,0,96,96);
+          const pixels=ctx.getImageData(0,0,96,96).data;let count=0,hash=2166136261;
+          for(let offset=3;offset<pixels.length;offset+=4)if(pixels[offset]>30){count++;hash=Math.imul(hash^(offset+pixels[offset-3]),16777619);}
+          minPixels=Math.min(minPixels,count);hashes.add(hash);
+         }
+         if(clip!=='idle')minUnique=Math.min(minUnique,hashes.size);
+        }
+       }
+      }else for(const face of ['down','right','up','left'])for(let row=0;row<7;row++){
        const hashes=new Set();
        for(let col=0;col<6;col++){
         const f=atlas.manifest.frames[face][row*6+col];
@@ -40,7 +54,7 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       // Validate the actual layered renderer, not only the original full-body atlas.
       const {heroShot}=await import('./src/hero-aim.js?v=0.31.0');
       let rigFrames=0;
-      if(atlas.manifest.aimRig){
+      if(atlas.manifest?.aimRig){
        for(const f of [...Object.values(atlas.manifest.aimRig.frames).flat(),...atlas.manifest.aimRig.weapons]){
         if(f.x<0||f.y<0||f.x+f.w>atlas.images.aim.width||f.y+f.h>atlas.images.aim.height)throw new Error('Invalid rig UV '+kind);
         rigFrames++;

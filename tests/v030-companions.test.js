@@ -1,8 +1,10 @@
+import {readFile} from 'node:fs/promises';
+import {createCanvas, loadImage} from '@napi-rs/canvas';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/game.js';
 import {defaultProgress} from '../src/progression.js';
-import {COMPANION_ATTACKS,beginCompanionAttack,advanceCompanion,companionPose,companionShot} from '../src/companion-animation.js';
+import {COMPANION_ATTACKS,COMPANION_FACES,beginCompanionAttack,advanceCompanion,companionPose,companionShot} from '../src/companion-animation.js';
 import {CompanionSpriteAtlas} from '../src/companion-sprites.js';
 function scene(kind='bat'){
  const input={movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false};
@@ -62,5 +64,42 @@ test('a wall appearing during the windup blocks bites and spell releases',()=>{
  for(const kind of ['bat','imp','spirit']){
   const {g,s,e}=scene(kind);beginCompanionAttack(s,e);g.dungeon.isBlocked=()=>true;
   g.updateServant(COMPANION_ATTACKS[kind].duration/3);assert.equal(e.hp,1000);assert.equal(g.projectiles.length,0);assert.ok(!g.effects.some(f=>f.type==='companion-release'));
+ }
+});
+
+
+test('painted familiar bodies and release hands follow every facing through arrival, attack and dismissal', async()=>{
+ for(const kind of ['bat', 'imp', 'spirit', 'giant']) {
+  const folder = new URL('../assets/companions/'+kind+'/', import.meta.url);
+  const atlas = JSON.parse(await readFile(new URL('atlas.json', folder), 'utf8'));
+  const image = await loadImage(await readFile(new URL('atlas.png', folder)));
+  const ctx = createCanvas(image.width, image.height).getContext('2d');
+  ctx.drawImage(image, 0, 0);
+  assert.ok(image.width <= 2048 && image.height <= 2048);
+  for(const [index, face] of COMPANION_FACES.entries()) {
+   const radians = index*Math.PI/4;
+   const direction = {x:Math.sin(radians), y:Math.cos(radians)};
+   const servant = {kind, x:100, y:100, direction, appearanceElapsed:0};
+   assert.equal(companionPose(servant).face, face);
+   servant.vanishElapsed = .1;
+   assert.equal(companionPose(servant).face, face);
+   const strips = [atlas.frames.motion[face], atlas.frames.attack[face],
+    atlas.transitions.summon[face], atlas.transitions.vanish[face]];
+   for (const strip of strips) {
+    assert.equal(strip.length, 6);
+    for (const f of strip) {
+     assert.ok(f.w > 0 && f.h > 0 && f.x >= 0 && f.y >= 0);
+     assert.ok(f.x + f.w <= image.width && f.y + f.h <= image.height);
+    }
+   }
+   if(kind==='imp' || kind==='spirit') {
+    const action = beginCompanionAttack(servant, {x:100+180*direction.x, y:100+180*direction.y});
+    const shot = companionShot(servant, action), f=atlas.frames.attack[face][2];
+    const x = shot.x-servant.x, y = shot.y-servant.y;
+    assert.deepEqual([x, y], atlas.emission[face]);
+    const [r,g,b,a] = ctx.getImageData(f.x+f.anchorX+x, f.y+f.anchorY+y, 1, 1).data;
+    assert.ok(a>160 && (kind==='imp' ? r>197 && g>95 : b>165 && g>130), `${kind} ${face} shot missed its painted hand`);
+   }
+  }
  }
 });

@@ -10,7 +10,7 @@
 - **Gemeinsamer Anker:** Ausgabe \`(72,118)\`, Autorengrid \`(36,59)\`. Die Figur bleibt über alle Clips auf demselben Weltpunkt. Beim Gehen steht jeweils ein Fuß glaubwürdig am Boden; der andere darf sich sichtbar anheben. Der *Körper* darf leicht bobben, der Weltanker darf nicht springen.
 - **Proportionen:** verbindliche Referenz des fertig abgenommenen Ritters für Kopf-/Helm-, Schulter-, Rumpf-, Arm-, Bein- und Waffenmaß. Andere Klassen dürfen bewusste Silhouetten-Unterschiede haben, aber keinen zufälligen Kopf- oder Maßstabwechsel zwischen Frames.
 - **Licht:** einheitlich diffus von **links oben**; oben/links Lichtkanten, unten/rechts Schatten. Deutliche, kontrollierte 1-Pixel-Lichter; kein uneinheitliches Airbrush-Shading.
-- **Palette:** dunkle Konturen, gedämpfte Metall-, Leder- und Stofffarben, wenige akzentuierte Highlights. Identitätsfarben: Ritter **Stahl/Blau/Gold**; Magier **Violett/Arkan** (Feuer/Eis unterscheidbar); Bogenschütze **Waldgrün/Braun**; Glaskanonier **Petrol/Kristall**; Beschwörer **Dunkelviolett/Türkis**; Alchemist **Ocker/Kupfer/Grün**.
+- **Palette:** dunkle Konturen, gedämpfte Metall-, Leder- und Stofffarben, wenige akzentuierte Highlights. Identitätsfarben: Ritter **Stahl/Blau/Gold**; Magier **Violett/Arkan** (Feuer/Eis unterscheidbar); Bogenschütze **Waldgrün/Braun**; Glaskanonier **Petrol/Kristall**; Beschwörer **Petrol/Elfenbein/Messing**; Alchemist **Ocker/Kupfer/Grün**.
 - **Mobile first:** Waffen, Klasse, Blickrichtung, Beine und Hauptaktionspose müssen in der üblichen iPhone-Spielgröße lesbar bleiben. Details, die nur in 800%-Zoom funktionieren, sind sekundär.
 - **Identitätskontinuität:** Helm/Gesicht, Kleidung, Rüstung, Farbbereiche, Körpergröße, Umhang, Waffenhand und Proportionen dürfen bei Clip- und Richtungswechsel **nicht** neu erfunden werden.
 
@@ -52,7 +52,7 @@ Für jede Klasse existiert genau **ein** freigegebenes Model Sheet mit: Vorder-,
 | **Magier** | Stab fest in Händen/Hand; Robe mit echten, sichtbaren Schritten. | Stab hebt sich, Kanalisierung, Feuer-/Eis-/Arkan-Geschoss startet an der Stabspitze, danach Recovery. |
 | **Bogenschütze** | Bogen + Köcher, bei Nahkampf ggf. Dolch; Hand-/Sehnenpunkte passen. | Pfeil einlegen, spannen, lösen; Projektil aus dem Bogen und in tatsächlicher Zielrichtung. |
 | **Glaskanonier** | **Gewehr statt Stab/Dolch**; beidhändiger Griff, klarer Lauf/Mündungsanker. | Anschlagen, präzise Schussabgabe, kleiner Rückstoß, Geschoss entsteht an der Mündung — nie am Torso. |
-| **Beschwörer** | Leere/zaubernde Hand, dunkelmagische Akzente; Robe lässt Beinbewegungen erkennen. | Hand nach vorn, Projektil/Fluch aus der Hand; Begleiteranimationen getrennt und ohne versehentliche Verdopplung. |
+| **Beschwörer** | Schnabelmaske, geknickter Hexenhut, geteilter Mantel mit sichtbaren Schritten, offenes Siegelbuch in beiden Händen. | Die Buchhaltung folgt acht Blickrichtungen. Geschosse, Dienerruf und Riesenruf beginnen auf der leuchtenden Seite. Begleiter haben eigene Bewegungs- und Angriffsphasen. |
 | **Alchemist** | Flaschen und Wurfhand; eigenständige Körperpose. | Ausholen, erkennbare Flugbahn, Wurf-Release aus der Faust; PC-Mauszielung und iPhone-Langdruck stimmen überein. |
 
 Alle Klassen verwenden die **gleiche technische Export- und Abnahmepipeline**, nicht dieselbe beliebig gefärbte Angriffsanimation.

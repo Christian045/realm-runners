@@ -1,2 +1,2 @@
-// Casting points sampled from the actual release-frame art by pack-companions.cjs.
-export const COMPANION_EMISSION={"bat":{},"imp":{"down":[-10,-8],"right":[30,-22],"up":[19,-47],"left":[-32,-31]},"spirit":{"down":[39,-41],"right":[39,-45],"up":[-17,-66],"left":[-37,-55]},"giant":{}};
+// Painted release-frame sockets, in world pixels relative to the familiar.
+export const COMPANION_EMISSION={"bat":{},"imp":{"down":[-12,-23],"downRight":[23,-22],"right":[25,-28],"upRight":[22,-34],"up":[17,-36],"upLeft":[-23,-34],"left":[-26,-28],"downLeft":[-24,-22]},"spirit":{"down":[25,-36],"downRight":[31,-38],"right":[35,-40],"upRight":[27,-46],"up":[-22,-50],"upLeft":[-28,-46],"left":[-36,-40],"downLeft":[-32,-38]},"giant":{}};

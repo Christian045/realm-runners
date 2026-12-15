@@ -10,7 +10,7 @@ Use dark colored outlines and small opaque pixel clusters, with three to five ma
 | --- | --- | --- |
 | Knight | Closed steel helmet, restrained gold trim, red cape, one silver sword | Right-hand blade contact |
 | Mage | Blue/violet robe with gold trim, fixed staff and crystal | Staff crystal |
-| Summoner | Dark violet robe, pale face, green-violet magic | Extended palm |
+| Summoner | Petrol travelling coat, ivory beak, brass lenses, open burgundy grimoire | Illuminated parchment under the turning page |
 | Hunter | Green hood/cloak, brown leather, bow and close-range daggers | Arrow nock and string release |
 | Glass cannon | Broad hat, dark leather, red cape, two-handed rifle | Barrel muzzle |
 | Alchemist | Brown/green clothing, belt bottles and throwing hand | Bottle release from fingers |
@@ -22,6 +22,16 @@ All actors need N, NE, E, SE, S, SW, W and NW views. Do not mirror the right han
 The production atlas stores eight directional rows of torso, garment, upper arm, forearm, off arm, two legs and weapon. A connected-component index records the exact transparent source bounds; generated art is not assumed to follow a perfect grid. Runtime poses supply foot, pelvis, shoulder, hand and weapon-tip anchors. The same source parts are reused throughout each direction. Tests render on a padded 256×256 canvas and reject empty or clipped output. The artwork is sampled with smoothing disabled.
 
 The event contract remains knight hit frame 3/8 for attack 1, 4/8 for attacks 2/3, and ranged release frame 3/6. Artwork may have additional presentation frames, but gameplay must continue to trigger exactly once at the same normalized time unless a separately tested balance change is intended.
+
+## Summoner and familiars, 0.77.0
+
+The summoner uses painted full-body sheets in `assets/heroes/summoner/grimoire/`. Each sheet contains eight frames per row in 96×96 cells. The rows run S, SW, W, NW, N, NE, E, SE. The sole anchor is (48, 88). Idle loads for the class card. Selecting the class also loads walk, attack, summon, special, dash, hurt and death.
+
+Keep the gloves and grimoire together. The original ranged event at half duration samples frame index 4. The shot and both summoning links use the same local page coordinates as the artwork. When moving during an attack or special, the lower portion from row 70 follows the distance-based gait. Aiming back along the movement vector reverses the gait.
+
+The production inputs are `turnaround.png`, `invocation.png` and `fall-keys.png`. Use the three `tools/pack-summoner-*.py` scripts with Pillow, NumPy and SciPy to rebuild the motion and action sheets. The spell packer also writes `src/summoner-book.js`. Commit the sheet and its page coordinates together.
+
+For each familiar, motion, attack, appearance and disappearance use six frames in each of eight views. The directional appearance and disappearance strips are in `atlas.json` under `transitions`. The two ranged familiars use their own calibrated origins in `src/companion-emission.js`. Run `npm run test:summoner-browser` with Playwright Chromium installed and port 8000 free for the in-game gallery and combat checks.
 
 ## Acceptance gate
 

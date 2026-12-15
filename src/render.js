@@ -1,8 +1,8 @@
-import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.31.0';
-import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.76.8';
+import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
+import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.77.0';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.75.1';
-import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.76.8';
+import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.77.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
 import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.26.0';
 import {drawTowerVictory} from './tower-visuals.js';
@@ -209,9 +209,12 @@ export class Renderer {
   if(!p)return;
   const c=this.ctx,k=CLASSES[p.kind],f=p.direction||{x:0,y:1};
   const face=weaponFacing(f);
-  if(p.kind!=='warrior'&&this.heroes?.ready&&this.heroes.kind===p.kind){
+  const grimoire=p.kind==='summoner'?this.heroes?.summoner:null;
+  const hasBookPose=Boolean(grimoire?.sheets?.idle);
+  if(grimoire&&!grimoire.failed&&!hasBookPose)return;
+  if(p.kind!=='warrior'&&(this.heroes?.ready||hasBookPose)&&this.heroes.kind===p.kind){
    const groundedHunter=p.kind==='hunter'&&this.heroes.hunter?.ready;
-   if(groundedHunter||p.kind==='glasscannon'&&this.heroes.rifleman?.ready||p.kind==='mage'&&this.heroes.mage?.ready){c.save();c.fillStyle='#060e1399';c.beginPath();c.ellipse(p.x,p.y+1,groundedHunter?21:19,4,0,0,Math.PI*2);c.fill();c.restore();}
+   if(hasBookPose||groundedHunter||p.kind==='glasscannon'&&this.heroes.rifleman?.ready||p.kind==='mage'&&this.heroes.mage?.ready){c.save();c.fillStyle='#060e1399';c.beginPath();c.ellipse(p.x,p.y+1,groundedHunter?21:19,4,0,0,Math.PI*2);c.fill();c.restore();}
    else this.shadow(p.x,p.y,p.radius+5);
    this.heroes.draw(c,p,time);
    if(p.shield>0){c.save();c.strokeStyle='#bfb0ee';c.globalAlpha=.5;c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,26,0,Math.PI*2);c.stroke();c.restore();}
@@ -393,7 +396,7 @@ export class Renderer {
    if(b.large){c.strokeStyle='#e5efb8';c.lineWidth=2;c.strokeRect(-8,-10,16,20);}
    c.restore();return;
   }
-  const color=b.hostile?'#ff8198':b.summonShot==='imp'?'#ff9a50':b.summonShot==='spirit'?'#b4b0ff':b.magic?'#c2a1ff':b.charged?'#c6fba1':'#e3d89e';
+  const color=b.hostile?'#ff8198':b.summonShot==='imp'?'#ff9a50':b.summonShot==='spirit'?'#b4b0ff':b.magic?(b.spellColor||'#c2a1ff'):b.charged?'#c6fba1':'#e3d89e';
   c.save();c.shadowColor=color;c.shadowBlur=b.magic||b.charged?15:7;c.fillStyle=color;
   if(!b.hostile&&!b.magic){
    // Razor-sharp arrowheads make direction and charged penetration visible.
@@ -411,7 +414,14 @@ export class Renderer {
  effect(e){
   const c=this.ctx,alpha=clamp(e.life/e.maxLife,0,1);
   c.save();c.globalAlpha=alpha;c.strokeStyle=e.color;c.fillStyle=e.color;
-  if(e.type==='companion-vanish'){
+  if(e.type==='grimoire-link'){
+   const t=1-alpha,controlY=Math.min(e.y,e.toY)-10;
+   c.strokeStyle='#8ccda7';c.lineWidth=1;c.globalAlpha=alpha*.6;
+   c.beginPath();c.moveTo(e.x,e.y);c.quadraticCurveTo((e.x+e.toX)/2,controlY,e.toX,e.toY);c.stroke();
+   c.fillStyle='#edffda';c.globalAlpha=alpha;
+   c.fillRect(Math.round(e.x+(e.toX-e.x)*t)-1,Math.round((1-t)**2*e.y+2*(1-t)*t*controlY+t*t*e.toY)-1,3,3);
+   c.restore();return;
+  }else if(e.type==='companion-vanish'){
    c.restore();this.companions.draw(c,{kind:e.kind,x:e.x,y:e.y,direction:e.direction,vanishElapsed:e.maxLife-e.life},0);return;
   }else if(e.type==='companion-release'||e.type==='companion-impact'||e.type==='companion-heal'){
    c.restore();drawCompanionEffect(c,e,alpha);return;

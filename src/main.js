@@ -1,10 +1,10 @@
-import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.76.8';
-import {CLASSES} from './data.js?v=0.76.8';
+import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.77.0';
+import {CLASSES} from './data.js?v=0.77.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.76.9';
-import {Game} from './game.js?v=0.76.8';
-import {Renderer} from './render.js?v=0.76.8';
+import {Game} from './game.js?v=0.77.0';
+import {Renderer} from './render.js?v=0.77.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.21.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -426,6 +426,10 @@ function animateMenuPreviews(now){
  lastMenuPreview=tick;lastMenuArt=art;
  for(const preview of document.querySelectorAll('#panelContent canvas[data-companion]'))renderer.companions.preview(preview.getContext('2d'),preview.dataset.companion,preview.width,preview.height,reducedMotion?0:now/1000);
  for(const preview of document.querySelectorAll('#panelContent canvas[data-hero]')){
+  if(preview.dataset.hero==='summoner'&&renderer.heroes.summoner&&!renderer.heroes.summoner.failed){
+   if(preview.width!==96){preview.width=96;preview.height=108;}
+   renderer.heroes.summoner.preview(preview.getContext('2d'),preview.width,preview.height,reducedMotion?0:now/1000);continue;
+  }
   if(preview.dataset.hero==='warrior'&&renderer.knight?.ready){
    if(preview.width!==96){preview.width=96;preview.height=108;}
    renderer.knight.preview(preview.getContext('2d'),preview.width,preview.height,now/1000);continue;

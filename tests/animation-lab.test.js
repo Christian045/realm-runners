@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {labSample,LAB_KINDS,LAB_DIRECTIONS,LAB_STATES} from '../src/animation-lab.js';
+import {summonerPose,summonerShot,SUMMON_DURATION} from '../src/summoner.js';
 import {hunterPose} from '../src/hunter-production.js';
 import {magePose} from '../src/mage-production.js';
 import {knightPose} from '../src/knight-animation.js';
@@ -12,12 +13,12 @@ test('all six production actors sample every state in eight directions without t
   let samples=0;
   for(const kind of LAB_KINDS)for(const state of Object.keys(LAB_STATES))for(const direction of LAB_DIRECTIONS)for(const t of [0,.25,.375,.5,.75,1]){
    const {player,pose,shot}=labSample(kind,state,direction,t,true);
-   assert.equal(player.kind,kind);assert.ok(Number.isInteger(pose.frame));assert.ok(pose.frame>=0&&pose.frame<(kind==='warrior'?8:6));
+   assert.equal(player.kind,kind);assert.ok(Number.isInteger(pose.frame));assert.ok(pose.frame>=0&&pose.frame<(['warrior','summoner'].includes(kind)?8:6));
    assert.ok(['up','down','left','right'].includes(pose.face));
    if(shot)assert.ok([shot.x,shot.y,shot.aim.x,shot.aim.y].every(Number.isFinite));
    samples++;
   }
-  assert.equal(samples,3168);
+  assert.equal(samples,3456);
  }finally{globalThis.localStorage=original;}
 });
 test('attack phases use real clip event boundaries and combo identities',()=>{
@@ -53,5 +54,59 @@ test('the mage preview completes all eight real-distance walk phases alongside t
   }
   assert.equal(frames.size,8);
   assert.equal(magePose(labSample('mage','walk',direction,1).player).walkFrame,0);
+ }
+});
+
+test('the grimoire locks to eight poses but the spell follows the exact pointer',()=>{
+ const rows=new Set();
+ for(const d of LAB_DIRECTIONS){
+  const {player,pose,shot}=labSample('summoner','attack',d,.5);
+  rows.add(pose.row);
+  assert.equal(pose.frame,4);
+  for(const delta of [-.22,.22]){
+   const angle=Math.atan2(d.y,d.x)+delta;
+   const direction={x:Math.cos(angle),y:Math.sin(angle)};
+   const target={x:player.x+direction.x*180,y:player.y+direction.y*180};
+   const action={...player.heroAction,direction,target};
+   const release=summonerShot(player,action);
+   assert.deepEqual(release.mount,shot.mount);
+   assert.equal(summonerPose(player,0,action).row,pose.row);
+   const dx=target.x-release.x,dy=target.y-release.y;
+   assert.ok(Math.abs(dx*release.aim.y-dy*release.aim.x)<1e-8);
+   assert.ok(dx*release.aim.x+dy*release.aim.y>0);
+  }
+ }
+ assert.equal(rows.size,8);
+});
+
+test('summoner keeps the same walking phase through a cast while backpedalling',()=>{
+ for(const d of LAB_DIRECTIONS){
+  const phases=new Set();
+  for(let i=0;i<8;i++){
+   const {player}=labSample('summoner','walk',d,(i+.1)/8);
+   player.heroMoveDirection={x:-d.x,y:-d.y};
+   player.summonerAimActive=true;
+   const walk=summonerPose(player);
+   const {player:casting}=labSample('summoner','attack',d,.5);
+   const attack=summonerPose(player,0,casting.heroAction);
+   assert.equal(walk.row,attack.row);
+   assert.equal(walk.frame,attack.gait);
+   phases.add(walk.frame);
+   player.summonerAimActive=false;
+   player.touchAiming=true;
+   assert.deepEqual(summonerPose(player),walk);
+  }
+  assert.equal(phases.size,8);
+ }
+});
+
+test('the opening summon yields immediately to input, damage and death',()=>{
+ const d=LAB_DIRECTIONS[1];
+ const {player}=labSample('summoner','summon',d,.5);
+ assert.equal(summonerPose(player).clip,'summon');
+ assert.equal(summonerPose({...player,summonElapsed:SUMMON_DURATION}).clip,'idle');
+ for(const clip of ['walk','attack','special','dash','hurt','death']){
+  const next=labSample('summoner',clip,d,.25).player;
+  assert.equal(summonerPose({...player,...next}).clip,clip);
  }
 });
