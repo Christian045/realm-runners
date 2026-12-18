@@ -204,7 +204,7 @@ export class Game {
   this.notify();
  }
  move(entity,dx,dy,r=entity.radius){
-  if(entity!==this.player&&Math.hypot(dx,dy)>.01){entity.moving=true;entity.moveX=dx;entity.moveY=dy}
+  if(entity!==this.player&&Math.hypot(dx,dy)>.01){entity.moving=true;entity.moveX=dx;entity.moveY=dy;entity.lastFacing={x:dx,y:dy};entity.stride=(entity.stride||0)+Math.hypot(dx,dy)}
   const seal=!entity.friendly&&this.enemies.some(e=>e.hp>0);
   if(this.dungeon.canMove(entity.x+dx,entity.y,r,seal))entity.x+=dx;
   if(this.dungeon.canMove(entity.x,entity.y+dy,r,seal))entity.y+=dy;
@@ -1013,7 +1013,7 @@ export class Game {
   }
   onKill(this,e);
   if(e.type!=='boss')towerRelicKill(this);
-  this.effects.push({type:'death',kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
+  this.effects.push({type:'death',lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
    color:'#d9e5e9',life:.4,maxLife:.4});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
@@ -1102,6 +1102,7 @@ export class Game {
   for(const e of this.enemies){
    if(e.hp<=0)continue;
    e.moving=false;e.attackTimer=Math.max(0,(e.attackTimer||0)-dt);
+   if(!e.attackTimer)e.strikeAim=null;
    e.castTimer=Math.max(0,(e.castTimer||0)-dt);
    e.hurtTimer=Math.max(0,(e.hurtTimer||0)-dt);
    const hpBeforeStatus=e.hp;
@@ -1155,7 +1156,7 @@ export class Game {
        this.spawnProjectile(e.x,e.y,e.lockedAim||dir,e.damage,false,true);e.attackTimer=.24;
       }
      }
-     e.lockedAim=null;e.windupMax=0;
+     e.strikeAim=e.lockedAim;e.lastFacing=e.lockedAim||e.lastFacing;e.lockedAim=null;e.windupMax=0;
      e.cooldown=e.type==='boss'?2.3:this.tower?towerEnemyRecovery(this.floorDepth,true):1.75;
     }
    }else{

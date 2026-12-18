@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Realm Runners · Gegner</title>
+<style>
+body{background:#101820;color:#f4d5a2;font:16px system-ui;margin:4vw auto;max-width:1050px;padding:12px}
+a{color:#abd7ce}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h2{margin-right:auto}select,button{background:#21323e;border:1px solid #49616d;color:white;padding:10px;border-radius:6px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:18px}
+figure{margin:0;text-align:center;background:#182531;padding:12px 0;border-radius:8px}canvas{width:100%;image-rendering:pixelated}
+</style>
+<a href="./">Zum Spiel</a>
+<header><h2>Gegner</h2><select aria-label="Animation" id="act"><option>Laufen</option><option>Stand</option><option>Angriff</option><option>Treffer</option><option>Tod</option></select>
+<select id="dir" aria-label="Blickrichtung"><option>Drehen</option><option>Ost</option><option>Südost</option><option>Süd</option><option selected>Südwest</option><option>West</option><option>Nordwest</option><option>Nord</option><option>Nordost</option></select>
+<button id="pause">Pause</button></header><main></main>
+<script type="module">
+import {drawEnemy,roster} from './src/enemy-art.js?v=0.79.0';
+import {ENEMY_DATA} from './src/data.js';
+const names='Schleim Sporenpilz Goblin Bogenschütze Geist Eisenwächter Kultist Berserker Schattenläufer Späher Hexer Schildwache Erdbohrer Nebelrufer'.split(' ');
+const contexts=names.map(name=>{
+ const box=document.createElement('figure');
+ box.innerHTML='<canvas width="112" height="106"></canvas><figcaption>'+name+'</figcaption>';
+ document.querySelector('main').append(box);return box.firstChild.getContext('2d');
+});
+let time=0,last=0,paused=false;
+const pause=document.querySelector('#pause');
+pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Weiter':'Pause'};
+function tick(now){
+ if(!paused)time+=Math.min(.05,(now-last)/1000);
+ last=now;
+ const d=document.querySelector('#dir').selectedIndex;
+ const a=(d?d-1:Math.floor(time)) *Math.PI/4;
+ const t=time%1.6;
+ contexts.forEach((c,i)=>{
+  const type=roster[i],radius=ENEMY_DATA[type].radius;
+  const e={type,x:56,y:90-radius*.72,radius,moveX:Math.cos(a),moveY:Math.sin(a)};
+  switch(document.querySelector('#act').selectedIndex){
+   case 0:e.moving=true;e.stride=time*46;break;
+   case 2:e.windupMax=.58;e.windup=.58-t;e.attackTimer=.82-t;break;
+   case 3:e.flash=.22-t;break;
+   case 4:if(t<.4)Object.assign(e,{kind:type,type:'death',life:.4-t,maxLife:.4});break;
+  }
+  c.clearRect(0,0,112,106);drawEnemy(c,e,time);
+ });requestAnimationFrame(tick);
+}requestAnimationFrame(tick);
+</script></html>
