@@ -21,10 +21,10 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       if(!atlas.ready)throw new Error('Failed atlas '+kind);
       const c=document.createElement('canvas');c.width=192;c.height=192;const ctx=c.getContext('2d');
       let minUnique=6,minPixels=1e9,edges=0;
-      if(kind==='summoner'){
-       // Inspect the mounted production sheets, including each of the eight book views.
-       for(const [clip,sheet] of Object.entries(atlas.summoner.sheets)) {
-        if(sheet.width!==768||sheet.height!==768)throw Error('Invalid grimoire '+clip);
+      if(atlas.fullBody(kind)){
+       // Inspect the mounted production sheets, including all eight grimoire and flask views.
+       for(const [clip,sheet] of Object.entries(atlas.fullBody(kind).sheets)) {
+        if(sheet.width!==768||sheet.height!==768)throw Error('Invalid sheet '+kind+' '+clip);
         for(let row=0;row<8;row++){const hashes=new Set();
          for(let frame=0;frame<8;frame++){
           ctx.clearRect(0,0,96,96);ctx.drawImage(sheet,frame*96,row*96,96,96,0,0,96,96);

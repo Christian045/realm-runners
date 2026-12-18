@@ -1,8 +1,10 @@
+import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
+import {alchemistShot} from './alchemist.js?v=0.78.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
-import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.77.0';
+import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.78.0';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.75.1';
-import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.77.0';
+import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
 import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.26.0';
 import {drawTowerVictory} from './tower-visuals.js';
@@ -114,17 +116,7 @@ export class Renderer {
   }
   for(const b of game.projectiles)this.projectile(b);
   if(game.player?.kind==='alchemist'&&game.alchemyAiming&&game.alchemyTarget){
-   const target=game.alchemyTarget,p=game.player;
-   const recipe=['burn','poison','frost'][game.attackSequence%3];
-   const color={burn:'#ff965f',poison:'#b0ec83',frost:'#a1dffa'}[recipe];
-   c.save();c.lineWidth=2;c.strokeStyle=color;c.globalAlpha=.65;
-   c.setLineDash([6,7]);c.beginPath();c.moveTo(p.x,p.y-13);
-   c.lineTo(target.x,target.y);c.stroke();c.setLineDash([]);
-   c.globalAlpha=.22;c.fillStyle=color;c.beginPath();c.arc(target.x,target.y,91,0,Math.PI*2);c.fill();
-   c.globalAlpha=.9;c.beginPath();c.arc(target.x,target.y,91,0,Math.PI*2);c.stroke();
-   c.beginPath();c.moveTo(target.x-14,target.y);c.lineTo(target.x+14,target.y);
-   c.moveTo(target.x,target.y-14);c.lineTo(target.x,target.y+14);c.stroke();
-   c.restore();
+   paintLobGuide(c,game,alchemistShot(game.player,game.player.heroAction,game.time));
   }
   for(const e of game.effects)this.effect(e);
   drawTowerVictory(c,game);
@@ -209,12 +201,12 @@ export class Renderer {
   if(!p)return;
   const c=this.ctx,k=CLASSES[p.kind],f=p.direction||{x:0,y:1};
   const face=weaponFacing(f);
-  const grimoire=p.kind==='summoner'?this.heroes?.summoner:null;
-  const hasBookPose=Boolean(grimoire?.sheets?.idle);
-  if(grimoire&&!grimoire.failed&&!hasBookPose)return;
-  if(p.kind!=='warrior'&&(this.heroes?.ready||hasBookPose)&&this.heroes.kind===p.kind){
+  const model=this.heroes?.fullBody?.(p.kind);
+  const hasPose=Boolean(model?.sheets?.idle);
+  if(model&&!model.failed&&!hasPose)return;
+  if(p.kind!=='warrior'&&(this.heroes?.ready||hasPose)&&this.heroes.kind===p.kind){
    const groundedHunter=p.kind==='hunter'&&this.heroes.hunter?.ready;
-   if(hasBookPose||groundedHunter||p.kind==='glasscannon'&&this.heroes.rifleman?.ready||p.kind==='mage'&&this.heroes.mage?.ready){c.save();c.fillStyle='#060e1399';c.beginPath();c.ellipse(p.x,p.y+1,groundedHunter?21:19,4,0,0,Math.PI*2);c.fill();c.restore();}
+   if(hasPose||groundedHunter||p.kind==='glasscannon'&&this.heroes.rifleman?.ready||p.kind==='mage'&&this.heroes.mage?.ready){c.save();c.fillStyle='#060e1399';c.beginPath();c.ellipse(p.x,p.y+1,groundedHunter?21:19,4,0,0,Math.PI*2);c.fill();c.restore();}
    else this.shadow(p.x,p.y,p.radius+5);
    this.heroes.draw(c,p,time);
    if(p.shield>0){c.save();c.strokeStyle='#bfb0ee';c.globalAlpha=.5;c.lineWidth=2;c.beginPath();c.arc(p.x,p.y,26,0,Math.PI*2);c.stroke();c.restore();}
@@ -378,24 +370,7 @@ export class Renderer {
    c.fillStyle='#f8dfff';c.beginPath();c.moveTo(-5,0);c.lineTo(-2,-2);c.lineTo(8,0);c.closePath();c.fill();
    c.restore();return;
   }
-  if(b.flask){
-   const colors={burn:'#fa9358',poison:'#b3ed86',frost:'#9fdbfd'};
-   const color=colors[b.alchemy]||'#e8efb3';
-   c.save();
-   c.globalAlpha=.38;c.fillStyle='#080f16';
-   c.beginPath();c.ellipse(b.x,b.y+7,13,5,0,0,Math.PI*2);c.fill();
-   c.globalAlpha=.42;c.strokeStyle=color;c.lineWidth=2;
-   c.beginPath();c.arc(b.targetX,b.targetY,b.large?22:16,0,Math.PI*2);c.stroke();
-   c.globalAlpha=1;c.translate(b.x,b.y-b.arcHeight-9);
-   const flightProgress=1-b.flight/b.flightTotal;
-   c.rotate(flightProgress*Math.PI*3);
-   c.shadowColor=color;c.shadowBlur=14;c.fillStyle='#152333';
-   c.fillRect(-7,-9,14,18);c.fillStyle=color;c.fillRect(-5,-5,10,12);
-   c.fillStyle='#e9e9d4';c.fillRect(-4,-13,8,4);
-   c.fillStyle='#ffffffae';c.fillRect(-3,-4,2,6);
-   if(b.large){c.strokeStyle='#e5efb8';c.lineWidth=2;c.strokeRect(-8,-10,16,20);}
-   c.restore();return;
-  }
+  if(b.flask){paintFlight(c,b);return;}
   const color=b.hostile?'#ff8198':b.summonShot==='imp'?'#ff9a50':b.summonShot==='spirit'?'#b4b0ff':b.magic?(b.spellColor||'#c2a1ff'):b.charged?'#c6fba1':'#e3d89e';
   c.save();c.shadowColor=color;c.shadowBlur=b.magic||b.charged?15:7;c.fillStyle=color;
   if(!b.hostile&&!b.magic){

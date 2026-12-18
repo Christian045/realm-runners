@@ -13,7 +13,7 @@ Use dark colored outlines and small opaque pixel clusters, with three to five ma
 | Summoner | Petrol travelling coat, ivory beak, brass lenses, open burgundy grimoire | Illuminated parchment under the turning page |
 | Hunter | Green hood/cloak, brown leather, bow and close-range daggers | Arrow nock and string release |
 | Glass cannon | Broad hat, dark leather, red cape, two-handed rifle | Barrel muzzle |
-| Alchemist | Brown/green clothing, belt bottles and throwing hand | Bottle release from fingers |
+| Alchemist | Copper hair, brass goggles, teal scarf, leather apron and travelling still | Held flask centre at release |
 
 ## Atlas contract
 
@@ -32,6 +32,12 @@ Keep the gloves and grimoire together. The original ranged event at half duratio
 The production inputs are `turnaround.png`, `invocation.png` and `fall-keys.png`. Use the three `tools/pack-summoner-*.py` scripts with Pillow, NumPy and SciPy to rebuild the motion and action sheets. The spell packer also writes `src/summoner-book.js`. Commit the sheet and its page coordinates together.
 
 For each familiar, motion, attack, appearance and disappearance use six frames in each of eight views. The directional appearance and disappearance strips are in `atlas.json` under `transitions`. The two ranged familiars use their own calibrated origins in `src/companion-emission.js`. Run `npm run test:summoner-browser` with Playwright Chromium installed and port 8000 free for the in-game gallery and combat checks.
+
+## Alchemist, 0.78.0
+
+The eight sheets in `assets/heroes/alchemist/apothecary/` use 96×96 cells and the same (48, 88) sole anchor and row order as the summoner. The hand, glove and flask follow one trajectory. The recipe chooses the liquid colour. Frame 4 of each zero-based throw hands the bottle to the projectile at the existing half-duration event. While aiming or throwing on the move, the gait continues below the apron.
+
+Run `node tools/pack-alchemist.cjs` with Playwright Chromium installed to bake the sheets and `src/alchemist-grip.js` from the registered turn, bracing and fall keys. Commit the coordinates and pictures together. Run `npm run test:alchemist-browser` on a free port 8000 for coverage of all 512 cells and the two control schemes.
 
 ## Acceptance gate
 

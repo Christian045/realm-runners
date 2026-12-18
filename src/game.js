@@ -1,14 +1,16 @@
+import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.78.0';
+import {lockFlaskTarget} from './alchemist.js?v=0.78.0';
 import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
 import {knightStrikePlanted,knightProductionImpact} from './knight-production.js?v=0.75.0';
 import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.77.0';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
-import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.77.0';
+import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.78.0';
 import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.75.1';
 import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.75.1';
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
-import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.77.0';
+import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.78.0';
 import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.26.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.21.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
@@ -45,7 +47,7 @@ export class Game {
   this.servantChoice='bat';this.servant=null;this.giant=null;this.puddles=[];this.ambientClock=9;
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
- notify(){if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;}this.onChange(this)}
+ notify(){if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
  saveStatistics(){return saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
@@ -191,6 +193,7 @@ export class Game {
   this.runStatistics=newRunStatistics(kind,this.tower?'Turm':this.endless?'Endlos':'Dungeon');
   this.statisticsSaveClock=0;this.ambientClock=9;
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
+  if(kind==='alchemist')this.player.flaskRecipe=flaskRecipe(this.attackSequence);
   this.servant=kind==='summoner'?{kind:this.servantChoice,x:this.player.x-30,y:this.player.y-30,radius:11,cooldown:0,healClock:0,direction:{x:0,y:1},appearanceElapsed:0,visualTime:0,friendly:true,path:[],pathClock:0,stuckClock:0}:null;
   if(this.servant&&summonerEnabled()){
    this.player.summonElapsed=0;
@@ -558,6 +561,8 @@ export class Game {
     this.alchemyAiming=false;this.alchemyTarget=null;
     this.input.clearLobAim?.();
    }
+   p.flaskTarget=this.alchemyAiming?this.alchemyTarget:null;
+   p.flaskMouseAim=Boolean(this.input.mouse?.active);
    if(!attacking&&this.queuedAlchemyThrow&&p.attackCooldown<=0&&!p.heroAction&&p.hurtTimer<=.20){
     this.alchemyThrowTarget=this.queuedAlchemyThrow;
     this.queuedAlchemyThrow=null;this.attack();this.alchemyThrowTarget=null;
@@ -668,8 +673,12 @@ export class Game {
     .sort((a,b)=>a.along-b.along);
    if(candidates.length){const e=candidates[0].e;action.target={x:e.x,y:e.y-HERO_PROJECTILE_HEIGHT};}
   }
-  if(p.kind==='alchemist')action.target={...(this.alchemyThrowTarget||this.input.target?.(p,this.camera,260)||
-   {x:p.x+p.direction.x*260,y:p.y+p.direction.y*260})};
+  if(p.kind==='alchemist'){
+   const target=this.alchemyThrowTarget||this.input.target?.(p,this.camera,260)||
+    {x:p.x+p.direction.x*260,y:p.y+p.direction.y*260};
+   lockFlaskTarget(p,action,target,flaskRecipe(action.sequence-1));
+   p.flaskRecipe=flaskRecipe(this.attackSequence);
+  }
   return true;
  }
  updateHeroAction(dt){
@@ -699,8 +708,7 @@ export class Game {
     return;
    }
    if(kind==='alchemist'){
-    const recipe=['burn','poison','frost'][(action.sequence-1)%3];
-    this.throwFlask(recipe,p.damage*.93,false,action.target,aim,shot);
+    this.throwFlask(action.recipe,p.damage*.93,false,action.target,aim,shot);
     return;
    }
    const shotSpeed=kind==='hunter'&&charged?840:null;
@@ -818,8 +826,10 @@ export class Game {
   if(p.kind==='hunter'&&this.input.mouse?.active)action.target={...this.input.target(p,this.camera,10000)};
   p.castTimer=duration;p.attackTimer=0;
   p.attackCooldown=Math.max(p.attackCooldown,duration);
-  if(p.kind==='alchemist')action.target={...(this.input.target?.(p,this.camera,315)||
-   {x:p.x+p.direction.x*315,y:p.y+p.direction.y*315})};
+  if(p.kind==='alchemist'){
+   const target=this.input.target?.(p,this.camera,315)||{x:p.x+p.direction.x*315,y:p.y+p.direction.y*315};
+   lockFlaskTarget(p,action,target,flaskRecipe(this.attackSequence));
+  }
   if(p.kind==='mage'&&p.masteries?.includes('warding')){
    p.shield=Math.max(p.shield||0,13);this.createEffect('ring',p.x,p.y,'#a9c7ff',.45,40);
   }
@@ -844,8 +854,7 @@ export class Game {
    this.createEffect('ring',x,y,'#e7c3a0',.75,85);
    this.createEffect('text',x,y-70,'RIESENRUF','#f4d4a4',.9);
   }else if(p.kind==='alchemist'){
-   const recipe=['burn','poison','frost'][this.attackSequence%3];
-   this.throwFlask(recipe,p.damage*1.30,true,action.target,aim,shot);
+   this.throwFlask(action.recipe,p.damage*1.30,true,action.target,aim,shot);
   }else if(p.kind==='hunter'){
    for(let i=-3;i<=3;i++){
     const angle=Math.atan2(aim.y,aim.x)+i*.14;
@@ -874,14 +883,7 @@ export class Game {
   const p=this.player,aim=aimOverride||p.direction,maxRange=large?315:260;
   const target=targetOverride||(!large&&this.alchemyThrowTarget)||this.input.target?.(p,this.camera,maxRange)||
    {x:p.x+aim.x*maxRange,y:p.y+aim.y*maxRange};
-  const dx=target.x-p.x,dy=target.y-p.y,len=Math.hypot(dx,dy);
-  const range=Math.min(maxRange,Math.max(65,len));
-  const dir=len>1?normalized(dx,dy):aim;
-  let x=p.x,y=p.y;
-  for(let f=range;f>=42;f-=18){
-   const tx=p.x+dir.x*f,ty=p.y+dir.y*f;
-   if(this.dungeon.canMove(tx,ty,12,false)){x=tx;y=ty;break}
-  }
+  const {x,y,range}=flaskLanding(p,target,aim,large,this.dungeon);
   const flight=.52+range/1200,socket=socketOverride||heroShot(p,{direction:aim}),startX=socket.x,startY=socket.y+9;
   this.projectiles.push({x:startX,y:startY,vx:0,vy:0,
    damage,magic:false,hostile:false,life:flight+.2,radius:9,
@@ -894,7 +896,7 @@ export class Game {
   b.exploded=true;b.life=0;
   const colors={burn:'#ff985a',poison:'#9fe786',frost:'#91d9f5'};
   const color=colors[b.alchemy]||'#d4e5aa';
-  const radius=(b.large?137:91)*(hasRunPower(this.player,'catalyst')?1.22:1);
+  const radius=flaskRadius(this.player,b.large);
   this.createEffect('ring',b.x,b.y,color,.52,radius);
   this.createEffect('burst',b.x,b.y,color,.48,b.large?57:32);
   this.shake=Math.max(this.shake,b.large?4:2);
@@ -1200,7 +1202,7 @@ export class Game {
     const progress=1-b.flight/b.flightTotal;
     b.x=b.startX+(b.targetX-b.startX)*progress;
     b.y=b.startY+(b.targetY-b.startY)*progress;
-    b.arcHeight=Math.sin(Math.PI*progress)*(b.large?77:55);
+    b.arcHeight=flaskArc(progress,b.large);
     if(b.flight<=0)this.detonateFlask(b);
     continue;
    }

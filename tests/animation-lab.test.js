@@ -13,12 +13,12 @@ test('all six production actors sample every state in eight directions without t
   let samples=0;
   for(const kind of LAB_KINDS)for(const state of Object.keys(LAB_STATES))for(const direction of LAB_DIRECTIONS)for(const t of [0,.25,.375,.5,.75,1]){
    const {player,pose,shot}=labSample(kind,state,direction,t,true);
-   assert.equal(player.kind,kind);assert.ok(Number.isInteger(pose.frame));assert.ok(pose.frame>=0&&pose.frame<(['warrior','summoner'].includes(kind)?8:6));
+   assert.equal(player.kind,kind);assert.ok(Number.isInteger(pose.frame));assert.ok(pose.frame>=0&&pose.frame<(['warrior','summoner','alchemist'].includes(kind)?8:6));
    assert.ok(['up','down','left','right'].includes(pose.face));
    if(shot)assert.ok([shot.x,shot.y,shot.aim.x,shot.aim.y].every(Number.isFinite));
    samples++;
   }
-  assert.equal(samples,3456);
+  assert.equal(samples,3744);
  }finally{globalThis.localStorage=original;}
 });
 test('attack phases use real clip event boundaries and combo identities',()=>{

@@ -25,14 +25,14 @@ const fs=require('node:fs');
    const ground=await page.locator('[data-kind="mage"]').evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(141,122,1,1).data));
    assert.deepEqual(ground,[8,13,20,255],'Mage preview shadow meets the production sole pivot');
    // Exercise the real dialog input handlers and Canvas loop in one browser
-   // evaluation. 528 cross-process locator round trips overloaded mobile WebKit
+   // evaluation. Hundreds of cross-process locator round trips overloaded mobile WebKit
    // and could close the renderer even though every frame was rendered correctly.
    const tested=await page.evaluate(async()=>{
     const dialog=document.querySelector('.animation-lab');
     const clip=dialog.querySelector('[data-lab="state"]');
     const seek=dialog.querySelector('[data-lab="seek"]');
     let frames=0;
-    for(const state of ['idle','walk','attack','attack2','attack3','special','cast','recovery','hurt','dash','death']){
+    for(const state of ['idle','walk','attack','attack2','attack3','special','summon','aim','cast','recovery','hurt','dash','death']){
      clip.value=state;clip.dispatchEvent(new Event('input',{bubbles:true}));
      for(let direction=0;direction<8;direction++){
       dialog.querySelector(`[data-direction="${direction}"]`).click();
@@ -41,6 +41,8 @@ const fs=require('node:fs');
       const texts=[...dialog.querySelectorAll('[data-info]')].map(el=>el.textContent);
       if(texts.length!==6||texts.some(t=>!t.includes('Bild')||t.includes('Darstellungsfehler')))
        throw new Error(state+' '+direction+': invalid preview '+texts.join(' | '));
+      if(state==='aim'&&!dialog.querySelector('[data-info="alchemist"]').textContent.startsWith('aim ·'))throw Error('Missing flask aim');
+      if(state==='summon'&&!dialog.querySelector('[data-info="summoner"]').textContent.startsWith('summon ·'))throw Error('Missing servant call');
       frames+=texts.length;
      }
     }
@@ -58,7 +60,7 @@ const fs=require('node:fs');
     }
     return frames;
    });
-   assert.equal(tested,528);
+   assert.equal(tested,624);
    assert.ok(await page.evaluate(()=>window.mageLabDraws>0),'Training hall uses the production mage');
    await page.selectOption('[data-lab="state"]','attack');await click('[data-direction="4"]');await page.locator('[data-lab="anchors"]').check();
    await page.locator('[data-lab="seek"]').evaluate(node=>{node.value='500';node.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -71,7 +73,7 @@ const fs=require('node:fs');
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-info]')].every(p=>p.textContent.includes('Bild')));
    await click('[data-lab="close"]');
    await click('[data-action="start"]');await page.locator('#overlay').waitFor({state:'hidden'});
-   assert.deepEqual(errors,[]);console.log(`${name} ${mobile?'mobile':'desktop'}: 528 class/state/direction previews; saves unchanged; game starts`);
+   assert.deepEqual(errors,[]);console.log(`${name} ${mobile?'mobile':'desktop'}: ${tested} class/state/direction previews; saves unchanged; game starts`);
   }finally{await browser.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

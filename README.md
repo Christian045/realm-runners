@@ -1,3 +1,11 @@
+## 0.78.0 – Der neue Alchemist
+
+Der Alchemist trägt eine Messingbrille über der Stirn, einen türkisfarbenen Schal, eine Lederschürze und einen kleinen Destillierapparat am Rucksack. Die Flasche in seiner Hand zeigt den nächsten Trank an. Orange steht für Feuer, Grün für Gift und Blau für Frost. Die Große Mixtur nutzt die aktuelle Farbe und behält die Reihenfolge der normalen Würfe bei.
+
+Halte die Maustaste oder den rechten Stick zum Zielen und lass zum Werfen los. Währenddessen kannst du dich unabhängig bewegen. Die gepunktete Flugbahn beginnt an der Flasche. Der Zielkreis berücksichtigt Hindernisse und den vergrößerten Radius durch den Katalysator. Die bisherigen Werte für Schaden, Reichweite und Abklingzeit sowie die Spielstände bleiben erhalten.
+
+Die [Trainingshalle](https://christian045.github.io/realm-runners/?v=0.78.0&debugAnimations=1) zeigt alle sechs Klassen nebeneinander. Wähle „Flasche zielen“, „Angriff 1“ oder „Spezial“, um die Wurfbewegung anzusehen. Mit `npm run test:alchemist-browser` kannst du die Animationen sowie Würfe in Dungeon und Turm prüfen. Die Aufnahmen liegen danach unter `test-output/alchemist-*.png`.
+
 ## 0.77.0 – Der neue Beschwörer
 
 Der Beschwörer trägt eine Schnabelmaske mit grünen Gläsern, einen geknickten Hexenhut und einen geteilten Reisemantel. Er hält sein aufgeschlagenes Zauberbuch mit beiden Händen. Im Lauf kann er sich zum Ziel drehen. Die Seiten bleiben dabei an den Händen und der Zauber fliegt von der Buchseite zum Ziel.
