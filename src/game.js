@@ -204,10 +204,17 @@ export class Game {
   this.notify();
  }
  move(entity,dx,dy,r=entity.radius){
-  if(entity!==this.player&&Math.hypot(dx,dy)>.01){entity.moving=true;entity.moveX=dx;entity.moveY=dy;entity.lastFacing={x:dx,y:dy};entity.stride=(entity.stride||0)+Math.hypot(dx,dy)}
+  const oldX=entity.x,oldY=entity.y;
   const seal=!entity.friendly&&this.enemies.some(e=>e.hp>0);
   if(this.dungeon.canMove(entity.x+dx,entity.y,r,seal))entity.x+=dx;
   if(this.dungeon.canMove(entity.x,entity.y+dy,r,seal))entity.y+=dy;
+  if(entity!==this.player){
+   const x=entity.x-oldX,y=entity.y-oldY,travel=Math.hypot(x,y);
+   if(travel>.01){
+    entity.moving=true;entity.moveX=x;entity.moveY=y;
+    entity.lastFacing={x,y};entity.stride=(entity.stride||0)+travel;
+   }
+  }
  }
  regroupCompanion(companion,room){
   if(!companion||!room)return false;
@@ -959,6 +966,7 @@ export class Game {
    e.hp=threshold;startPhaseTwo(this,e);
   }else e.hp=Math.max(0,e.hp-d);
   recordDamage(this.progress.statistics,this.runStatistics,Math.max(0,hpBefore-e.hp),'dealt');
+  e.impact={x:dir?.x??0,y:dir?.y??0};
   e.flash=critical||options.finisher?.23:.20;e.hurtTimer=.22;
   const push=e.type==='boss'?30:options.finisher?280:critical?245:175;
   e.knock={x:dir.x*push,y:dir.y*push};
@@ -1013,9 +1021,9 @@ export class Game {
   }
   onKill(this,e);
   if(e.type!=='boss')towerRelicKill(this);
-  this.effects.push({type:'death',lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
+  this.effects.push({type:'death',impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
-   color:'#d9e5e9',life:.4,maxLife:.4});
+   color:'#d9e5e9',life:e.type==='boss'?.4:.58,maxLife:e.type==='boss'?.4:.58});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
   this.playSound(e.type==='boss'?'bossDown':'enemyDown');
  }

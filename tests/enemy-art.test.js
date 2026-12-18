@@ -16,3 +16,17 @@ test('enemy animation follows movement, attack and death timers',()=>{
   const [name,index]=pose(e,0);assert.equal(name,state);assert.ok(index>=0&&index<=7);
  }
 });
+test('damage does not mask a telegraphed attack or its contact frame',()=>{
+ for(const type of roster){
+  assert.equal(pose({type,flash:.2,windup:.1,windupMax:.3},0)[0],'prepare');
+  assert.equal(pose({type,flash:.2,attackTimer:.24},0)[0],'strike');
+  assert.equal(pose({kind:type,life:.29,maxLife:.58},0)[0],'death');
+ }
+});
+test('all gait cycles have eight distance-driven frames',()=>{
+ for(const type of roster){
+  const frames=new Set();
+  for(let stride=0;stride<40;stride++)frames.add(pose({type,stride,moving:true},0)[1]);
+  assert.equal(frames.size,8);
+ }
+});
