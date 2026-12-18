@@ -1023,7 +1023,7 @@ export class Game {
   if(e.type!=='boss')towerRelicKill(this);
   this.effects.push({type:'death',impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
-   color:'#d9e5e9',life:e.type==='boss'?.4:.58,maxLife:e.type==='boss'?.4:.58});
+   color:'#d9e5e9',life:e.type==='boss'?.85:.58,maxLife:e.type==='boss'?.85:.58});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
   this.playSound(e.type==='boss'?'bossDown':'enemyDown');
  }
@@ -1117,7 +1117,16 @@ export class Game {
    statusTick(this,e,dt);
    recordDamage(this.progress.statistics,this.runStatistics,Math.max(0,hpBeforeStatus-e.hp),'dealt');
    if(e.hp<=0)continue;
-   if(e.type==='boss'&&e.boss){updateBoss(this,e,dt);if(this.mode!=='playing')return;continue}
+   if(e.type==='boss'&&e.boss){
+    const warning=e.boss.telegraph;
+    e.strikeLeft=Math.max(0,(e.strikeLeft||0)-dt);
+    updateBoss(this,e,dt);
+    if(warning&&!e.boss.telegraph&&e.boss.transition<=0){
+     e.strikeLeft=.32;e.strikeDir=warning.dir;
+    }
+    if(this.mode!=='playing')return;
+    continue;
+   }
    e.elapsed+=dt;e.flash=Math.max(0,e.flash-dt);e.cooldown-=dt;
    e.guardTime=Math.max(0,(e.guardTime||0)-dt);
     e.speedBuff=Math.max(0,(e.speedBuff||0)-dt);

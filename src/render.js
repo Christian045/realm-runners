@@ -1,4 +1,5 @@
-import {drawEnemy,enemyTop} from './enemy-art.js?v=0.79.1';
+import {drawBoss,bossBarY} from './boss-art.js?v=0.80.0';
+import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.0';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
 import {alchemistShot} from './alchemist.js?v=0.78.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
@@ -255,7 +256,7 @@ export class Renderer {
  enemy(e,time){
   const c=this.ctx,s=ENEMY_DATA[e.type],r=e.radius;
   this.shadow(e.x,e.y,r+4);
-  if(!drawEnemy(c,e,time)&&!this.sprites.draw(c,e,spriteIdentity(e),time,false)){
+  if(!drawBoss(c,e,time)&&!drawEnemy(c,e,time)&&!this.sprites.draw(c,e,spriteIdentity(e),time,false)){
   c.save();c.translate(e.x,e.y);
   const bob=Math.sin(time*4+e.x*.15)*2;
   c.translate(0,bob);
@@ -308,8 +309,8 @@ export class Renderer {
   const ratio=clamp(e.hp/e.maxHp,0,1);
   if(e.hp<e.maxHp||e.type==='boss'){
    const width=e.type==='boss'?94:36;
-   fill(c,'#17232a',e.x-width/2,Math.min(e.y-r-24,enemyTop(e)-12),width,7);
-   fill(c,e.type==='boss'?'#e86c83':'#e1a67d',e.x-width/2,Math.min(e.y-r-24,enemyTop(e)-12),width*ratio,7);
+   fill(c,'#17232a',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width,7);
+   fill(c,e.type==='boss'?'#e86c83':'#e1a67d',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width*ratio,7);
   }
   if(e.boss?.phase===2){
    c.save();c.globalAlpha=.55+.22*Math.sin(time*8);c.strokeStyle='#ff6f9f';c.lineWidth=4;
@@ -406,7 +407,7 @@ export class Renderer {
   }else if(e.type==='knight-slash'||e.type==='knight-whirl'){
    c.restore();drawKnightEffect(c,e,alpha);return;
   }else if(e.type==='death'){
-   if(drawEnemy(c,e,0)){c.restore();return}
+   if(drawBoss(c,e,0)||drawEnemy(c,e,0)){c.restore();return}
    const sprite=this.sprites.frame(e.kind,'death',0,'down',e.phaseTwo);
    if(sprite){
     const scale=e.kind==='sovereign'?3.85:e.kind==='slimeking'||e.kind==='warden'||e.kind?.startsWith('tower')?3.1:e.elite?1.85:1.62;
