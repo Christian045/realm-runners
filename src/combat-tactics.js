@@ -39,7 +39,9 @@ export function lockEnemyAim(e,target){
  return e.lockedAim;
 }
 
-export function meleeArcContains(e,target,aim,reach,minimumDot=.18){
+export const MELEE_DOT=.18;
+export const meleeReach=(e,p)=>e.radius+p.radius+18;
+export function meleeArcContains(e,target,aim,reach,minimumDot=MELEE_DOT){
  const dx=target.x-e.x,dy=target.y-e.y;
  const dist=Math.hypot(dx,dy);
  if(dist>reach)return false;

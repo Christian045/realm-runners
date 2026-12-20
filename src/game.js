@@ -23,7 +23,7 @@ import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challenge
 import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.21.0';
 import {enemySteering,hasLineOfSight,findSpawnPosition,findPath} from './navigation.js?v=0.26.0';
 import {normalEncounterPlan,pickNormalEnemy} from './encounter-planner.js?v=0.24.0';
-import {separateEnemies,flankVector,lockEnemyAim,meleeArcContains} from './combat-tactics.js?v=0.25.0';
+import {separateEnemies,flankVector,lockEnemyAim,meleeArcContains,meleeReach} from './combat-tactics.js?v=0.83.0';
 import {towerStage,towerFloorSeed,towerDifficulty,towerWinReward,TOWER_LENGTH} from './tower.js?v=0.17.0';
 import {createTowerBossState,applyTowerBossDamage} from './tower-boss.js?v=0.18.0';
 import {updateTowerEnemy,towerEnemyDamage,towerRoomHazard} from './tower-enemies.js?v=0.18.0';
@@ -524,7 +524,15 @@ export class Game {
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.counterReady=Math.max(0,(p.counterReady||0)-dt);
   p.evadeEmpower=Math.max(0,(p.evadeEmpower||0)-dt);
-  if(this.input.consumeDash()&&p.dashCooldown<=0){
+  if(this.input.consumeDash(p.dashCooldown<=0,dt)&&p.dashCooldown<=0){
+   const interrupted=p.knightAction||p.heroAction;
+   // Dash can cancel the wind-up. Released effects keep their cooldown.
+   if(interrupted&&!interrupted.fired&&interrupted.clip!=='dash'){
+    if(interrupted.clip==='special'){p.abilityCooldown=0;p.castTimer=0}
+    else if(p.kind==='warrior')p.comboStep=Math.max(0,p.comboStep-1);
+    p.attackCooldown=0;p.attackTimer=0;
+   }
+   p.dodgeConfirmed=false;
    p.dashVector=Math.hypot(move.x,move.y)>.1?normalized(move.x,move.y):{...p.direction};
    if(p.kind==='warrior')beginKnightAction(p,'dash',.18,p.dashVector);
    else beginHeroAction(p,'dash',.18,p.dashVector);
@@ -545,7 +553,11 @@ export class Game {
   }
   advanceLocomotion(p,moveFromX,moveFromY,locomotionDash,dt);
   if(p.kind==='warrior')this.updateKnightAction(dt);else this.updateHeroAction(dt);
-  const attacking=this.input.attacking(p.kind);
+  const canCast=p.abilityCooldown<=0&&p.dashTimer<=0;
+  const special=this.input.consumeAbility(canCast,dt)&&canCast;
+  if(special)this.ability();
+  const ready=p.attackCooldown<=0&&!p.heroAction&&!p.knightAction&&p.hurtTimer<=.20;
+  const attacking=this.input.attacking(p.kind,ready,dt);
   if(p.kind==='hunter'){
    p.hunterCharge=attacking?(p.hunterCharge||0)+dt:0;
    if(attacking&&p.attackCooldown<=0&&!p.heroAction&&p.hurtTimer<=.20){
@@ -577,7 +589,7 @@ export class Game {
     this.queuedAlchemyThrow=null;this.attack();this.alchemyThrowTarget=null;
    }
   }else if(attacking&&p.attackCooldown<=0&&!(p.hurtTimer>.20))this.attack();
-  if(this.input.consumeAbility()&&p.abilityCooldown<=0)this.ability();
+
   if(p.summonElapsed<SUMMON_DURATION){
    const previous=p.summonElapsed;
    const interrupted=p.moving||p.heroAction||p.hurtTimer>0||attacking;
@@ -698,7 +710,7 @@ export class Game {
  }
  resolveHeroAttack(action){
   const p=this.player,kind=p.kind,shot=heroShot(p,action),aim=shot.aim,charged=action.charged;
-  this.playSound('shoot');this.heroReleaseEffect(action);
+  this.playSound(kind);this.heroReleaseEffect(action);
    const shotDamage=kind==='hunter'&&charged?p.damage*2.05:p.damage;
     // The rogue uses paired daggers whenever a target is within striking distance.
     if(kind==='hunter'&&p.specialization==='ranger'){
@@ -780,7 +792,7 @@ export class Game {
  }
  resolveKnightStrike(action){
   const p=this.player,aim=action.direction,blade=action.blade;
-  this.playSound('slash');
+  this.playSound(action.comboStep===3?'finisher':'slash');
    const finisher=action.comboStep===3,reach=p.reach+(finisher?13:0)+(blade==='greatsword'?20:0);
    breakNearby(this,p,reach,o=>{const v=normalized(o.x-p.x,o.y-p.y);return v.x*aim.x+v.y*aim.y>(blade==="axe"?.19:blade==="duelist"?.68:.45)&&hasLineOfSight(this.dungeon,p.x,p.y,o.x,o.y)});
    const angle=Math.atan2(aim.y,aim.x);
@@ -840,13 +852,13 @@ export class Game {
    const target=this.input.target?.(p,this.camera,315)||{x:p.x+p.direction.x*315,y:p.y+p.direction.y*315};
    lockFlaskTarget(p,action,target,flaskRecipe(this.attackSequence));
   }
-  if(p.kind==='mage'&&p.masteries?.includes('warding')){
-   p.shield=Math.max(p.shield||0,13);this.createEffect('ring',p.x,p.y,'#a9c7ff',.45,40);
-  }
   return true;
  }
  resolveHeroSpecial(action){
   const p=this.player,shot=heroShot(p,action),aim=p.kind==='hunter'?shot.aim:action.direction;this.playSound('ability');this.heroReleaseEffect(action);
+  if(p.kind==='mage'&&p.masteries?.includes('warding')){
+   p.shield=Math.max(p.shield||0,13);this.createEffect('ring',p.x,p.y,'#a9c7ff',.45,40);
+  }
   if(p.kind==='glasscannon'){
    const center={x:p.x+aim.x*130,y:p.y+aim.y*130};
    this.createEffect('ring',center.x,center.y,'#eec1ff',.65,150);
@@ -975,11 +987,18 @@ export class Game {
   e.knock={x:dir.x*push,y:dir.y*push};
   if(proc&&p.leech>0&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+d*p.leech);
   if(proc){
-   this.hitstop=Math.max(this.hitstop,critical?.075:.035);
-   this.shake=Math.max(this.shake,critical?8:e.type==='boss'?5:3);
+   // Keep heavy contacts distinct without freezing every ordinary projectile.
+   const pause=options.finisher ? .061 : critical ? .046 : options.melee ? .029 : .013;
+   this.hitstop=Math.max(this.hitstop,pause);
+   this.shake=Math.max(this.shake,options.finisher?6:critical?5:options.melee?3:1.5);
    this.playSound(critical?'crit':'hit');
   }
-  this.createEffect('text',e.x,e.y-29,(critical?'KRIT ':'')+d,critical?'#ffde86':'#fff1bf',critical?.78:.52);
+  const dealt=Math.max(0,hpBefore-e.hp);
+  if(dealt){
+   e.numberLane=((e.numberLane??1)+1)%3;
+   this.createEffect('text',e.x+(e.numberLane-1)*17,e.y-e.radius-36,(critical?'KRIT ':'')+dealt,critical?'#ffde86':'#fff1bf',critical?.68:.45);
+   this.effects.at(-1).drift=(e.numberLane-1)*14;
+  }
   if(proc){
    const style=impactStyle(p.kind,critical,!!options.finisher);
    this.effects.push({type:'impact',kind:p.kind,critical,finisher:!!options.finisher,
@@ -1066,7 +1085,15 @@ export class Game {
  }
  hurt(damage,dir){
   const p=this.player;
-  if(p.invulnerable>0)return;
+  if(p.invulnerable>0){
+   if(p.dashTimer>0&&!p.dodgeConfirmed&&damage>0){
+    p.dodgeConfirmed=true;
+    this.createEffect('text',p.x,p.y-52,'AUSGEWICHEN','#90ffdf',.48);
+    this.createEffect('ring',p.x,p.y,'#90ffdf',.23,31);
+    this.playSound('evade');
+   }
+   return;
+  }
   const reduced=Math.max(1,Math.round(damage*(1-p.guard)));
   const blocked=Math.min(reduced,p.shield||0);
   p.shield=Math.max(0,(p.shield||0)-blocked);
@@ -1086,8 +1113,8 @@ export class Game {
   if(actual>0&&p.kind==='warrior'&&p.knightAction?.clip!=='special'){
    p.knightAction=null;p.attackTimer=0;
   }
-  this.shake=Math.max(this.shake,actual?11:4);
-  this.hitstop=Math.max(this.hitstop,actual?.07:.04);
+  this.shake=Math.max(this.shake,actual?7:3);
+  this.hitstop=Math.max(this.hitstop,actual?.05:.024);
   this.createEffect('text',p.x,p.y-32,actual?'-'+actual:'BLOCK','#ff9a91',.75);
   this.createEffect('burst',p.x,p.y,'#ff8397',.4,24);
   this.createEffect('ring',p.x,p.y,'#ffb6aa',.26,34);
@@ -1139,8 +1166,11 @@ export class Game {
    if(updateTowerEnemy(this,e,dt))continue;
    if(e.elite){
     e.eliteShot-=dt;
-    if(e.eliteShot<=0&&distance(e,p)<375&&hasLineOfSight(this.dungeon,e.x,e.y,p.x,p.y,true)){
-     const base=Math.atan2(p.y-e.y,p.x-e.x);
+    if(e.eliteShot<=.42&&e.eliteAim==null&&distance(e,p)<375&&hasLineOfSight(this.dungeon,e.x,e.y,p.x,p.y,true)){
+     e.eliteAim=Math.atan2(p.y-e.y,p.x-e.x);e.eliteShot=.42;
+    }
+    if(e.eliteShot<=0&&e.eliteAim!=null){
+     const base=e.eliteAim;e.eliteAim=null;
      for(const delta of e.eliteMod==='arcane'?[-.24,0,.24]:[0]){
       const a=base+delta;
       this.spawnProjectile(e.x,e.y,{x:Math.cos(a),y:Math.sin(a)},e.damage*.65,false,true,235);
@@ -1158,7 +1188,7 @@ export class Game {
      if(e.attackType==='melee'){
       // The enemy deliberately stops just outside physical collision distance.
       // A short, visible swing must still connect with a stationary player.
-      const reach=e.radius+p.radius+18;
+      const reach=meleeReach(e,p);
       if(meleeArcContains(e,p,e.lockedAim,reach)&&hasLineOfSight(this.dungeon,e.x,e.y,p.x,p.y,true)){
        const before=p.hp;
        this.hurt(e.damage,normalized(p.x-e.x,p.y-e.y));
@@ -1202,7 +1232,7 @@ export class Game {
       e.windupMax=e.windup;lockEnemyAim(e,p);e.cooldown=99;
       this.createEffect('ring',e.x,e.y,e.type==='boss'?'#ff6f83':'#ecc5ff',e.windup,37);
      }else if(!ranged&&
-      dist<=e.radius+p.radius+18&&
+      dist<=meleeReach(e,p)&&
       hasLineOfSight(this.dungeon,e.x,e.y,p.x,p.y,true)){
       // Attack windup is independent of movement or player input.
       // Previously enemies stopped at +8px, but contact damage required +3px:

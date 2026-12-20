@@ -1,6 +1,9 @@
 // Tiny original synthesized feedback sounds. No external assets, downloads or autoplay.
 // Safari AudioContext starts only after a real click/touch; it silently degrades if blocked.
 const SOUNDS={
+ hunter:[890,245,.085,"triangle"],mage:[380,940,.14,"sine"],summoner:[290,118,.18,"triangle"],
+ glasscannon:[230,47,.125,"sawtooth"],alchemist:[545,310,.105,"sine"],
+ finisher:[310,63,.15,"sawtooth"],evade:[790,1320,.095,"sine"],
  start:[280,520,.16,'sine'],slash:[440,190,.07,'sawtooth'],shoot:[580,360,.07,'triangle'],
  hit:[190,110,.065,'triangle'],crit:[680,150,.12,'sawtooth'],hurt:[190,95,.16,'sawtooth'],
  block:[590,450,.1,'sine'],dash:[350,690,.08,'triangle'],ability:[380,800,.21,'sine'],

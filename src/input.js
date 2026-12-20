@@ -12,6 +12,7 @@ export class Input {
    if(block.has(e.code))e.preventDefault();
    if(!e.repeat&&['Space','ShiftLeft','ShiftRight'].includes(e.code))this.dashQueued=true;
    if(!e.repeat&&['KeyQ','KeyE'].includes(e.code))this.abilityQueued=true;
+   if(!e.repeat&&['KeyF','KeyJ'].includes(e.code))this.attackTapQueued=true;
    this.keys.add(e.code);
   });
   window.addEventListener('keyup',e=>{
@@ -23,7 +24,7 @@ export class Input {
   window.addEventListener('blur',()=>this.resetTransient());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.resetTransient()});
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.active=true}});
-  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.down=true;this.mouse.active=true}});
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.down=true;this.attackTapQueued=true;this.mouse.active=true}});
   window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){
    if(this.mouse.down)this.lobReleaseQueued=true;
    this.mouse.down=false;
@@ -79,6 +80,7 @@ export class Input {
   });
   const stopAttack=e=>{
    if(e.pointerId!==this.attackPointer)return;
+   if(e.type!=='pointerup'){this.attackTapQueued=false;this.attackTapAim=null;this.touchLobAim=null;}
    if(this.mobileAttack&&e.type==='pointerup')this.lobReleaseQueued=true;
    this.mobileAttack=false;this.attackAim=null;this.attackPointer=null;
    attack.style.setProperty('--ax','0px');attack.style.setProperty('--ay','0px');
@@ -93,7 +95,7 @@ export class Input {
   });
  }
  resetTransient(){
-  this.keys.clear();
+  this.keys.clear();this.pending={};
   this.mouse.down=false;
   this.mouse.active=false;
   this.mobileAttack=false;
@@ -122,7 +124,7 @@ export class Input {
   const length=Math.min(1,Math.hypot(x,y));const n=normalized(x,y);return {x:n.x*length,y:n.y*length};
  }
  aiming(player,camera){
-  if((this.mobileAttack&&this.attackAim)||(this.attackTapQueued&&this.attackTapAim)){
+  if((this.mobileAttack&&this.attackAim)||((this.attackTapQueued||this.pending?.attack>0)&&this.attackTapAim)){
    this.aim={...(this.attackAim||this.attackTapAim)};
   }else if(!this.mobileAttack&&this.mouse.active){
    const rect=this.canvas.getBoundingClientRect();
@@ -170,13 +172,21 @@ export class Input {
   const result=this.lobReleaseQueued;this.lobReleaseQueued=false;return result;
  }
  clearLobAim(){this.touchLobAim=null;}
- attacking(kind){
+ // One short-lived slot per action. Held attacks never extend a released tap.
+ buffered(name,pressed,ready,dt,window){
+  this.pending??={};
+  const remaining=pressed?window:(this.pending[name]||0)-dt;
+  this.pending[name]=ready?0:Math.max(0,remaining);
+  return ready&&remaining>0;
+ }
+ attacking(kind,ready=true,dt=0){
   // A quick tap may begin and end between game frames. Preserve one shot,
   // without treating an alchemist's release-to-throw as a held attack.
-  const tapped=this.attackTapQueued&&kind!=='alchemist';
-  this.attackTapQueued=false;this.attackTapAim=null;
+  const tapped=this.buffered('attack',this.attackTapQueued&&kind!=='alchemist',ready,dt,.12);
+  this.attackTapQueued=false;
+  if(!this.pending.attack)this.attackTapAim=null;
   return this.mouse.down||this.mobileAttack||this.keys.has('KeyF')||this.keys.has('KeyJ')||tapped;
  }
- consumeDash(){const result=this.dashQueued;this.dashQueued=false;return result}
- consumeAbility(){const result=this.abilityQueued;this.abilityQueued=false;return result}
+ consumeDash(ready=true,dt=0){const result=this.buffered("dash",this.dashQueued,ready,dt,.13);this.dashQueued=false;return result}
+ consumeAbility(ready=true,dt=0){const result=this.buffered("ability",this.abilityQueued,ready,dt,.16);this.abilityQueued=false;return result}
 }

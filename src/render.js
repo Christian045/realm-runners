@@ -1,3 +1,4 @@
+import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
 import {drawWorld} from './world-art.js?v=0.82.0';
 import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
@@ -21,7 +22,7 @@ const hash=(x,y,seed=0)=>{let a=Math.imul(x+seed,374761393)+Math.imul(y,66826526
 const fill=(ctx,color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
 export class Renderer {
  constructor(canvas,selectedKind='warrior'){
-  this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.ctx.imageSmoothingEnabled=false;
+  this.reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.ctx.imageSmoothingEnabled=false;
   this.companions=new CompanionSpriteAtlas();this.selectedHero=selectedKind;
   this.sprites=new PixelSpriteAtlas();this.knight=null;this.heroes=new HeroSpriteAtlas();this.selectHero(selectedKind);this.tiles=new PixelTileAtlas();
   this.resize();window.addEventListener('resize',()=>this.resize());
@@ -64,7 +65,7 @@ export class Renderer {
   c.setTransform(1,0,0,1,0,0);
   fill(c,'#09161b',0,0,canvas.width,canvas.height);
   if(!game.dungeon){this.titleBackground();return}
-  const shake=game.shake||0;
+  const shake=this.reducedMotion?0:game.shake||0;
   const sx=shake?Math.sin(performance.now()*.099)*shake:0;
   const sy=shake?Math.cos(performance.now()*.11)*shake:0;
   c.setTransform(this.scale,0,0,this.scale,(-game.camera.x+sx)*this.scale,(-game.camera.y+sy)*this.scale);
@@ -114,6 +115,7 @@ export class Renderer {
    c.beginPath();c.arc(h.x,h.y,h.radius,0,Math.PI*2);c.fill();c.stroke();
    c.restore();
   }
+  attackWarnings(c,game);dashTrail(c,game.player);
   const entities=[
    ...game.loot.map(e=>({kind:'loot',e,y:e.y})),
    ...game.enemies.map(e=>({kind:'enemy',e,y:e.y})),
@@ -127,6 +129,7 @@ export class Renderer {
    else if(v.kind==='servant')this.servant(v.e,game.time);
    else this.drop(v.e,game.time);
   }
+  attackRhythm(c,game.player);
   for(const b of game.projectiles)this.projectile(b);
   if(game.player?.kind==='alchemist'&&game.alchemyAiming&&game.alchemyTarget){
    paintLobGuide(c,game,alchemistShot(game.player,game.player.heroAction,game.time));
@@ -340,19 +343,6 @@ export class Renderer {
    const progress=clamp(1-e.windup/(e.windupMax||.58),0,1);
    c.save();c.strokeStyle=e.attackType==='melee'?'#ffc39a':'#d6b9ff';c.lineWidth=2;
    c.beginPath();c.arc(e.x,e.y,e.radius+9,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);c.stroke();
-   // Enemy direction stays locked throughout the warning; the player can
-   // escape the line or dodge behind a melee swing instead of guessing.
-   if(e.lockedAim){
-    const melee=e.attackType==='melee';
-    const reach=melee?e.radius+35:185;
-    c.globalAlpha=.20+progress*.35;
-    c.strokeStyle=melee?'#ffa87b':'#d9baff';
-    c.lineWidth=melee?15:9;
-    c.setLineDash([8,7]);
-    c.beginPath();c.moveTo(e.x,e.y);
-    c.lineTo(e.x+e.lockedAim.x*reach,e.y+e.lockedAim.y*reach);c.stroke();
-    c.setLineDash([]);
-   }
    c.restore();
   }
  }
@@ -438,6 +428,10 @@ export class Renderer {
    c.beginPath();c.arc(e.x,e.y,e.radius,e.angle-.8,e.angle+.8);c.stroke();
    c.lineWidth=2;c.strokeStyle='#fff8dd';c.stroke();
   }else if(e.type==='text'){
+   if(e.drift!==undefined){
+    const t=1-alpha,scale=1+.22*Math.max(0,1-t*5);
+    c.translate(e.x+e.drift*t,e.y-16*t);c.scale(scale,scale);c.translate(-e.x,-e.y);
+   }
    c.font=(e.text?.startsWith('KRIT')?'900 24px monospace':'900 17px monospace');
    c.textAlign='center';c.shadowColor='#040e16';c.shadowBlur=5;
    c.strokeStyle='#0a1825';c.lineWidth=5;
