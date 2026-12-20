@@ -1,3 +1,4 @@
+import {drawWorld} from './world-art.js?v=0.81.0';
 import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
 import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
@@ -8,7 +9,7 @@ import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.75.1';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
-import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.26.0';
+import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.81.0';
 import {drawTowerVictory} from './tower-visuals.js';
 import {PixelSpriteAtlas,spriteIdentity} from './sprites.js?v=0.23.0';
 import {PixelTileAtlas,tileTheme,tileVariant} from './tileset.js?v=0.18.1';
@@ -60,10 +61,13 @@ export class Renderer {
   const sx=shake?Math.sin(performance.now()*.099)*shake:0;
   const sy=shake?Math.cos(performance.now()*.11)*shake:0;
   c.setTransform(this.scale,0,0,this.scale,(-game.camera.x+sx)*this.scale,(-game.camera.y+sy)*this.scale);
+  const painted=drawWorld(c,game);
+  if(!painted){
   this.map(game);
   drawArchitecturalDepth(c,game);
-  drawDungeonAtmosphere(c,game);
-  drawAnchoredDressings(c,game);
+  }
+  drawDungeonAtmosphere(c,game,painted);
+  if(!painted)drawAnchoredDressings(c,game);
   drawDynamicLighting(c,game);
   this.fogOfWar(game);
   drawBossWarnings(c,game);

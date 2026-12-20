@@ -1,0 +1,46 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Realm Runners · Spielwelt</title>
+<style>
+body{background:#0b1119;color:#f5dcad;margin:24px auto;max-width:980px;padding:0 12px;font:16px system-ui}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}a{color:#ade4d7;margin-right:auto}
+button,select{background:#182431;color:#fff;border:1px solid #536271;padding:10px;border-radius:6px}
+canvas{display:block;width:100%;image-rendering:pixelated;margin:16px 0;border-radius:8px}
+</style>
+<header><a href="./">Zum Spiel</a><select aria-label="Biom"><option>Krypta</option><option>Pilzgrotte</option><option>Versunkene Hallen</option></select><button id="gate">Tor schließen</button><button id="pause">Pause</button></header>
+<canvas aria-label="Animierte Spielwelt"></canvas>
+<script type="module">
+import {Renderer} from './src/render.js?v=0.81.0';
+import {generateDungeon} from './src/dungeon.js';
+import {drawWorld} from './src/world-art.js?v=0.81.0';
+import {ENEMY_DATA} from './src/data.js';
+const canvas=document.querySelector('canvas'),renderer=new Renderer(canvas),c=renderer.ctx;
+function resize(){canvas.width=900;canvas.height=770;canvas.style.width='100%';canvas.style.height='auto'}
+resize();window.addEventListener('resize',resize);
+const select=document.querySelector('select'),gate=document.querySelector('#gate'),pause=document.querySelector('#pause');
+const rooms=['crypt','fungal','flooded'].map((biome,i)=>{
+ const dungeon=generateDungeon(3271),r=dungeon.rooms[0];r.biome=biome;
+ for(const other of dungeon.rooms)other.discovered=other.visited=other===r;
+ const camera={x:r.cx-360,y:r.cy-352,w:720,h:616};
+ return {camera,dungeon,enemies:[],time:0};
+});
+let locked=false,paused=false,time=0,last=0;
+gate.onclick=()=>{locked=!locked;gate.textContent=locked?'Tor öffnen':'Tor schließen'};
+pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Weiter':'Pause'};
+select.onchange=()=>renderer.selectHero(['warrior','hunter','mage'][select.selectedIndex]);
+function tick(now){
+ if(!paused)time+=Math.min(.065,(now-last)/1000);
+ last=now;
+ const i=select.selectedIndex,g=rooms[i],r=g.dungeon.rooms[0];
+ g.time=time;g.enemies=locked?[{hp:1}]:[];
+ c.setTransform(1.25,0,0,1.25,-g.camera.x*1.25,-g.camera.y*1.25);
+ c.fillStyle='#0b1119';c.fillRect(g.camera.x,g.camera.y,720,616);
+ if(drawWorld(c,g)){
+  renderer.player({kind:['warrior','hunter','mage'][i],x:r.cx,y:r.cy+25,radius:14,hp:100,direction:{x:-1,y:1},elapsed:time},time);
+  [['archer','goblin'],['mushroom','slime'],['wraith','wraith']][i].forEach((type,j)=>{
+   const e=ENEMY_DATA[type];
+   renderer.enemy({type,...e,maxHp:e.hp,x:r.cx+(j?172:-172),y:r.cy+14,moveX:j?-1:1,moveY:1},time);
+  });
+ }
+ requestAnimationFrame(tick);
+}requestAnimationFrame(tick);
+</script></html>

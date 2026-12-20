@@ -69,7 +69,7 @@ function torch(ctx,x,y,time,seed,warm=true){
  ctx.quadraticCurveTo(x+12,y-5,x+6,y+3);ctx.fill();
  rect(ctx,warm?'#ffe4a2':'#d0ffde',x-2,y-7+flicker*.5,4,9);
 }
-export function drawDungeonAtmosphere(ctx,game){
+export function drawDungeonAtmosphere(ctx,game,painted=false){
  const d=game.dungeon,cam=game.camera,time=game.time;
  const cw=cam.w,ch=cam.h;
  ctx.save();
@@ -81,6 +81,7 @@ export function drawDungeonAtmosphere(ctx,game){
   const th=roomTheme(room),cx=room.cx,cy=room.cy;
   const interiorX=left+2*TILE,interiorY=top+2*TILE;
   const interiorW=(ROOM_W-4)*TILE,interiorH=(ROOM_H-4)*TILE;
+  if(!painted){
   // Outline only walkable floor edges. The old 13x9 rectangular overlay
   // made even the compact and crooked rooms look like giant rectangles.
   ctx.strokeStyle=th.accent+'55';ctx.lineWidth=2;
@@ -113,7 +114,8 @@ export function drawDungeonAtmosphere(ctx,game){
     if(i%7===0){ctx.strokeStyle='#7f969166';ctx.beginPath();ctx.moveTo(x-10,y-8);ctx.lineTo(x+5,y+3);ctx.lineTo(x+11,y-2);ctx.stroke()}
    }
   }
-  if(room.type==='start'){
+  }
+  if(!painted&&room.type==='start'){
    // Subtle spawn medallion, not a giant targeting circle around the hero.
    ctx.save();ctx.globalAlpha=.31;renderSigil(ctx,cx,cy,43,'#a6e5b5');ctx.restore();
    for(const dx of [-175,175]){rect(ctx,'#607d6b',cx+dx-14,cy-22,28,44);rect(ctx,'#cad5b3',cx+dx-17,cy-25,34,8)}
@@ -185,14 +187,14 @@ export function drawDungeonAtmosphere(ctx,game){
    rect(ctx,'#a8e2c2',cx-13,cy-40,26,26);
    rect(ctx,'#f4e8bd',cx-6,cy-29,12,14);
   }
-  if(room.type==='elite'){
+  if(!painted&&room.type==='elite'){
    renderSigil(ctx,cx,cy,105,'#edb276',time);
    for(const dx of [-180,180]){
     rect(ctx,'#4d463a',cx+dx-13,cy-66,26,132);
     rect(ctx,'#ce9c68',cx+dx-9,cy-69,18,12);
    }
   }
-  if(room.type==='boss'){
+  if(!painted&&room.type==='boss'){
    const pulse=.5+.5*Math.sin(time*1.5);
    renderSigil(ctx,cx,cy,150,'#ee839a',time);
    renderSigil(ctx,cx,cy,102,'#ffb2c3',time);
@@ -204,6 +206,7 @@ export function drawDungeonAtmosphere(ctx,game){
    }
    ctx.globalAlpha=.13+pulse*.1;rect(ctx,'#df5471',cx-210,cy-30,420,60);ctx.globalAlpha=1;
   }
+  if(painted)continue;
   if(room.theme==='crypt'){drawCobweb(ctx,left+TILE+3,top+TILE+3);drawCobweb(ctx,right-TILE-3,bottom-TILE-56,true)}
   // Room layout has a coherent architectural silhouette instead of random floating props.
   if(room.layout==='longhall'||room.layout==='arcade'){
