@@ -17,7 +17,7 @@ import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.21.0
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
-import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.21.0';
+import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.90.0';
 import {hasAffix,onDash,beforeHit,afterHit,onHurt,onKill,statusTick} from './affixes.js?v=0.21.0';
 import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challengeScale,challengeReward,awardAchievements} from './motivation.js?v=0.21.0';
 import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.84.0';
@@ -240,6 +240,8 @@ export class Game {
   const localY=this.player.y/TILE-room.gy*ROOM_H;
   if(localX<2.8||localX>ROOM_W-2.8||localY<2.8||localY>ROOM_H-2.8)return;
   room.visited=true;room.discovered=true;
+  if(Object.values(this.player.equipment||{}).some(i=>i?.rarity==='mythic'))
+   this.player.shield=Math.max(15,this.player.shield||0);
   if(this.servant&&this.dungeon.roomAt(this.servant.x,this.servant.y)?.id!==room.id)
    this.regroupCompanion(this.servant,room);
   if(this.giant&&this.dungeon.roomAt(this.giant.x,this.giant.y)?.id!==room.id)

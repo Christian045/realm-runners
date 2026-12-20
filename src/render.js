@@ -1,3 +1,5 @@
+import {ITEM_BASES,RARITIES} from './loot.js?v=0.90.0';
+let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
 import {drawWorld} from './world-art.js?v=0.84.0';
@@ -124,7 +126,14 @@ export class Renderer {
    {kind:'player',e:game.player,y:game.player.y}
   ].sort((a,b)=>a.y-b.y);
   for(const v of entities){
-   if(v.kind==='player')this.player(v.e,game.time);
+   if(v.kind==='player'){
+    const weapon=v.e.equipment?.weapon;
+    c.save();
+    if(weapon&&v.e.attackTimer>0){
+     c.shadowColor=RARITIES[weapon.rarity].color;c.shadowBlur=6;
+    }
+    this.player(v.e,game.time);c.restore();
+   }
    else if(v.kind==='enemy'){
     this.enemy(v.e,game.time);
     if(game.standardDungeon&&v.e.boss){
@@ -381,6 +390,17 @@ export class Renderer {
  drop(d,t){
   const c=this.ctx,pulse=Math.sin(t*5+d.x)*2;this.shadow(d.x,d.y,8);
   c.save();c.translate(d.x,d.y-5+pulse);
+  if(d.type==='gear'&&d.item&&typeof Image!=='undefined'){
+   if(!lootSheet){lootSheet=new Image();lootSheet.src=new URL('../assets/items90.webp',import.meta.url).href}
+   const i=ITEM_BASES.findIndex(v=>v.id===d.item.baseId);
+   if(i>=0&&lootSheet.naturalWidth){
+    c.shadowColor=RARITIES[d.item.rarity].color;c.shadowBlur=8+pulse;
+    c.fillStyle='#111427';c.fillRect(-13,-13,26,26);
+    c.strokeStyle=c.shadowColor;c.lineWidth=1.5;c.strokeRect(-13,-13,26,26);
+    c.drawImage(lootSheet,i%6*96,Math.floor(i/6)*96,96,96,-12,-12,24,24);
+    c.restore();return;
+   }
+  }
   c.fillStyle=d.type==='gear'?({common:'#d9e6d2',rare:'#88cfff',epic:'#cf9aff',legendary:'#ffd075'}[d.item?.rarity]||'#d6cbeb'):d.type==='coin'?'#f5d38b':'#8ee4bd';
   c.beginPath();c.moveTo(0,-11);c.lineTo(10,0);c.lineTo(0,11);c.lineTo(-10,0);c.closePath();c.fill();
   c.fillStyle='#ffffff88';c.fillRect(-3,-5,4,7);c.restore();
@@ -510,9 +530,13 @@ export class Renderer {
     if(d.tileAt(room.gx*ROOM_W+samplesX[px],room.gy*ROOM_H+samplesY[py])===0)
      fill(c,room.visited?'#6c9981':'#2b4b51',
       x+px*sw,y+py*sw,sw+.35*dp,sw+.35*dp);
-   const flags={boss:'#ed788a',treasure:'#f1ce84',shrine:'#93e4c6',elite:'#eab36f',
+   const flags={shop:'#ffda58',boss:'#ed788a',treasure:'#f1ce84',shrine:'#93e4c6',elite:'#eab36f',
     event:'#b6a3ea',library:'#a9b0e9',trap:'#e7977e',camp:'#9edbb7',vault:'#ffd38c',secret:'#efcda1'};
-   if(room.visited&&flags[room.type])fill(c,flags[room.type],x+size*.28,y+size*.28,size*.44,size*.44);
+   if(room.visited&&flags[room.type]){
+    const glyph=({shop:[7,2,7],boss:[5,7,7],shrine:[2,7,2],treasure:[7,5,7],trap:[5,2,5],elite:[2,5,2],camp:[2,3,7]})[room.type]||[2,7,2];
+    const u=size/5;
+    glyph.forEach((row,j)=>{for(let n=0;n<3;n++)if(row&(1<<n))fill(c,flags[room.type],x+(1+n)*u,y+(1+j)*u,u+.2,u+.2)});
+   }
    if(current?.id===room.id){c.strokeStyle='#fff3d5';c.lineWidth=2*dp;c.strokeRect(x-dp,y-dp,size+2*dp,size+2*dp)}
   }
   // The minimap is recognisable without an additional text caption.

@@ -1,11 +1,12 @@
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.90.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.83.0';
 import {CLASSES} from './data.js?v=0.84.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.85.0';
-import {Renderer} from './render.js?v=0.85.0';
-import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.21.0';
+import {Game} from './game.js?v=0.90.0';
+import {Renderer} from './render.js?v=0.90.0';
+import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
 import {CHALLENGES,ACHIEVEMENTS,challengeUnlocked} from './motivation.js?v=0.21.0';
@@ -108,7 +109,8 @@ function refreshPanel(){
  if(overlay.dataset.renderMode!==game.mode)input.resetTransient();
  overlay.dataset.renderMode=game.mode;
  overlay.classList.toggle('hidden',playing||(game.mode==='dead'&&game.player&&((game.player.kind==='warrior'?game.player.knightDeathElapsed:game.player.heroDeathElapsed)||0)<1.04));
- overlay.classList.toggle('castle-menu',isMenu);
+ overlay.classList.toggle('castle-menu',isMenu&&menuTab==='stats');
+ overlay.classList.toggle('hall90',isMenu&&menuTab==='play');
  overlay.classList.toggle('stats-tab',isMenu&&menuTab==='stats');
  // Menu typography is intentionally cinematic; gameplay decisions use compact dialogs.
  overlay.classList.toggle('dialog-view',!playing&&!isMenu);
@@ -126,9 +128,7 @@ function refreshPanel(){
  if(game.mode==='menu'){
   title.innerHTML='REALM<br><em>RUNNERS</em>';chapter.textContent=menuTab==='stats'?'DEINE CHRONIK':'DUNGEON REBORN';
   if(menuTab==='stats'){panel.innerHTML=renderStatistics()}else{
-  panel.innerHTML='<div class="castle-stage"><span class="castle-stage-caption">DIE HALLE DER HELDEN</span><div class="castle-hero"><canvas data-hero="'+selected+'" width="32" height="36" aria-label="Ausgewählter Charakter"></canvas></div><span class="castle-hero-name">'+CLASSES[selected].name+'</span><span class="castle-hero-sub">'+CLASSES[selected].subtitle+'</span>'+(achievementTitle()?'<span class="castle-hero-title">'+achievementTitle()+'</span>':'')+'</div><div class="section-label">WÄHLE DEINEN HELDEN</div><div class="class-grid">'+
-   Object.entries(CLASSES).map(([id,c])=>'<button class="class-card '+(selected===id?'active':'')+'" data-action="class:'+id+'"><canvas class="class-preview" data-hero="'+id+'" width="32" height="36" aria-hidden="true"></canvas><strong>'+c.name+'</strong><small>'+c.subtitle+'</small></button>').join('')+'</div>'+
-   (selected==='summoner'?'<div class="section-label">DIENER FÜR DEN NÄCHSTEN RUN</div><div class="castle-servants">'+
+  panel.innerHTML=(selected==='summoner'?'<div class="section-label">DIENER FÜR DEN NÄCHSTEN RUN</div><div class="castle-servants">'+
     [['bat','FLEDERMAUS','Nahkampf · Lebensraub'],['imp','FEUERKOBOLD','Feuerbälle · 30 % mehr Gold'],['spirit','GEIST','Starke Geisterfeuerbälle']].map(([id,name,role])=>
     '<button data-action="servant:'+id+'" class="servant-card '+(game.servantChoice===id?'selected':'')+'"><canvas data-companion="'+id+'" width="72" height="64" aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+role+'</small></button>').join('')+'</div>':'')+
    '<details class="castle-advanced"><summary>KLASSE ANPASSEN · SPEZIALISIERUNG</summary><div class="section-label">SPEZIALISIERUNG</div><div class="specialization-grid">'+
@@ -178,6 +178,7 @@ function refreshPanel(){
    '<p class="footnote">WASD bewegen · Maus zielen · Linksklick/F angreifen · Leertaste/Shift ausweichen · Q Spezialfähigkeit · I Inventar<br>Handy: Stick und Aktionsknöpfe. Dein bisheriger Spielstand bleibt erhalten.</p>';
   }
   panel.innerHTML=statisticsNavigation()+panel.innerHTML;
+  if(menuTab==='play')hall(panel,selected,achievementTitle());
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
   title.textContent='ETAGE '+game.floorDepth+' GESCHAFFT!';
@@ -203,7 +204,7 @@ function refreshPanel(){
    '<div class="upgrade-grid">'+game.shopStock.map(offer=>
     '<button class="upgrade-card" data-action="shop:'+offer.id+'" '+
     (offer.sold||game.runCoins<offer.price||game.player.inventory.length>=18?'disabled':'')+'>'+
-    '<strong style="color:'+RARITIES[offer.item.rarity].color+'">'+
+    icon(offer.item)+'<strong style="color:'+RARITIES[offer.item.rarity].color+'">'+
     (offer.sold?'VERKAUFT · ':'')+safeText(offer.item.name)+'</strong>'+
     '<span>'+RARITIES[offer.item.rarity].name+' · '+describeStats(offer.item)+'</span>'+
     '<small>KAUFEN · '+offer.price+' ◆</small></button>').join('')+'</div>'+
@@ -264,28 +265,17 @@ function refreshPanel(){
  }else if(game.mode==='inventory'){
   title.textContent='AUSRÜSTUNG';chapter.textContent='WAFFEN · RÜSTUNG · RELIKTE';
   const p=game.player;
-  const equipped=['weapon','armor','charm','amulet','ring1','ring2'].map(slot=>{
-   const k={weapon:'WAFFE',armor:'RÜSTUNG',charm:'RELIKT',amulet:'AMULETT',ring1:'RING I',ring2:'RING II'}[slot],item=p.equipment[slot];
-   return '<div class="equip-slot"><strong>'+k+'</strong><span style="color:'+(item?RARITIES[item.rarity].color:'#91ada8')+'">'+
-    (item?item.name:'Nicht ausgerüstet')+'</span></div>';
-  }).join('');
-  const items=p.inventory.map(item=>'<button class="inventory-item" data-action="equip:'+item.id+'" '+
-   (p.equipment[item.slot]?.id===item.id?'disabled':'')+'>'+
-   '<strong style="color:'+RARITIES[item.rarity].color+'">'+item.name+'</strong>'+
-   '<small>'+RARITIES[item.rarity].name+' · '+item.slot.toUpperCase()+' · '+describeStats(item)+'</small>'+
-   '<span>'+(p.equipment[item.slot]?.id===item.id?'AUSGERÜSTET':'AUSRÜSTEN')+'</span></button>').join('');
   const setSummary='<div class="section-label">AUSRÜSTUNGSSETS · BONI AB ZWEI TEILEN</div><div class="equip-grid">'+
    Object.entries(ITEM_SETS).map(([id,set])=>'<div class="equip-slot"><strong style="color:'+set.color+'">'+
     set.name+' · '+setPieces(p,id)+'/2'+(setPieces(p,id)>=2?' ✓':'')+'</strong><small>'+set.description+'</small></div>').join('')+'</div>';
   const buildSummary='<div class="section-label">AKTIVER BUILD</div><p>'+
    (p.masteries?.map(id=>TALENTS[p.kind].find(t=>t.id===id)?.name||id).join(' · ')||'Noch keine Meisterschaft')+
    ' · '+(p.upgradeIds.filter(id=>RUN_POWERS[p.kind].some(t=>t.id===id)).map(id=>RUN_POWERS[p.kind].find(t=>t.id===id).name).join(' · ')||'Keine Run-Fähigkeit')+'</p>';
-  panel.innerHTML='<div class="equip-grid equip-grid-six">'+equipped+'</div>'+setSummary+buildSummary+'<div class="section-label">GEFUNDENE AUSRÜSTUNG · '+p.inventory.length+'/18</div>'+
-   '<div class="inventory-list">'+(items||'<p>Du hast noch keine Gegenstände gefunden.</p>')+'</div>'+
+  panel.innerHTML=inventory(p,game.runCoins)+'<details><summary>Sets und aktive Fähigkeiten</summary>'+setSummary+buildSummary+'</details>'+
    btn('closeInventory','ZUM SPIEL ZURÜCK','primary');
  }else if(game.mode==='paused'){
   title.textContent='PAUSE';chapter.textContent='ATME DURCH';
-  panel.innerHTML='<p>Der Dungeon wartet auf dich.</p>'+btn('resume','WEITERSPIELEN','primary')+btn('menu','ZUM HAUPTMENÜ');
+  panel.innerHTML='<p>Der Dungeon wartet auf dich.</p>'+btn('resume','WEITERSPIELEN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }else if(game.mode==='dead'||game.mode==='victory'){
   const won=game.mode==='victory';
   title.textContent=won?(game.tower?'TURM BEZWUNGEN!':'SIEG!'):'GEFALLEN';
@@ -308,7 +298,7 @@ function refreshPanel(){
       (game.runMode==='nohit'?'<span>'+(won?'NO-HIT SIEG ✓':'NO-HIT VERSUCH BEENDET')+'</span>':'')+'</div>';
     })():'')+
    (game.achievementsEarned?.length?'<p class="earned-achievements">NEUE ERFOLGE: '+game.achievementsEarned.map(a=>a.name+' (+'+a.reward+' ◆)').join(' · ')+'</p>':'')+
-   btn('restart','NOCH EIN RUN','primary')+btn('menu','ZUM HAUPTMENÜ');
+   btn('restart','NOCH EIN RUN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }
  // Screen-specific title sizing prevents long German headings from overflowing.
  title.classList.toggle('long-title',!isMenu&&(title.textContent||'').trim().length>17);
@@ -335,6 +325,7 @@ function refreshPanel(){
 $('panelContent').addEventListener('click',e=>{
  const element=e.target.closest('button[data-action]');if(!element)return;
  const [action,value,extra]=element.dataset.action.split(':');
+ if(interfaceAction(game,action,value,element,refreshPanel))return;
  if(action==='animationLab'){void openAnimationLab();return;}
  if(action==='menuTab'){
   if(game.mode==='menu'&&['play','stats'].includes(value)){
@@ -380,14 +371,15 @@ window.addEventListener('keydown',e=>{
 });
 function updateHud(){
  const hud=game.getHud();if(!hud)return;
- $('hpText').textContent=hud.hp+' / '+hud.maxHp;
+ $('hpText').textContent=hud.hp+' / '+hud.maxHp+(hud.shield?'  ◈ '+Math.ceil(hud.shield):'');
+ hudExtras(game.player);
  $('hpFill').style.width=Math.max(0,hud.hp/hud.maxHp*100)+'%';
  $('roomText').textContent=(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
  $('coinText').innerHTML=hud.coins+' <span class="coin">◆</span>';
  $('inventoryBtn').textContent='RUCKSACK ('+hud.inventory+')';
  const aimFlask=game.player.kind==='alchemist';
  const attackButton=$('attackTouch');
-  attackButton.querySelector('.attack-knob').textContent=aimFlask?'◎':'⚔';
+  attackButton.querySelector('.attack-knob').innerHTML=icon(game.player.equipment.weapon)||(aimFlask?'◎':'⚔');
   attackButton.setAttribute('aria-label',aimFlask?'Flasche zielen: gedrückt halten und ziehen, loslassen zum Werfen':'Angriffsrichtung: zum Zielen ziehen und gedrückt halten');
   attackButton.title=aimFlask?'Halten und ziehen zum Zielen – loslassen zum Werfen':'In die gewünschte Angriffsrichtung ziehen und halten';
  canvas.style.cursor=game.mode==='playing'?'crosshair':'default';
@@ -416,6 +408,7 @@ function updateHud(){
  $('bossHud').classList.toggle('hidden',!boss||game.mode!=='playing');
  if(boss){
   $('bossName').textContent=boss.name;
+  $('bossHud').classList.toggle('final90',game.tower&&hud.floor===10);
   $('bossFill').style.width=(100*boss.hp/boss.maxHp)+'%';
   $('bossPhase').textContent=boss.phase===3?'PHASE III · LETZTER ZORN':boss.phase===2?'PHASE II · ENTFESSELT':'PHASE I';
   $('bossHud').classList.toggle('enraged',boss.phase===2);
@@ -472,6 +465,7 @@ function frame(now){
  }
  renderer.updateCamera(game);
  renderer.draw(game);
+ if(game.mode==='menu'||game.mode==='inventory')paintModel(renderer,now);
  animateMenuPreviews(now);
  if(now-hudTime>90){updateHud();hudTime=now}
  requestAnimationFrame(frame);

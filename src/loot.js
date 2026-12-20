@@ -2,11 +2,12 @@ import { CLASSES, clamp } from './data.js?v=0.23.0';
 import {AFFIXES,rollAffix} from './affixes.js?v=0.21.0';
 import {ITEM_SETS,rollSet,setPieces} from './buildcraft.js?v=0.21.0';
 export const RARITIES=Object.freeze({
- common:{name:'Gewöhnlich',color:'#d8e1d4',weight:60},
+ common:{name:'Gewöhnlich',color:'#fff',weight:35},
+ uncommon:{name:'Ungewöhnlich',color:'#72ef97',weight:25},
  rare:{name:'Selten',color:'#8ed0ff',weight:29},
  epic:{name:'Episch',color:'#d2a0ff',weight:10},
- legendary:{name:'Legendär',color:'#f8cb78',weight:1},
- mythic:{name:'Mythisch',color:'#ff94dd',weight:0}
+ legendary:{name:'Legendär',color:'#ffab52',weight:1},
+ mythic:{name:'Mythisch',color:'#ff6671',weight:0}
 });
 export const ITEM_BASES=Object.freeze([
  {id:'sword',name:'Runenklinge',slot:'weapon',classes:['warrior'],damage:5,crit:.03},
@@ -84,12 +85,13 @@ export function itemStats(item){
 }
 export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,bossLoot=false){
  const pool=ITEM_BASES.filter(i=>!i.classes||i.classes.includes(kind));
- const base=pool[Math.floor(random()*pool.length)];
+ let base=pool[Math.floor(random()*pool.length)];
  const roll=random()*100;
  const rarity=bossLoot?(roll<1.5?'mythic':roll<22?'legendary':roll<68?'epic':'rare'):
   guaranteedRare?(roll<14?'epic':'rare'):
-  roll<6?'epic':roll<31?'rare':'common';
- const multiplier={common:1,rare:1.18,epic:1.38,legendary:1.55,mythic:1.72}[rarity];
+  roll<6?'epic':roll<31?'rare':roll<56?'uncommon':'common';
+ if(rarity==='legendary')base=pool.find(i=>i.slot==='weapon')||base;
+ const multiplier={common:1,uncommon:1.09,rare:1.18,epic:1.38,legendary:1.55,mythic:1.72}[rarity];
  const bonus=1+Math.min(10,Math.max(0,level))*.045;
  const stats={};
  for(const key of STATS){
@@ -97,12 +99,13 @@ export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,
   const n=base[key]*multiplier*bonus;
   stats[key]=['crit','guard','leech'].includes(key)?Math.round(n*1000)/1000:Math.round(n);
  }
- const affix=rarity==='mythic'?['chain','dashNova','splash','shield','critHeal'][Math.floor(random()*5)]:rollAffix(random,rarity);
+ if(rarity==='uncommon')stats.hp=(stats.hp||0)+2;
+ const affix=rarity==='uncommon'?null:rarity==='legendary'?({warrior:'cleave',hunter:'triple',mage:'chain',glasscannon:'critHeal',summoner:'soul',alchemist:'splash'})[kind]:rarity==='mythic'?['chain','dashNova','splash','shield','critHeal'][Math.floor(random()*5)]:rollAffix(random,rarity);
  const setId=rollSet(random,rarity);
  return {
   id:base.id+'-'+rarity+'-'+Math.floor(random()*1e9),
   baseId:base.id,slot:base.slot,kind,rarity,
-  name:(rarity==='mythic'?'Mythischer ':setId?ITEM_SETS[setId].name+' · ':rarity==='legendary'?'Legendärer ':rarity==='epic'?'Verzauberter ':rarity==='rare'?'Alter ':'')+base.name,
+  name:rarity==='legendary'?({warrior:'Klinge der Morgenwacht',hunter:'Mondjäger',mage:'Sturmrufer',glasscannon:'Blutprisma',summoner:'Buch der Verlorenen',alchemist:'Sonnenfeuer'})[kind]:(rarity==='mythic'?'Mythischer ':setId?ITEM_SETS[setId].name+' · ':rarity==='legendary'?'Legendärer ':rarity==='epic'?'Verzauberter ':rarity==='rare'?'Alter ':'')+base.name,
   classes:base.classes,stats,affix,setId,
   level:Math.max(1,level+1)
  };
@@ -131,7 +134,7 @@ export function describeStats(item){
   const amount=['crit','guard','leech'].includes(key)?Math.round(value*1000)/10+'%':String(value);
   return (value>0?'+':'')+amount+' '+map[key];
  }).join(' · ');
- return raw+(item.affix&&AFFIXES[item.affix]?' · ✦ '+AFFIXES[item.affix].name+': '+AFFIXES[item.affix].description:'')+
+ return raw+(item.rarity==='mythic'?' · Neue Räume gewähren mindestens 15 Schild':'')+(item.affix&&AFFIXES[item.affix]?' · ✦ '+AFFIXES[item.affix].name+': '+AFFIXES[item.affix].description:'')+
   (item.setId&&ITEM_SETS[item.setId]?' · ◈ '+ITEM_SETS[item.setId].name+' – '+ITEM_SETS[item.setId].description:'');
 }
 export function talentCost(level,definition=null){return definition?.branch?240:65+level*65}
@@ -161,4 +164,27 @@ export function applyTalents(player,progress){
   else if(talent.stat==='crit')player.crit+=bonus;
   else if(talent.stat==='leech')player.leech+=bonus;
  }
+}
+
+export function itemValue(item){
+ const tier=Object.keys(RARITIES).indexOf(item.rarity)+1;
+ return {gold:8+tier*4,shards:tier,cost:3+2*(item.forges||0)};
+}
+export function manageGear(game,id,action){
+ if(game.mode!=='inventory')return false;
+ const p=game.player,item=p.inventory.find(i=>i.id===id);
+ if(!item||Object.values(p.equipment).some(i=>i?.id===id))return false;
+ const {gold,shards,cost}=itemValue(item);
+ if(action==='forge'){
+  if((p.shards||0)<cost||item.forges>=3)return false;
+  p.shards-=cost;item.forges=(item.forges||0)+1;
+  item.stats.hp=(item.stats.hp||0)+4;
+  item.level++;
+ }else{
+  if(action==='sell')game.runCoins+=gold;
+  else if(action==='salvage')p.shards=(p.shards||0)+shards;
+  else return false;
+  p.inventory.splice(p.inventory.indexOf(item),1);
+ }
+ game.notify();return true;
 }
