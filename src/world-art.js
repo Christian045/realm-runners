@@ -1,4 +1,5 @@
-import {furnishings} from './scenery.js?v=0.81.1';
+import {arena,landmark,design} from './realms.js?v=0.82.0';
+import {furnishings} from './scenery.js?v=0.82.0';
 import {TILE as T} from './data.js';
 import {ROOM_W as W,ROOM_H as H} from './dungeon.js';
 const width=W*T,height=H*T,top=96;
@@ -62,9 +63,26 @@ function bake(d,r,id){
  c.save();c.clip(path);
  const [fx,fy,fw,fh]=p.floor;
  // Sample a continuous field with a seed-specific crop and scattered worn joints.
- const seed=r.sceneSeed>>>0,inset=seed%45;
+ const seed=r.sceneSeed>>>0,style=design(seed),inset=seed%45;
  if(seed&4){c.translate(width,0);c.scale(-1,1)}
- c.drawImage(img,fx+inset,fy,fw-48,fh,0,0,width,height);
+ const trim=[0,24,44,12,34][style];
+ c.drawImage(img,fx+inset+trim,fy+trim/2,fw-48-trim*2,fh-trim,0,0,width,height);
+ // Worn stonework, clipped to walkable tiles, beneath all attack warnings.
+ c.save();c.globalAlpha=.39;c.strokeStyle=['#a9947a','#95ba6a','#7fcbce'][id];
+ c.lineWidth=2;
+ for(const offset of [0,7]){
+  c.beginPath();
+  if(style===0)c.ellipse(360,264,172+offset,134+offset,0,0,Math.PI*2);
+  if(style===1)c.rect(127+offset,104+offset,466-offset*2,320-offset*2);
+  if(style===2)for(const x of [214,506])c.rect(x+offset,0,42-offset*2,height);
+  if(style===3)for(const y of [145,383])c.rect(0,y+offset,width,32-offset*2);
+  if(style===4){c.moveTo(360,81+offset);c.lineTo(612-offset,264);c.lineTo(360,447-offset);c.lineTo(108+offset,264);c.closePath()}
+  c.stroke();
+  if(offset===0){
+   c.save();c.lineWidth=11;c.strokeStyle=['#311927','#14322a','#102643'][id];c.stroke();c.restore();
+  }
+ }
+ c.restore();
  let state=seed;
  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  for(let i=0;i<90;i++){
@@ -145,15 +163,36 @@ function bake(d,r,id){
  }
  const anchors=[];
  for(const side of [-1,1]){
-  const choices=geo.walls.filter(([x,y])=>side*(x-7)>=4&&y<=3&&y>=1&&x>0&&x<W-1);
+  const choices=geo.walls.filter(([x,y])=>side*(x-7)>=2&&y<=4&&y>=1&&x>0&&x<W-1)
+   .sort(([x],[u])=>side*(u-x)).slice(0,2);
   if(choices.length){
    const [x,y]=choices[seed%choices.length];anchors.push([x*T+24,y*T+6]);
   }
  }
- cache.set(r,{surface,water,lights,vines,id,anchors,cover:geo.cover});return cache.get(r);
+ // Mount the boss monument on three adjacent solid tiles, never across a doorway.
+ const span=geo.walls.filter(([x,y])=>y<=3&&[-1,1].every(dx=>geo.walls.some(([u,v])=>v===y&&u===x+dx)))
+  .sort(([x],[u])=>Math.abs(x-7)-Math.abs(u-7))[0];
+ const facade=span?[span[0]*T+24,span[1]*T+6,116]:null;
+ cache.set(r,{surface,water,lights,vines,id,style,facade,path,anchors,cover:geo.cover});return cache.get(r);
 }
 function animate(c,r,b,t){
  const {water,lights,vines,id}=b;
+ c.save();c.clip(b.path);
+ const x0=95+b.style*103+Math.sin(t*.4)*11;
+ const beam=c.createLinearGradient(0,40,0,350);
+ beam.addColorStop(0,['#ffe8b029','#db9aff23','#a8f4ff28'][id]);beam.addColorStop(1,'#aacbff00');
+ c.fillStyle=beam;
+ for(const n of [0,37]){
+  c.beginPath();c.moveTo(x0+n,0);c.lineTo(x0+n+16,0);
+  c.lineTo(x0+n+179,350);c.lineTo(x0+n+112,350);c.fill();
+ }
+ for(let j=0;j<3;j++){
+  c.save();c.translate(143+202*j+Math.sin(t*.32+j)*65,344+47*Math.sin(t*.48+j*5));
+  c.scale(1,.24);const haze=c.createRadialGradient(0,0,0,0,0,166);
+  haze.addColorStop(0,['#bbcee921','#e2baff1c','#75efff24'][id]);haze.addColorStop(1,'#c8dbee00');
+  c.fillStyle=haze;c.fillRect(-166,-166,332,332);c.restore();
+ }
+ c.restore();
  for(const [x,y] of water){
   for(let j=0;j<4;j++){
    const k=t*2+x+y+j*15;
@@ -224,11 +263,12 @@ function decorate(c,game,r,b,t){
  }
  for(const [x,y] of b.cover)shadow(x*T+24,y*T+38,50);
  const i=motifs[r.type==='event'?r.eventKind:r.type];
- if(i!==undefined){
+ if(i===3)arena(c,game,b,t);
+ else if(i!==undefined){
   const spent=r.cleared&&[2,7].includes(i);
-  const northOpen=game.dungeon.tileAt(r.gx*W+7,r.gy*H)===0;
-  const x=width/2+(northOpen&&i===3?144:0);
-  if(!spent)draw(i,x,height/2-(i===3?112:45),i===3?116:i===2?76:106,true);
+
+  const x=width/2;
+  if(!spent)draw(i,x,height/2-45,i===2?76:106,true);
   else {
    c.save();c.globalAlpha=.55;draw(i,x,height/2-52,66);c.restore();
    for(let j=0;j<7;j++){
@@ -237,12 +277,11 @@ function decorate(c,game,r,b,t){
   }
  }
  for(const [x,y] of b.anchors){
-  const k=i===4?4:i===3||i===11?11:b.id===1?12:10;
-  if(k===12){
-   shadow(x,y,52);c.drawImage(props,96,0,96,96,x-26,y-52,52,52);
-   glow(c,x,y-23,38,'#d456ee',.23+.1*Math.sin(t*2+x));continue;
-  }
-  draw(k,x,y,k===10?60:76,k===11);
+  if(i===3&&b.facade&&Math.abs(x-b.facade[0])<100)continue;
+  if(i===4||i===11)draw(i,x,y,76,i===11);
+  else if(i===3)draw(11,x,y,76,true);
+  else if(x===b.anchors[0][0]||b.style%2===0)landmark(c,b,x,y,t);
+  else draw(10,x,y,60);
  }
  for(const o of furnishings(game.dungeon,r)){
   const x=o.x-r.gx*width,y=o.y-r.gy*height;

@@ -1,4 +1,5 @@
-import {drawWorld} from './world-art.js?v=0.81.1';
+import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
+import {drawWorld} from './world-art.js?v=0.82.0';
 import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
 import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
@@ -9,7 +10,7 @@ import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.75.1';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
-import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.81.1';
+import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.82.0';
 import {drawTowerVictory} from './tower-visuals.js';
 import {PixelSpriteAtlas,spriteIdentity} from './sprites.js?v=0.23.0';
 import {PixelTileAtlas,tileTheme,tileVariant} from './tileset.js?v=0.18.1';
@@ -39,14 +40,20 @@ export class Renderer {
   const dpr=Math.min(2,window.devicePixelRatio||1);
   this.canvas.width=Math.round(innerWidth*dpr);this.canvas.height=Math.round(innerHeight*dpr);
   this.canvas.style.width=innerWidth+'px';this.canvas.style.height=innerHeight+'px';
-  this.scale=dpr*(innerWidth<700?1.06:1.16);
+  this.mobile=innerWidth<700;this.zoom=1;this.offset=0;this.baseScale=this.scale=dpr*(innerWidth<700?1.06:1.16);
  }
  updateCamera(game){
+  if(this.mobile&&game.player){
+   const f=framing(game.player,game.enemies);
+   this.zoom+=(f.zoom-this.zoom)*(f.zoom < this.zoom ? .09 : .022);
+   this.offset+=(f.offset-this.offset)*.075;
+   this.scale=this.baseScale*this.zoom;
+  }
   const cam=game.camera,cw=this.canvas.width/this.scale,ch=this.canvas.height/this.scale;
   cam.scale=this.scale;cam.w=cw;cam.h=ch;
   if(!game.player)return;
   const width=game.dungeon.width*TILE,height=game.dungeon.height*TILE;
-  const tx=clamp(game.player.x-cw/2,0,Math.max(0,width-cw));
+  const tx=clamp(game.player.x+this.offset-cw/2,0,Math.max(0,width-cw));
   const ty=clamp(game.player.y-ch/2,0,Math.max(0,height-ch));
   cam.x+=(tx-cam.x)*.23;cam.y+=(ty-cam.y)*.23;
  }
@@ -77,7 +84,7 @@ export class Renderer {
    c.shadowColor='#a990ff';c.shadowBlur=24;
    c.fillStyle='#171638';c.strokeStyle='#cbbaff';c.lineWidth=5;
    c.beginPath();c.ellipse(0,-8,28,38,0,0,Math.PI*2);c.fill();c.stroke();
-   c.shadowBlur=0;c.fillStyle='#6f57ca';
+   c.shadowBlur=0;portalCue(c,p);c.fillStyle=p.ready&&p.arming===0?'#279e88':'#6f57ca';
    c.beginPath();c.ellipse(0,-8,20,30,0,0,Math.PI*2);c.fill();
    c.strokeStyle='#eee2ff';c.lineWidth=2;
    for(let i=0;i<3;i++){const a=t*1.6+i*2.1;
@@ -127,6 +134,7 @@ export class Renderer {
   for(const e of game.effects)this.effect(e);
   drawTowerVictory(c,game);
   drawVignette(c,game,canvas);
+  if(this.mobile)drawMarkers(c,game);
   // Portrait Safari: the map otherwise overlaps the boss HP / attack HUD.
   // Restore it automatically when the boss is defeated or outside combat.
   if(!(game.camera.w<700&&game.getActiveBoss?.()))this.minimap(game);

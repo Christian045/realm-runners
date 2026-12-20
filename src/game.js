@@ -634,7 +634,7 @@ export class Game {
     this.bossDefeated=true;
     this.exitPortal={x:pending.cx,y:pending.cy,arming:1.1,ready:false};
     this.createEffect('ring',pending.cx,pending.cy,'#b7a9ff',1.4,85);
-    this.createEffect('text',pending.cx,pending.cy-94,'PORTAL GEÖFFNET · WEITER ERKUNDEN ODER EINTRETEN','#d5c3ff',2.2);
+    this.createEffect('text',pending.cx,pending.cy-94,'PORTAL ERSCHIENEN','#d5c3ff',2.2);
     this.playSound('portal');this.notify();return;
    }
    this.createEffect('text',pending.cx,pending.cy-110,'KAMMER GESÄUBERT','#a9f1b4',1.4);

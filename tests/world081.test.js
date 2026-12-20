@@ -41,3 +41,24 @@ test('Breakables stay off corridors and break once without changing collision',(
  }
  assert.ok(count>100);
 });
+import {framing,edgeMarkers,portalHint} from '../src/visibility.js';
+import {design,arenaIndex} from '../src/realms.js';
+test('Every boss maps to the correct monument and all five styles occur',()=>{
+ assert.deepEqual([1,2].map(seed=>arenaIndex({dungeon:{seed}})),[0,1]);
+ for(let floorDepth=1;floorDepth<=10;floorDepth++)assert.equal(arenaIndex({tower:true,floorDepth}),floorDepth+1);
+ const styles=new Set();
+ for(let seed=1;seed<100;seed++)for(const r of generateDungeon(seed).rooms)styles.add(design(r.sceneSeed));
+ assert.equal(styles.size,5);
+});
+test('Phone tracks living enemies with bounded zoom and merges close arrows',()=>{
+ const p={x:200,y:300},e={x:700,y:310,radius:14,hp:3};
+ assert.deepEqual(framing(p,[]),{zoom:1,offset:0});
+ assert.deepEqual(framing(p,[e]),{zoom:.76,offset:86});
+ const marks=edgeMarkers({x:0,y:0,w:400,h:600},[e,e,{...e,hp:0,x:-500},{...e,x:300}]);
+ assert.equal(marks.length,1);assert.equal(marks[0].x,381);
+});
+test('Portal distinguishes distance, cooldown and entry',()=>{
+ assert.equal(portalHint({ready:false,arming:0}),'Abstand nehmen');
+ assert.equal(portalHint({ready:true,arming:1}),'Portal lädt …');
+ assert.equal(portalHint({ready:true,arming:0}),'Eintreten');
+});
