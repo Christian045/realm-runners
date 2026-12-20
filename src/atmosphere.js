@@ -115,6 +115,7 @@ export function drawDungeonAtmosphere(ctx,game,painted=false){
    }
   }
   }
+  if(painted&&room.type!=='trap')continue;
   if(!painted&&room.type==='start'){
    // Subtle spawn medallion, not a giant targeting circle around the hero.
    ctx.save();ctx.globalAlpha=.31;renderSigil(ctx,cx,cy,43,'#a6e5b5');ctx.restore();

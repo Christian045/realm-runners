@@ -6,12 +6,12 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}a{color:#ade4d7;m
 button,select{background:#182431;color:#fff;border:1px solid #536271;padding:10px;border-radius:6px}
 canvas{display:block;width:100%;image-rendering:pixelated;margin:16px 0;border-radius:8px}
 </style>
-<header><a href="./">Zum Spiel</a><select aria-label="Biom"><option>Krypta</option><option>Pilzgrotte</option><option>Versunkene Hallen</option></select><button id="gate">Tor schließen</button><button id="pause">Pause</button></header>
+<header><a href="./">Zum Spiel</a><select aria-label="Biom"><option>Krypta</option><option>Pilzgrotte</option><option>Versunkene Hallen</option></select><select id="theme" aria-label="Raum"><option value="combat">Kampf</option><option value="shop">Händler</option><option value="forge">Schmiede</option><option value="treasure">Schatzkammer</option><option value="boss">Thronsaal</option><option value="library">Bibliothek</option><option value="shrine">Schrein</option><option value="camp">Lager</option><option value="vault">Tresor</option><option value="elite">Elite</option></select><button id="gate">Tor schließen</button><button id="pause">Pause</button></header>
 <canvas aria-label="Animierte Spielwelt"></canvas>
 <script type="module">
-import {Renderer} from './src/render.js?v=0.81.0';
+import {Renderer} from './src/render.js?v=0.81.1';
 import {generateDungeon} from './src/dungeon.js';
-import {drawWorld} from './src/world-art.js?v=0.81.0';
+import {drawWorld} from './src/world-art.js?v=0.81.1';
 import {ENEMY_DATA} from './src/data.js';
 const canvas=document.querySelector('canvas'),renderer=new Renderer(canvas),c=renderer.ctx;
 function resize(){canvas.width=900;canvas.height=770;canvas.style.width='100%';canvas.style.height='auto'}
@@ -31,12 +31,13 @@ function tick(now){
  if(!paused)time+=Math.min(.065,(now-last)/1000);
  last=now;
  const i=select.selectedIndex,g=rooms[i],r=g.dungeon.rooms[0];
+ const theme=document.querySelector("#theme").value;r.type=theme==="forge"?"event":theme;r.eventKind=theme;r.cleared=false;
  g.time=time;g.enemies=locked?[{hp:1}]:[];
  c.setTransform(1.25,0,0,1.25,-g.camera.x*1.25,-g.camera.y*1.25);
  c.fillStyle='#0b1119';c.fillRect(g.camera.x,g.camera.y,720,616);
  if(drawWorld(c,g)){
   renderer.player({kind:['warrior','hunter','mage'][i],x:r.cx,y:r.cy+25,radius:14,hp:100,direction:{x:-1,y:1},elapsed:time},time);
-  [['archer','goblin'],['mushroom','slime'],['wraith','wraith']][i].forEach((type,j)=>{
+  if(theme==="combat"||theme==="elite")[['archer','goblin'],['mushroom','slime'],['wraith','wraith']][i].forEach((type,j)=>{
    const e=ENEMY_DATA[type];
    renderer.enemy({type,...e,maxHp:e.hp,x:r.cx+(j?172:-172),y:r.cy+14,moveX:j?-1:1,moveY:1},time);
   });

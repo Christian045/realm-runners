@@ -1,3 +1,4 @@
+import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.78.0';
 import {lockFlaskTarget} from './alchemist.js?v=0.78.0';
 import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
@@ -534,6 +535,7 @@ export class Game {
   }
   if(p.dashTimer>0){
    this.move(p,p.dashVector.x*690*dt,p.dashVector.y*690*dt);
+   breakNearby(this,p,18);
    p.dashTimer=Math.max(0,p.dashTimer-dt);
    if(this.random()<.65)this.createEffect('spark',p.x,p.y,'#c1e9e4',.28,7);
   }else if(!(p.statuses?.stun>0)&&!knightStrikePlanted(p)){
@@ -780,6 +782,7 @@ export class Game {
   const p=this.player,aim=action.direction,blade=action.blade;
   this.playSound('slash');
    const finisher=action.comboStep===3,reach=p.reach+(finisher?13:0)+(blade==='greatsword'?20:0);
+   breakNearby(this,p,reach,o=>{const v=normalized(o.x-p.x,o.y-p.y);return v.x*aim.x+v.y*aim.y>(blade==="axe"?.19:blade==="duelist"?.68:.45)&&hasLineOfSight(this.dungeon,p.x,p.y,o.x,o.y)});
    const angle=Math.atan2(aim.y,aim.x);
     const query=typeof window!=='undefined'?new URLSearchParams(window.location.search):null;
     const fullPreview=query?.has('previewKnight053');
@@ -1223,7 +1226,7 @@ export class Game {
     b.x=b.startX+(b.targetX-b.startX)*progress;
     b.y=b.startY+(b.targetY-b.startY)*progress;
     b.arcHeight=flaskArc(progress,b.large);
-    if(b.flight<=0)this.detonateFlask(b);
+    if(b.flight<=0){if(!b.hostile)breakNearby(this,b,32);this.detonateFlask(b)}
     continue;
    }
    b.life-=dt;if(b.life<=0)continue;
@@ -1244,6 +1247,7 @@ export class Game {
    if(b.hostile){
     if(distance(b,p)<b.radius+p.radius){this.hurt(b.damage,normalized(b.vx,b.vy));b.life=0}
    }else{
+    breakNearby(this,b,b.radius||4);
     // Cover the barrel-to-muzzle gap on release, including point-blank foes.
     const candidates=launch?[...this.enemies].sort((a,c)=>distance(a,launch)-distance(c,launch)):this.enemies;
     const shotDistance=e=>{

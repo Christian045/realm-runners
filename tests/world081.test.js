@@ -24,3 +24,20 @@ test('Tower rooms retain the correct biome even on boss and shop floors',()=>{
   for(const room of d.rooms)assert.equal(biomeIndex(room),i);
  }
 });
+import {furnishings,breakNearby} from '../src/scenery.js';
+test('Breakables stay off corridors and break once without changing collision',()=>{
+ let count=0;
+ for(let seed=1;seed<=25;seed++){
+  const d=generateDungeon(seed),before=d.tiles.slice();
+  for(const r of d.rooms)for(const o of furnishings(d,r)){
+   assert.equal(d.roomAt(o.x,o.y),r);
+   assert.ok(!d.isBlocked(o.x,o.y,true));
+   assert.ok(Math.abs(o.x-r.cx)>=144&&Math.abs(o.y-r.cy)>=96);
+   let bursts=0;const game={dungeon:d,time:1,createEffect(){bursts++}};
+   breakNearby(game,o,10,()=>false);assert.equal(bursts,0);
+   breakNearby(game,o,10);breakNearby(game,o,10);assert.equal(bursts,1);count++;
+  }
+  assert.deepEqual(d.tiles,before);
+ }
+ assert.ok(count>100);
+});

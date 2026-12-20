@@ -1,3 +1,4 @@
+import {furnishings} from './scenery.js?v=0.81.1';
 import {TILE as T} from './data.js';
 import {ROOM_W as W,ROOM_H as H} from './dungeon.js';
 const width=W*T,height=H*T,top=96;
@@ -60,18 +61,20 @@ function bake(d,r,id){
  for(const [x,y] of geo.floor)path.rect(x*T,y*T,T,T);
  c.save();c.clip(path);
  const [fx,fy,fw,fh]=p.floor;
- // One continuous paving field. Continue it into corridors with reflected edge strips.
- if(r.sceneSeed&4){c.translate(width,0);c.scale(-1,1)}
- for(let j=-1;j<=1;j++){
-  const mid=height/2,sh=fh*.59;
-  const sy=j===0?fy:fy+fh-sh;
-  c.save();
-  c.translate(0,j===0?mid-120:j===1?mid+120:mid-120);
-  if(j!==0)c.scale(1,-1);
-  if(j===0)c.drawImage(img,fx,fy,fw,fh,0,0,width,240);
-  else if(j===1)c.drawImage(img,fx,sy,fw,sh,0,-144,width,144);
-  else c.drawImage(img,fx,fy,fw,sh,0,0,width,144);
-  c.restore();
+ // Sample a continuous field with a seed-specific crop and scattered worn joints.
+ const seed=r.sceneSeed>>>0,inset=seed%45;
+ if(seed&4){c.translate(width,0);c.scale(-1,1)}
+ c.drawImage(img,fx+inset,fy,fw-48,fh,0,0,width,height);
+ let state=seed;
+ const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=0;i<90;i++){
+  let x=Math.floor(rand()*width),y=Math.floor(rand()*height);
+  const dir=rand()<.5?1:-1;
+  for(let j=0;j<3+rand()*5;j++){
+   const len=2+Math.floor(rand()*5);
+   rect('#060c183d',x,y,len,2);rect('#ddd9bf22',x,y+2,len,1);
+   x+=len;y+=dir*Math.floor(rand()*4);
+  }
  }
  c.restore();
  for(const [x,y,u,v] of geo.edges){
@@ -114,7 +117,7 @@ function bake(d,r,id){
   levels.get(key).push(x);
  }
  for(const [key,cols] of levels){
-  const y=Math.floor(key/1000)*T,clipHeight=key%1000,h=Math.max(112,clipHeight);
+  const y=Math.floor(key/1000)*T,clipHeight=key%1000,h=Math.max(96+seed%17,clipHeight);
   c.save();c.beginPath();
   for(const x of cols)c.rect(x*T,y-clipHeight,T,clipHeight);
   c.clip();
@@ -140,7 +143,14 @@ function bake(d,r,id){
   else rect('#1a1b26',X+2,Y,T-4,T-3);
   if(id===1)lights.push([X+24,Y+8,'spore',40]);
  }
- cache.set(r,{surface,water,lights,vines,id});return cache.get(r);
+ const anchors=[];
+ for(const side of [-1,1]){
+  const choices=geo.walls.filter(([x,y])=>side*(x-7)>=4&&y<=3&&y>=1&&x>0&&x<W-1);
+  if(choices.length){
+   const [x,y]=choices[seed%choices.length];anchors.push([x*T+24,y*T+6]);
+  }
+ }
+ cache.set(r,{surface,water,lights,vines,id,anchors,cover:geo.cover});return cache.get(r);
 }
 function animate(c,r,b,t){
  const {water,lights,vines,id}=b;
@@ -189,15 +199,71 @@ function animate(c,r,b,t){
   c.restore();
  }
 }
+const atlas=typeof Image==='undefined'?null:new Image();
+if(atlas)atlas.src=new URL('../assets/world081/details.webp',import.meta.url).href;
+const motifs={shop:0,forge:1,treasure:2,secret:2,boss:3,library:4,shrine:5,camp:6,vault:7,elite:11,trial:11,start:5};
+function decorate(c,game,r,b,t){
+ const px=(game.player?.x??r.cx)-r.gx*width,py=(game.player?.y??r.cy)-r.gy*height;
+ const color=profiles[b.id].light;
+ function shadow(x,y,w){
+  const dx=x-px,dy=y-py,k=16/(Math.hypot(dx,dy)+35);
+  c.fillStyle='#06071390';c.beginPath();c.ellipse(x+dx*k,y+dy*k*.5,w*.38,Math.max(4,w*.09),0,0,Math.PI*2);c.fill();
+ }
+ function draw(i,x,y,w,lit=false){
+  shadow(x,y-4,w);
+  c.drawImage(atlas,i%4*144,Math.floor(i/4)*144,144,144,x-w/2,y-w,w,w);
+  if(!lit)return;
+  const fire=[1,6,11].includes(i),tint=fire?'#ff8427':i===3?'#ed2949':i===2?'#ffcb51':color;
+  const h=y-w*(i===6?.19:i===11?.68:.4);
+  glow(c,x,h,w*.72,tint,.22+.06*Math.sin((fire?8:3)*t+x));
+  for(let n=0;n<6;n++){
+   const f=(t*(fire?.68:.26)+n*.317)%1;
+   c.save();c.globalAlpha=Math.sin(f*Math.PI);c.fillStyle=fire?'#ffe098':tint;
+   c.fillRect(Math.round(x+w*.23*Math.sin(n*9+t+f)),Math.round(h-f*w*.48),2,2);c.restore();
+  }
+ }
+ for(const [x,y] of b.cover)shadow(x*T+24,y*T+38,50);
+ const i=motifs[r.type==='event'?r.eventKind:r.type];
+ if(i!==undefined){
+  const spent=r.cleared&&[2,7].includes(i);
+  const northOpen=game.dungeon.tileAt(r.gx*W+7,r.gy*H)===0;
+  const x=width/2+(northOpen&&i===3?144:0);
+  if(!spent)draw(i,x,height/2-(i===3?112:45),i===3?116:i===2?76:106,true);
+  else {
+   c.save();c.globalAlpha=.55;draw(i,x,height/2-52,66);c.restore();
+   for(let j=0;j<7;j++){
+   c.fillStyle=j%2?'#91612b':'#f7cb65';c.fillRect(width/2+Math.sin(j*4)*24,height/2-55+j%3*4,4,2);
+   }
+  }
+ }
+ for(const [x,y] of b.anchors){
+  const k=i===4?4:i===3||i===11?11:b.id===1?12:10;
+  if(k===12){
+   shadow(x,y,52);c.drawImage(props,96,0,96,96,x-26,y-52,52,52);
+   glow(c,x,y-23,38,'#d456ee',.23+.1*Math.sin(t*2+x));continue;
+  }
+  draw(k,x,y,k===10?60:76,k===11);
+ }
+ for(const o of furnishings(game.dungeon,r)){
+  const x=o.x-r.gx*width,y=o.y-r.gy*height;
+  if(!o.broken)draw(o.index,x,y+12,36);
+  else for(let j=0;j<8;j++){
+   const f=Math.min(1,(t-o.when)*3);
+   c.fillStyle=j%2?'#71442e':'#bf9166';
+   c.fillRect(x+Math.sin(j*7)*16*f,y+Math.cos(j*7)*8*f-36*f*(1-f),4,3);
+  }
+ }
+ if(px>=0&&py>=0&&px<width&&py<height)glow(c,px,py,126,'#ffb460',.1+.012*Math.sin(6*t));
+}
 export function drawWorld(c,game){
- if(!props?.naturalWidth||!scenes.length||!scenes.every(img=>img.complete&&img.naturalWidth))return false;
+ if(!atlas?.naturalWidth||!props?.naturalWidth||!scenes.length||!scenes.every(img=>img.complete&&img.naturalWidth))return false;
  const d=game.dungeon,cam=game.camera,t=game.time;
  const visible=d.rooms.filter(r=>(r.visited||r.discovered)&&Math.abs(r.cx-cam.x-cam.w/2)<width/2+cam.w/2&&Math.abs(r.cy-cam.y-cam.h/2)<height/2+cam.h/2+top).sort((a,b)=>a.gy-b.gy);
  c.save();c.imageSmoothingEnabled=false;
  for(const r of visible){
   const id=biomeIndex(r),old=cache.get(r),b=old?.id===id?old:bake(d,r,id);
   c.save();c.translate(r.gx*width,r.gy*height);
-  c.drawImage(b.surface,0,-top);animate(c,r,b,t);c.restore();
+  c.drawImage(b.surface,0,-top);animate(c,r,b,t);decorate(c,game,r,b,t);c.restore();
  }
  const locked=game.enemies.some(e=>e.hp>0);
  let seal=seals.get(d);
@@ -207,6 +273,14 @@ export function drawWorld(c,game){
   if(![g.a,g.b].some(i=>d.rooms[i].visited||d.rooms[i].discovered))continue;
   if(Math.abs(g.x-cam.x-cam.w/2)>cam.w/2+90||Math.abs(g.y-cam.y-cam.h/2)>cam.h/2+90)continue;
   c.save();c.translate(g.x,g.y);if(g.orientation==='vertical')c.rotate(Math.PI/2);
+  const blend=c.createLinearGradient(0,-62,0,62);
+  const a=d.rooms[g.a],b=d.rooms[g.b];
+  const first=g.orientation==='vertical'?a.gx>b.gx:a.gy<b.gy;
+  for(const [n,stop] of [[g.a,first?0:1],[g.b,first?1:0]]){
+   const tint=profiles[biomeIndex(d.rooms[n])].light;
+   blend.addColorStop(stop,tint+'00');blend.addColorStop(stop ? .65 : .35,tint+'32');
+  }
+  c.fillStyle=blend;c.fillRect(-72,-62,144,124);
   c.fillStyle='#211c28';c.fillRect(-72,-6,144,12);
   for(let i=-72;i<72;i+=12){c.fillStyle='#776756';c.fillRect(i,-4,11,8);c.fillStyle='#d5b879';c.fillRect(i,-4,11,1)}
   for(const sign of [-1,1]){
