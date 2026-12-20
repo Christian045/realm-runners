@@ -1,10 +1,10 @@
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.83.0';
-import {CLASSES} from './data.js?v=0.83.0';
+import {CLASSES} from './data.js?v=0.84.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.83.0';
-import {Renderer} from './render.js?v=0.83.0';
+import {Game} from './game.js?v=0.84.0';
+import {Renderer} from './render.js?v=0.84.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.21.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -13,7 +13,7 @@ import {AudioFeedback} from './audio.js?v=0.83.0';
 import {TOWER_LENGTH,towerTransitionOptions} from './tower.js?v=0.17.0';
 import {towerDifficultySummary} from './difficulty-director.js?v=0.18.0';
 import {nextTowerRelic} from './tower-relics.js?v=0.21.0';
-import {SPECIALIZATIONS,specializationUnlocked} from './specializations.js?v=0.21.0';
+import {SPECIALIZATIONS,specializationUnlocked} from './specializations.js?v=0.84.0';
 
 const $=id=>document.getElementById(id);
 const canvas=$('gameCanvas');

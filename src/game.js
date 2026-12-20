@@ -11,21 +11,21 @@ import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.7
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
-import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.78.0';
+import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
 import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.26.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.21.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
-import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.25.0';
+import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
 import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.21.0';
 import {hasAffix,onDash,beforeHit,afterHit,onHurt,onKill,statusTick} from './affixes.js?v=0.21.0';
 import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challengeScale,challengeReward,awardAchievements} from './motivation.js?v=0.21.0';
-import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.21.0';
+import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.84.0';
 import {enemySteering,hasLineOfSight,findSpawnPosition,findPath} from './navigation.js?v=0.26.0';
 import {normalEncounterPlan,pickNormalEnemy} from './encounter-planner.js?v=0.24.0';
-import {separateEnemies,flankVector,lockEnemyAim,meleeArcContains,meleeReach} from './combat-tactics.js?v=0.83.0';
+import {separateEnemies,flankVector,lockEnemyAim,meleeArcContains,meleeReach,encounterLocked} from './combat-tactics.js?v=0.84.0';
 import {towerStage,towerFloorSeed,towerDifficulty,towerWinReward,TOWER_LENGTH} from './tower.js?v=0.17.0';
-import {createTowerBossState,applyTowerBossDamage} from './tower-boss.js?v=0.18.0';
+import {createTowerBossState,applyTowerBossDamage} from './tower-boss.js?v=0.84.0';
 import {updateTowerEnemy,towerEnemyDamage,towerRoomHazard} from './tower-enemies.js?v=0.18.0';
 import {updateEncounterEnemy,encounterMitigation,rangedEncounterType} from './encounter-enemies.js?v=0.21.0';
 import {nextTowerRelic,grantTowerRelic,towerRelicDamage,afterTowerRelicHit,towerRelicKill,towerRelicSave,towerRelicFloor} from './tower-relics.js?v=0.21.0';
@@ -206,7 +206,7 @@ export class Game {
  }
  move(entity,dx,dy,r=entity.radius){
   const oldX=entity.x,oldY=entity.y;
-  const seal=!entity.friendly&&this.enemies.some(e=>e.hp>0);
+  const seal=!entity.friendly&&encounterLocked(this);
   if(this.dungeon.canMove(entity.x+dx,entity.y,r,seal))entity.x+=dx;
   if(this.dungeon.canMove(entity.x,entity.y+dy,r,seal))entity.y+=dy;
   if(entity!==this.player){
@@ -435,7 +435,7 @@ export class Game {
    s.healClock=Math.max(0,(s.healClock||0)-dt);
    const playerRoom=this.dungeon.roomAt(p.x,p.y),petRoom=this.dungeon.roomAt(s.x,s.y);
    if(playerRoom?.visited&&playerRoom?.id!==petRoom?.id&&distance(s,p)>180)this.regroupCompanion(s,playerRoom);
-   const far=distance(s,p)>165||this.dungeon.roomAt(s.x,s.y)?.id!==playerRoom?.id;
+   const far=distance(s,p)>(s.kind==='bat'?300:185)||this.dungeon.roomAt(s.x,s.y)?.id!==playerRoom?.id;
    const near=this.enemies.filter(e=>e.hp>0&&distance(e,p)<520).sort((a,b)=>distance(a,s)-distance(b,s))[0];
    const fight=!!near&&!far,goal=fight?near:p,ideal=fight?(s.kind==='bat'?39:s.kind==='imp'?150:120):48;
    if(!s.companionAction)this.moveCompanion(s,goal,ideal,dt,s.kind==='bat'?300:255);
@@ -460,12 +460,12 @@ export class Game {
    const point=action.targetPoint;
    if(!hasLineOfSight(this.dungeon,s.x,s.y,point.x,point.y,false))return;
    this.effects.push({type:'companion-impact',kind:'giant',x:point.x,y:point.y,life:.44,maxLife:.44});
-   for(const e of [...this.enemies])if(e.hp>0&&distance(e,point)<72+e.radius)this.hitEnemy(e,(34+p.damage*.64)*power,normalized(e.x-s.x,e.y-s.y),{proc:false});
+   for(const e of [...this.enemies])if(e.hp>0&&distance(e,point)<72+e.radius)this.hitEnemy(e,(36+p.damage*.9)*power,normalized(e.x-s.x,e.y-s.y),{proc:false,companion:true});
    this.shake=Math.max(this.shake,3);return;
   }
   if(s.kind==='bat'){
    if(!target||target.hp<=0||distance(s,target)>=100||!hasLineOfSight(this.dungeon,s.x,s.y,target.x,target.y,false))return;
-   this.hitEnemy(target,(12+p.damage*.26)*power,normalized(target.x-s.x,target.y-s.y),{proc:false});
+   this.hitEnemy(target,(14+p.damage*.55)*power,normalized(target.x-s.x,target.y-s.y),{proc:false,companion:true});
    this.effects.push({type:'companion-impact',kind:'bat',x:target.x,y:target.y-20,life:.24,maxLife:.24});
    if(s.healClock<=0&&!(p.statuses?.rot>0)){
     const heal=hasRunPower(p,'servantAegis')?6:3;p.hp=Math.min(p.maxHp,p.hp+heal);s.healClock=2.5;
@@ -475,8 +475,8 @@ export class Game {
   }
   if(!target||target.hp<=0||!hasLineOfSight(this.dungeon,s.x,s.y,action.targetPoint.x,action.targetPoint.y,false))return;
   const shot=companionShot(s,action),imp=s.kind==='imp';
-  this.spawnProjectile(shot.x,shot.y+27,shot.aim,(imp?8+p.damage*.16:17+p.damage*.23)*power,true,false,imp?560:430);
-  const bullet=this.projectiles.at(-1);bullet.summonShot=s.kind;bullet.radius=imp?5:8;bullet.visualHeight=27;bullet.launchStart={x:s.x,y:s.y};
+  this.spawnProjectile(shot.x,shot.y+27,shot.aim,(imp?11+p.damage*.36:24+p.damage*.62)*power,true,false,imp?560:430);
+  const bullet=this.projectiles.at(-1);bullet.summonShot=s.kind;bullet.magicSplash=!imp;bullet.radius=imp?5:8;bullet.visualHeight=27;bullet.launchStart={x:s.x,y:s.y};
   this.effects.push({type:'companion-release',kind:s.kind,x:shot.x,y:shot.y,angle:shot.angle,life:.23,maxLife:.23});
  }
  update(dt,camera=this.camera){
@@ -522,6 +522,7 @@ export class Game {
   p.abilityCooldown=Math.max(0,p.abilityCooldown-dt);
   p.attackCooldown=Math.max(0,p.attackCooldown-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
+  p.bladeGuard=Math.max(0,(p.bladeGuard||0)-dt);
   p.counterReady=Math.max(0,(p.counterReady||0)-dt);
   p.evadeEmpower=Math.max(0,(p.evadeEmpower||0)-dt);
   if(this.input.consumeDash(p.dashCooldown<=0,dt)&&p.dashCooldown<=0){
@@ -737,7 +738,7 @@ export class Game {
     kind==='summoner'?p.damage*.32:shotDamage,
     ['mage','glasscannon','summoner'].includes(kind),false,shotSpeed);
    this.projectiles[this.projectiles.length-1].magicSplash=kind==='mage';
-   if(kind==='summoner')this.projectiles.at(-1).spellColor='#a4dfbf';
+   if(kind==='summoner')Object.assign(this.projectiles.at(-1),{spellColor:'#a4dfbf',brands:true});
    if(kind==='mage')this.projectiles.at(-1).spellColor=p.specialization==='pyromancer'?'#ffb866':p.specialization==='cryomancer'?'#a4efff':'#75e8f0';
    if(kind==='hunter'&&p.specialization==='marksman'){
      const bolt=this.projectiles[this.projectiles.length-1];
@@ -812,7 +813,7 @@ export class Game {
    for(const e of this.enemies){
     const delta=normalized(e.x-p.x,e.y-p.y);
     if(e.hp>0&&hasLineOfSight(this.dungeon,p.x,p.y,e.x,e.y)&&distance(e,p)<reach+e.radius&&delta.x*aim.x+delta.y*aim.y>(blade==='axe'?.19:blade==='duelist'?.68:.45))
-     this.hitEnemy(e,p.damage*(finisher?1.27:action.comboStep===2?1.04:1)*(blade==='duelist'?.88:blade==='greatsword'?1.12:1),aim,{finisher,melee:true});
+     this.hitEnemy(e,p.damage*(finisher?1.55:action.comboStep===2?1.14:1)*(blade==='duelist'?.88:blade==='greatsword'?1.12:1),aim,{finisher,melee:true});
    }
    if(finisher&&(hasRunPower(p,'shockwave')||p.masteries?.includes('juggernaut'))){
     const radius=hasRunPower(p,'shockwave')?145:110;
@@ -880,7 +881,7 @@ export class Game {
   }else if(p.kind==='hunter'){
    for(let i=-3;i<=3;i++){
     const angle=Math.atan2(aim.y,aim.x)+i*.14;
-    this.spawnHeroProjectile(shot,{x:Math.cos(angle),y:Math.sin(angle)},p.damage*1.12,false,false);
+    this.spawnHeroProjectile(shot,{x:Math.cos(angle),y:Math.sin(angle)},p.damage*.94,false,false);
    }
   }else{
    const center={x:p.x+aim.x*165,y:p.y+aim.y*165};
@@ -919,6 +920,17 @@ export class Game {
   const colors={burn:'#ff985a',poison:'#9fe786',frost:'#91d9f5'};
   const color=colors[b.alchemy]||'#d4e5aa';
   const radius=flaskRadius(this.player,b.large);
+  const p=this.player;
+  if(p.kind==='alchemist'&&this.enemies.some(e=>e.hp>0&&!isBossInvulnerable(e)&&distance(e,b)<radius+e.radius)){
+   p.reagents=(p.reagents||0)|({burn:1,poison:2,frost:4}[b.alchemy]||0);
+   if(p.reagents===7){
+    p.reagents=0;
+    const heal=p.statuses?.rot>0?0:Math.min(5,p.maxHp-p.hp);
+    if(heal>0){
+     p.hp+=heal;this.createEffect('text',p.x,p.y-48,'+'+Math.round(heal)+' LP','#b4f4aa',.65);
+    }
+   }
+  }
   this.createEffect('ring',b.x,b.y,color,.52,radius);
   this.createEffect('burst',b.x,b.y,color,.48,b.large?57:32);
   this.shake=Math.max(this.shake,b.large?4:2);
@@ -926,7 +938,7 @@ export class Game {
    life:b.large?4.3:3.3,maxLife:b.large?4.3:3.3,
    damage:b.damage*(b.large?.75:.48),tick:0,large:b.large});
   for(const enemy of [...this.enemies])if(enemy.hp>0&&distance(enemy,b)<radius+enemy.radius){
-   this.hitEnemy(enemy,b.damage*(b.large?1.22:1),normalized(enemy.x-b.x,enemy.y-b.y),{proc:false,magic:true});
+   this.hitEnemy(enemy,b.damage*(b.large?1.22:1),normalized(enemy.x-b.x,enemy.y-b.y),{magic:true});
    if(enemy.hp>0)this.applyAlchemyStatus(enemy,b.alchemy,b.large);
   }
  }
@@ -958,6 +970,7 @@ export class Game {
   const p=this.player,proc=options.proc!==false;
   const critical=proc&&this.random()<Math.min(1,p.crit+(p.evadeEmpower>0?.17:0));
   let d=proc?beforeHit(this,e,damage):damage;
+  if(options.companion&&e.sigilTime>0)d*=1.28;
   if(proc){
    d=towerRelicDamage(this,e,d);d=towerEnemyDamage(e,d,dir);d=encounterMitigation(e,d,dir);
    d*=buildDamageFactor(p,options);
@@ -995,6 +1008,8 @@ export class Game {
   }
   const dealt=Math.max(0,hpBefore-e.hp);
   if(dealt){
+   if(options.brands&&e.hp>0)e.sigilTime=2;
+   if(p.kind==='warrior'&&options.melee)p.bladeGuard=Math.max(p.bladeGuard||0,options.finisher ? .9 : .6);
    e.numberLane=((e.numberLane??1)+1)%3;
    this.createEffect('text',e.x+(e.numberLane-1)*17,e.y-e.radius-36,(critical?'KRIT ':'')+dealt,critical?'#ffde86':'#fff1bf',critical?.68:.45);
    this.effects.at(-1).drift=(e.numberLane-1)*14;
@@ -1094,7 +1109,8 @@ export class Game {
    }
    return;
   }
-  const reduced=Math.max(1,Math.round(damage*(1-p.guard)));
+  const stance=p.kind==='warrior'&&p.bladeGuard>0 ? .60 : 1;
+  const reduced=Math.max(1,Math.round(damage*(1-p.guard)*stance));
   const blocked=Math.min(reduced,p.shield||0);
   p.shield=Math.max(0,(p.shield||0)-blocked);
   const actual=reduced-blocked;
@@ -1102,8 +1118,10 @@ export class Game {
   if(actual>0&&this.runMode==='nohit')p.hp=0;
   if(actual>0)this.inflictStatus();
   if(actual>0&&p.kind==='glasscannon'){
-   p.maxHp=Math.max(20,p.maxHp-7);p.hp=Math.min(p.hp,p.maxHp);
-   p.damage*=1.08;
+   const sacrifice=Math.min(7,Math.max(0,p.maxHp-20));
+   p.crystalDebt=(p.crystalDebt||0)+sacrifice;
+   p.maxHp-=sacrifice;p.hp=Math.min(p.hp,p.maxHp);
+   p.damage*=1+.08*sacrifice/7;
    this.createEffect('ring',p.x,p.y,'#e7abff',.33,51);
   }
   recordDamage(this.progress.statistics,this.runStatistics,actual,'taken');
@@ -1139,6 +1157,7 @@ export class Game {
   const p=this.player;
   for(const e of this.enemies){
    if(e.hp<=0)continue;
+   if(e.sigilTime>0)e.sigilTime=Math.max(0,e.sigilTime-dt);
    e.moving=false;e.attackTimer=Math.max(0,(e.attackTimer||0)-dt);
    if(!e.attackTimer)e.strikeAim=null;
    e.castTimer=Math.max(0,(e.castTimer||0)-dt);
@@ -1269,8 +1288,8 @@ export class Game {
      b.trailClock=.078;
     }
    }
-   if(this.dungeon.isBlocked(b.x,b.y,this.enemies.length>0)||
-     (launch&&!hasLineOfSight(this.dungeon,launch.x,launch.y,b.x,b.y,this.enemies.length>0))){
+   if(this.dungeon.isBlocked(b.x,b.y,encounterLocked(this))||
+     (launch&&!hasLineOfSight(this.dungeon,launch.x,launch.y,b.x,b.y,encounterLocked(this)))){
     if(b.magic&&!b.hostile)this.createEffect('burst',b.x,b.y,'#e4b5ff',.28,22);
     b.life=0;continue;
    }
@@ -1287,7 +1306,8 @@ export class Game {
      return Math.hypot(e.x-launch.x-dx*t,e.y-launch.y-dy*t);
     };
     for(const e of candidates)if(e.hp>0&&!b.hitIds?.has(e)&&shotDistance(e)<b.radius+e.radius){
-     this.hitEnemy(e,b.damage,normalized(b.vx,b.vy),{magic:b.magic,charged:b.charged});
+     const precision=b.rifle&&distance(p,e)>=180 ? 1.12 : 1;
+     this.hitEnemy(e,b.damage*precision,normalized(b.vx,b.vy),{magic:b.magic,charged:b.charged,brands:b.brands,companion:!!b.summonShot});
       if(b.alchemy){
        this.createEffect('ring',e.x,e.y,b.alchemy==='burn'?'#ff9a61':b.alchemy==='poison'?'#a0e688':'#9fddff',.36,86);
        for(const other of [...this.enemies])if(other.hp>0&&distance(other,e)<85){
@@ -1305,7 +1325,7 @@ export class Game {
      if(b.pierce>1){b.pierce--;b.hitIds.add(e);
       this.createEffect('burst',e.x,e.y,'#c5f19f',.24,16);
      }else b.life=0;
-     if(b.magicSplash)for(const n of this.enemies)if(n!==e&&n.hp>0&&distance(n,e)<65)this.hitEnemy(n,b.damage*.48,normalized(n.x-e.x,n.y-e.y));
+     if(b.magicSplash)for(const n of this.enemies)if(n!==e&&n.hp>0&&distance(n,e)<65)this.hitEnemy(n,b.damage*.48,normalized(n.x-e.x,n.y-e.y),{companion:!!b.summonShot});
      break;
     }
    }
@@ -1353,6 +1373,10 @@ export class Game {
   if(this.servant){this.servant.x=this.player.x-35;this.servant.y=this.player.y-25;
     this.servant.path=[];this.servant.pathClock=0;this.servant.stuckClock=0;this.servant.companionAction=null;}
   if(!(this.player.statuses?.rot>0))this.player.hp=Math.min(this.player.maxHp,this.player.hp+Math.round(this.player.maxHp*(this.tower?.15:.32)));
+  if(this.tower&&this.player.kind==='glasscannon'&&this.player.crystalDebt>0){
+   const restored=Math.min(14,this.player.crystalDebt);
+   this.player.maxHp+=restored;this.player.crystalDebt-=restored;
+  }
   this.player.invulnerable=1.5;this.player.dashCooldown=0;
   this.enemies=[];this.projectiles=[];this.loot=[];this.hazards=[];this.effects=[];this.libraryKey=false;
   this.clearCount=0;this.bossDefeated=false;this.exitPortal=null;this.hitstop=0;this.mode='playing';

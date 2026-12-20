@@ -1,6 +1,6 @@
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
-import {drawWorld} from './world-art.js?v=0.82.0';
+import {drawWorld} from './world-art.js?v=0.84.0';
 import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
 import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
@@ -128,6 +128,15 @@ export class Renderer {
    else if(v.kind==='enemy')this.enemy(v.e,game.time);
    else if(v.kind==='servant')this.servant(v.e,game.time);
    else this.drop(v.e,game.time);
+  }
+  if(game.player.bladeGuard>0&&game.player.hp>0){
+   const p=game.player;
+   c.save();c.translate(p.x,p.y-17);c.globalAlpha=Math.min(.85,p.bladeGuard*4);
+   c.strokeStyle='#a1e9ff';c.lineWidth=2;
+   for(const side of [-1,1]){
+    c.beginPath();c.arc(0,0,26,side===1?-.7:Math.PI-.7,side===1 ? .7 : Math.PI+.7);c.stroke();
+   }
+   c.restore();
   }
   attackRhythm(c,game.player);
   for(const b of game.projectiles)this.projectile(b);
@@ -326,6 +335,13 @@ export class Renderer {
    const width=e.type==='boss'?94:36;
    fill(c,'#17232a',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width,7);
    fill(c,e.type==='boss'?'#e86c83':'#e1a67d',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width*ratio,7);
+  }
+  if(e.sigilTime>0&&e.hp>0){
+   c.save();c.translate(e.x,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12))-(e.elite?23:9));
+   c.globalAlpha=Math.min(1,e.sigilTime*3);
+   c.fillStyle='#153837';c.strokeStyle='#88ffca';c.lineWidth=2;
+   c.beginPath();c.moveTo(0,-6);c.lineTo(5,0);c.lineTo(0,6);c.lineTo(-5,0);c.closePath();c.fill();c.stroke();
+   c.fillStyle='#c2ffe5';c.fillRect(-1,-2,2,4);c.restore();
   }
   if(e.boss?.phase===2){
    c.save();c.globalAlpha=.55+.22*Math.sin(time*8);c.strokeStyle='#ff6f9f';c.lineWidth=4;

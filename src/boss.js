@@ -1,7 +1,7 @@
 import { ENEMY_DATA, TILE, distance, normalized } from './data.js';
 import { ROOM_W, ROOM_H } from './dungeon.js';
-import {startWardenPhaseTwo,beginWardenAttack,executeWardenAttack,updateWarden} from './warden.js?v=0.25.0';
-import {triggerTowerPhase,beginTowerAttack,executeTowerAttack,updateTowerBoss} from './tower-boss.js?v=0.18.0';
+import {startWardenPhaseTwo,beginWardenAttack,executeWardenAttack,updateWarden} from './warden.js?v=0.84.0';
+import {triggerTowerPhase,beginTowerAttack,executeTowerAttack,updateTowerBoss} from './tower-boss.js?v=0.84.0';
 import {normalBossWindup,normalBossRecovery} from './combat-balance.js?v=0.15.0';
 
 export const PHASE_TWO_AT = .55;
@@ -151,6 +151,7 @@ export function updateBoss(game,enemy,dt){
   s.charge.time-=dt;
   if(distance(game.player,enemy)<game.player.radius+enemy.radius+6)
    game.hurt(enemy.damage*(s.phase===2?1.55:1.35),s.charge.dir);
+  if(!s.charge)return;
   if(s.charge.time<=0||Math.hypot(enemy.x-oldX,enemy.y-oldY)<amount*.23)
    s.charge=null;
   return;

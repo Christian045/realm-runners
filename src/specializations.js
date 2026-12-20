@@ -1,6 +1,6 @@
 export const SPECIALIZATIONS=Object.freeze({
  warrior:[
-  {id:'standard',name:'Krieger',description:'Ausgewogene Werte · jederzeit spielbar'},
+  {id:'standard',name:'Krieger',description:'Nahkampftreffer senken kurz den erlittenen Schaden um 40 %. Der dritte Hieb verlängert den Schutz.'},
   {id:'bulwark',name:'Bollwerk',description:'+30 LP, +8 % Schutz, etwas langsamer',unlock:'runs'},
   {id:'berserker',name:'Berserker',description:'+20 % Schaden, schnellere Hiebe, -20 LP',unlock:'boss'}
  ],
@@ -14,9 +14,9 @@ export const SPECIALIZATIONS=Object.freeze({
   {id:'pyromancer',name:'Feuermagier',description:'Verbrennung, Feuerfächer und Flammenexplosion',unlock:'boss'},
   {id:'cryomancer',name:'Eismagier',description:'Frostsplitter, Verlangsamung und Eisexplosion',unlock:'runs'}
  ],
- glasscannon:[{id:'standard',name:'Glaskanonier',description:'Jeder Treffer senkt maximale LP und verstärkt den Schaden'}],
- summoner:[{id:'standard',name:'Beschwörer',description:'Wähle vor jedem Run einen von drei Dienern'}],
- alchemist:[{id:'standard',name:'Alchemist',description:'Drei abwechselnde Trankmischungen und Flächenschaden'}]
+ glasscannon:[{id:'standard',name:'Glaskanonier',description:'+12 % Gewehrschaden ab 180 Pixeln Abstand. Je 7 geopferte Max-LP +8 % Schaden. Im Turm kehren bis zu 14 Max-LP pro Etage zurück.'}],
+ summoner:[{id:'standard',name:'Beschwörer',description:'Buchtreffer markieren Gegner für 2 Sekunden. Diener und Riese verursachen an ihnen 28 % mehr Schaden.'}],
+ alchemist:[{id:'standard',name:'Alchemist',description:'Treffer mit Feuer, Gift und Frost heilen zusammen 5 LP. Nur direkte Treffer zählen.'}]
 });
 export function specializationUnlocked(progress,id){
  if(id==='standard')return true;

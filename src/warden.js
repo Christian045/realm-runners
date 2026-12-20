@@ -100,6 +100,7 @@ export function updateWarden(game,e,dt){
   game.move(e,s.charge.dir.x*amount,s.charge.dir.y*amount);
   if(distance(e,game.player)<e.radius+game.player.radius+5)
    game.hurt(e.damage*1.5,s.charge.dir);
+  if(!s.charge)return; // A reflected hit can transition the boss during contact.
   s.charge.time-=dt;
   if(s.charge.time<=0||distance(e,before)<amount*.2)s.charge=null;
   return;

@@ -49,3 +49,9 @@ export function meleeArcContains(e,target,aim,reach,minimumDot=MELEE_DOT){
  const facing=aim||normalized(dx,dy);
  return (dx*facing.x+dy*facing.y)/dist>=minimumDot;
 }
+
+// Keep both sides of the gate closed during the warning between waves.
+export function encounterLocked(game){
+ return game.enemies.some(e=>e.hp>0)||
+  game.dungeon.rooms.some(r=>r.visited&&!r.cleared&&r.reinforcements>0);
+}

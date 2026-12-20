@@ -174,7 +174,8 @@ export function updateTowerBoss(game,e,dt){
   const old={x:e.x,y:e.y},speed=(s.phase===3?460:350)*dt;
   game.move(e,s.charge.dir.x*speed,s.charge.dir.y*speed);
   if(!s.charge.hit&&distance(e,game.player)<e.radius+game.player.radius+7){
-   game.hurt(e.damage*1.15,s.charge.dir);s.charge.hit=true;
+   s.charge.hit=true;game.hurt(e.damage*1.15,s.charge.dir);
+   if(!s.charge)return; // Reflected damage can trigger a phase change.
   }
   s.charge.time-=dt;
   if(s.charge.time<=0||distance(e,old)<speed*.1)s.charge=null;

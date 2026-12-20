@@ -1,3 +1,4 @@
+import {encounterLocked} from './combat-tactics.js?v=0.84.0';
 import {arena,landmark,design} from './realms.js?v=0.82.0';
 import {furnishings} from './scenery.js?v=0.82.0';
 import {TILE as T} from './data.js';
@@ -304,7 +305,7 @@ export function drawWorld(c,game){
   c.save();c.translate(r.gx*width,r.gy*height);
   c.drawImage(b.surface,0,-top);animate(c,r,b,t);decorate(c,game,r,b,t);c.restore();
  }
- const locked=game.enemies.some(e=>e.hp>0);
+ const locked=encounterLocked(game);
  let seal=seals.get(d);
  if(!seal||seal.locked!==locked){seal={locked,start:seal?t:t-.3};seals.set(d,seal)}
  const f=Math.min(1,Math.max(0,(t-seal.start)/.26)),close=locked?f:1-f;
