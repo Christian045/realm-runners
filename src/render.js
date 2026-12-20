@@ -1,5 +1,5 @@
-import {drawBoss,bossBarY} from './boss-art.js?v=0.80.0';
-import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.0';
+import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
+import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
 import {alchemistShot} from './alchemist.js?v=0.78.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';

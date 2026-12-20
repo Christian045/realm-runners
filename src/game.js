@@ -357,7 +357,7 @@ export class Game {
       Math.max(.30,.52-(normalPlan?.tier||0)*.035)+i*.09,
     specialCooldown:this.tower?Math.max(.45,1.5-this.floorDepth*.11)+i*.13:null,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0},
-    ...(boss?{boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
+    ...(boss?{arrival:.72,boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
   }
   if(normalPlan?.tier>=3)this.playSound('danger');
   this.createEffect('text',room.cx,room.cy-110,
@@ -1021,7 +1021,7 @@ export class Game {
   }
   onKill(this,e);
   if(e.type!=='boss')towerRelicKill(this);
-  this.effects.push({type:'death',impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
+  this.effects.push({type:'death',bossView:e.boss?(e.boss.charge?.dir||e.boss.telegraph?.dir||(e.strikeLeft>0&&e.strikeDir)||e.gaze):undefined,impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
    color:'#d9e5e9',life:e.type==='boss'?.85:.58,maxLife:e.type==='boss'?.85:.58});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
@@ -1119,10 +1119,12 @@ export class Game {
    if(e.hp<=0)continue;
    if(e.type==='boss'&&e.boss){
     const warning=e.boss.telegraph;
+    e.arrival=Math.max(0,(e.arrival||0)-dt);
+    e.gaze=normalized(p.x-e.x,p.y-e.y);
     e.strikeLeft=Math.max(0,(e.strikeLeft||0)-dt);
     updateBoss(this,e,dt);
     if(warning&&!e.boss.telegraph&&e.boss.transition<=0){
-     e.strikeLeft=.32;e.strikeDir=warning.dir;
+     e.strikeLeft=.32;e.strikeDir=warning.dir;e.strikeType=warning.type;
     }
     if(this.mode!=='playing')return;
     continue;
