@@ -54,6 +54,7 @@ export class Game {
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
  }
+ get standardDungeon(){return !this.tower&&!this.endless&&this.runMode==='normal'}
  setChallenge(id){if(this.mode==='menu'&&challengeUnlocked(this.progress,id)){this.runMode=id;this.notify();return true}return false}
  setEndless(enabled){if(this.mode==='menu'&&(!enabled||this.progress.bossKills>0)){
   this.endless=!!enabled;if(enabled)this.tower=false;this.notify();return true
@@ -733,7 +734,8 @@ export class Game {
     this.throwFlask(action.recipe,p.damage*.93,false,action.target,aim,shot);
     return;
    }
-   const shotSpeed=kind==='hunter'&&charged?840:null;
+   const shotSpeed=kind==='hunter'&&charged ? 840 :
+    kind==='mage'&&this.standardDungeon ? 610 : null;
    this.spawnHeroProjectile(shot,aim,
     kind==='summoner'?p.damage*.32:shotDamage,
     ['mage','glasscannon','summoner'].includes(kind),false,shotSpeed);
@@ -907,7 +909,7 @@ export class Game {
   const target=targetOverride||(!large&&this.alchemyThrowTarget)||this.input.target?.(p,this.camera,maxRange)||
    {x:p.x+aim.x*maxRange,y:p.y+aim.y*maxRange};
   const {x,y,range}=flaskLanding(p,target,aim,large,this.dungeon);
-  const flight=.52+range/1200,socket=socketOverride||heroShot(p,{direction:aim}),startX=socket.x,startY=socket.y+9;
+  const flight=(this.standardDungeon ? .34 : .52)+range/1200,socket=socketOverride||heroShot(p,{direction:aim}),startX=socket.x,startY=socket.y+9;
   this.projectiles.push({x:startX,y:startY,vx:0,vy:0,
    damage,magic:false,hostile:false,life:flight+.2,radius:9,
    alchemy:recipe,flask:true,startX,startY,targetX:x,targetY:y,
@@ -970,10 +972,18 @@ export class Game {
   const p=this.player,proc=options.proc!==false;
   const critical=proc&&this.random()<Math.min(1,p.crit+(p.evadeEmpower>0?.17:0));
   let d=proc?beforeHit(this,e,damage):damage;
-  if(options.companion&&e.sigilTime>0)d*=1.28;
+  if(options.companion&&e.sigilTime>0)d*=this.standardDungeon&&this.servant?.kind==="bat" ? 1.18 : 1.28;
   if(proc){
    d=towerRelicDamage(this,e,d);d=towerEnemyDamage(e,d,dir);d=encounterMitigation(e,d,dir);
    d*=buildDamageFactor(p,options);
+  }
+  if(this.standardDungeon){
+   if(p.kind==='alchemist'&&e.type==='boss'&&options.magic){
+    const reactions=Number(e.burn>0)+Number(e.poison>0)+Number(e.slow>0);
+    d*=1+.14*reactions;
+   }
+   if(p.kind==='mage'&&options.magic&&e.type==='boss'&&e.boss?.exposed>0)d*=1.25;
+   if(p.kind==='hunter'&&e.type!=='boss')d*=options.charged ? 1.22 : 1.10;
   }
   if(critical)d*=1.7;
   // A short, visible post-attack opening rewards learning the boss pattern.
@@ -1008,6 +1018,9 @@ export class Game {
   }
   const dealt=Math.max(0,hpBefore-e.hp);
   if(dealt){
+   if(this.standardDungeon&&p.kind==='mage'&&proc&&options.magic&&p.hitCount%3===0){
+    p.shield=Math.max(p.shield||0,11);
+   }
    if(options.brands&&e.hp>0)e.sigilTime=2;
    if(p.kind==='warrior'&&options.melee)p.bladeGuard=Math.max(p.bladeGuard||0,options.finisher ? .9 : .6);
    e.numberLane=((e.numberLane??1)+1)%3;
@@ -1325,7 +1338,12 @@ export class Game {
      if(b.pierce>1){b.pierce--;b.hitIds.add(e);
       this.createEffect('burst',e.x,e.y,'#c5f19f',.24,16);
      }else b.life=0;
-     if(b.magicSplash)for(const n of this.enemies)if(n!==e&&n.hp>0&&distance(n,e)<65)this.hitEnemy(n,b.damage*.48,normalized(n.x-e.x,n.y-e.y),{companion:!!b.summonShot});
+     if(b.magicSplash){
+      const arcane=this.standardDungeon&&p.kind==='mage';
+      const radius=arcane?95:65;
+      for(const n of this.enemies)if(n!==e&&n.hp>0&&distance(n,e)<radius&&(!arcane||hasLineOfSight(this.dungeon,e.x,e.y,n.x,n.y,true)))
+       this.hitEnemy(n,b.damage*(arcane ? .60 : .48),normalized(n.x-e.x,n.y-e.y),{magic:arcane,companion:!!b.summonShot});
+     }
      break;
     }
    }

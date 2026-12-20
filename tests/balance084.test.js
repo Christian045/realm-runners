@@ -18,7 +18,7 @@ test('Guard requires contact, expires, and never stacks',()=>{
  assert.equal(p.bladeGuard,0);g.hurt(20,aim);assert.equal(p.hp,68);
 });
 test('Only companion damage benefits from an active summoner mark',()=>{
- const {e,g}=scene('summoner');
+ const {e,g}=scene('summoner');g.tower=true;
  g.attack();g.updateHeroAction(1);assert.equal(g.projectiles.at(-1).brands,true);
  g.hitEnemy(e,10,aim,{brands:true});assert.equal(e.sigilTime,2);
  g.hitEnemy(e,25,aim,{proc:false});assert.equal(e.hp,465);

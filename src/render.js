@@ -125,7 +125,23 @@ export class Renderer {
   ].sort((a,b)=>a.y-b.y);
   for(const v of entities){
    if(v.kind==='player')this.player(v.e,game.time);
-   else if(v.kind==='enemy')this.enemy(v.e,game.time);
+   else if(v.kind==='enemy'){
+    this.enemy(v.e,game.time);
+    if(game.standardDungeon&&v.e.boss){
+     const e=v.e,y=bossBarY(e)-7;
+     if(game.player.kind==='mage'&&e.boss.exposed>0){
+      fill(c,'#211731',e.x-48,y-1,96,6);
+      fill(c,'#e4b7ff',e.x-47,y,94*Math.min(1,e.boss.exposed),4);
+     }
+     if(game.player.kind==='alchemist'){
+      for(const [i,key] of ['burn','poison','slow'].entries()){
+       const x=e.x-47+i*32;
+       fill(c,'#101722',x,y-1,30,6);
+       if(e[key]>0)fill(c,['#ff985a','#9fe786','#91d9f5'][i],x+1,y,28,4);
+      }
+     }
+    }
+   }
    else if(v.kind==='servant')this.servant(v.e,game.time);
    else this.drop(v.e,game.time);
   }

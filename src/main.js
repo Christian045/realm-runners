@@ -3,8 +3,8 @@ import {CLASSES} from './data.js?v=0.84.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.84.0';
-import {Renderer} from './render.js?v=0.84.0';
+import {Game} from './game.js?v=0.85.0';
+import {Renderer} from './render.js?v=0.85.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.21.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -25,6 +25,12 @@ const game=new Game(progress,input,()=>refreshPanel());
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
 let selected=progress.selectedClass,menuTab='play';
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
+const dungeonTips={
+ mage:'Jeder dritte Magietreffer füllt den Schild auf 11 auf. Der violette Balken zeigt 25 % zusätzlichen Magieschaden am Boss an.',
+ alchemist:'Schnellerer Wurf. Jede aktive Mischung verstärkt den Trankschaden am Boss um 14 %.',
+ hunter:'Gegen normale und Elitegegner +10 % Schaden, bei geladenen Pfeilen stattdessen +22 %.',
+ summoner:'Buchtreffer markieren Gegner für 2 Sekunden. Diener und Riese verursachen an ihnen 18 % mehr Schaden.'
+};
 const icons={warrior:'⚔',hunter:'➶',mage:'✦',glasscannon:'◇',summoner:'♜',alchemist:'⚗'};
 const label=key=>({vitality:'Lebenskraft',strength:'Waffenschmiede'})[key];
 const upgradeDescription=key=>key==='vitality'?'+12 LP pro Stufe':'+8% Schaden pro Stufe';
@@ -128,9 +134,11 @@ function refreshPanel(){
    '<details class="castle-advanced"><summary>KLASSE ANPASSEN · SPEZIALISIERUNG</summary><div class="section-label">SPEZIALISIERUNG</div><div class="specialization-grid">'+
    SPECIALIZATIONS[selected].map(spec=>{
     const unlocked=specializationUnlocked(progress,spec.id);
+    const tip=game.standardDungeon&&(selected!=='summoner'||game.servantChoice==='bat')&&dungeonTips[selected];
+    const description=tip&&selected==='summoner'?tip:spec.description+(tip?' · '+tip:'');
     return '<button class="specialization-card '+(game.specialization===spec.id?'active':'')+'" data-action="specialization:'+spec.id+'" '+
      (!unlocked?'disabled':'')+'><strong>'+spec.name+(game.specialization===spec.id?' ✓':'')+'</strong>'+
-     '<small>'+(unlocked?spec.description:spec.unlock==='boss'?'Besiege einen Boss':'Spiele zwei Runs')+'</small></button>';
+     '<small>'+(unlocked?description:spec.unlock==='boss'?'Besiege einen Boss':'Spiele zwei Runs')+'</small></button>';
    }).join('')+'</div>'+
    '</details><details class="castle-advanced"><summary>HERAUSFORDERUNG EINSTELLEN</summary><div class="section-label">HERAUSFORDERUNG</div><div class="challenge-grid">'+
    Object.entries(CHALLENGES).map(([id,m])=>{
