@@ -1,4 +1,5 @@
-import {blades} from './blade-poses.js?v=0.91.0';
+import {designReady,costume} from './hero-design.js?v=0.92.0';
+import {blades} from './blade-poses.js?v=0.92.0';
 import {MAGE_SOCKETS} from './mage-sockets.js?v=0.67.1';
 import {MAGE_LOCOMOTION_SOCKETS} from './mage-locomotion-sockets.js?v=0.67.1';
 import {BOOK_POINTS,REST_POINTS} from './summoner-book.js?v=0.77.0';
@@ -62,7 +63,7 @@ function bow(c,id,clip,row,frame){
  }
  c.translate(x,y);c.rotate(angle*Math.PI/180);
  if(!draw||row===0||row===1)c.scale(1,-1);
- const hue={bow:'#ffc26a',crossbow:'#7de3ff',longbow:'#99e4a1',thornbow:'#ec7aae'}[id];
+ const hue={starter:'#ae6932',bow:'#ffc26a',crossbow:'#7de3ff',longbow:'#99e4a1',thornbow:'#ec7aae'}[id];
  if(id==='crossbow'&&!back){
   polygon(c,'#764031',[[-3,-7],[3,-7],[3,12],[0,16],[-3,12]]);
   line(c,'#bddeff',2,[0,-9],[0,10]);gem(c,0,-8,2,hue);
@@ -80,6 +81,7 @@ function bow(c,id,clip,row,frame){
 function focus(c,id,clip,row,frame){
  const [dx,dy]=(clip==='motion'?MAGE_LOCOMOTION_SOCKETS:MAGE_SOCKETS)[row][frame];
  c.translate(48+dx,88+dy);
+ if(id==='starter'){gem(c,0,0,5,'#21deff');return}
  if(id==='grimoire')return book(c,false,1);
  if(id==='orb'){
   c.beginPath();c.arc(0,0,7,0,Math.PI*2);c.fillStyle='#594aa4';c.fill();c.strokeStyle=gold;c.lineWidth=2;c.stroke();
@@ -114,7 +116,7 @@ function tome(c,id,clip,row,frame){
    frame<6?[[55,77],[47,77],[49,73],[54,72],[62,69],[32,69],[41,75],[41,77]][row]:
     [[51,84],[49,84],[51,84],[54,84],[56,84],[40,84],[43,84],[43,84]][row];
   c.translate(u,v);c.rotate(side*[0,0,.15,.4,.7,.85,1.4,1.4][frame]);
-  return book(c,id==='summonBell',frame<3?.94:.77);
+  return book(c,id==='summonBell',id==='starter'?.68:frame<3?.94:.77);
  }
  const shift=clip==='dash'?[0,3,5,6,6,5,3,0][frame]:clip==='hurt'?[0,2,3,3,2,1,0,0][frame]:0;
  const dx=Math.sin(-row*Math.PI/4);
@@ -122,6 +124,10 @@ function tome(c,id,clip,row,frame){
  if([3,4,5].includes(row)){
   c.scale(.69,.85);
   c.beginPath();c.rect(row===3?-12:-5,-12,17,26);c.clip();
+ }
+ if(id==='starter'){
+  polygon(c,'#472447',[[-11,-3],[0,0],[11,-3],[10,6],[0,8],[-10,6]]);
+  line(c,light,2,[-11,-4],[0,-1],[11,-4]);gem(c,0,3,3,gold);return;
  }
  book(c,id==='summonBell',row===0||row===7?1.12:.87);
 }
@@ -131,19 +137,20 @@ function tome(c,id,clip,row,frame){
 const frames=new WeakMap();
 export function gearFrame(image,p,clip,sx,sy,size=96){
  const id=p.equipment?.weapon?.baseId;
- if(!id||typeof document==='undefined')return null;
+ if((!id&&!designReady())||!p.kind||typeof document==='undefined')return null;
  let sheet=frames.get(image);
- if(sheet?.id!==id){sheet={id,cells:new Map()};frames.set(image,sheet)}
+ if(!sheet||sheet.id!==id||sheet.ready!==designReady()){sheet={id,ready:designReady(),cells:new Map()};frames.set(image,sheet)}
  const key=sy*image.width+sx;
  if(sheet.cells.has(key))return sheet.cells.get(key);
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
  const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  c.drawImage(image,sx,sy,size,size,0,0,size,size);
  let row=sy/size,frame=sx/size;
- if(p.kind==='warrior')blade(c,id,clip,row,frame);
- if(p.kind==='hunter')bow(c,id,clip,clip==='idle'?frame:row,frame);
- if(p.kind==='mage')focus(c,id,clip,row,frame);
- if(p.kind==='summoner')tome(c,id,clip,row,frame);
+ costume(c,p.kind,clip,row,frame);
+ if(id&&p.kind==='warrior')blade(c,id,clip,row,frame);
+ if(p.kind==='hunter')bow(c,id||'starter',clip,clip==='idle'?frame:row,frame);
+ if(p.kind==='mage')focus(c,id||'starter',clip,row,frame);
+ if(p.kind==='summoner')tome(c,id||'starter',clip,row,frame);
  sheet.cells.set(key,canvas);return canvas;
 }
 export function drawGear(ctx,p,clip,image,sx,sy,size,height,...dest){

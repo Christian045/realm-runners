@@ -1,7 +1,8 @@
+import {drawGear} from './held-gear.js?v=0.92.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {FLASK_CENTRES} from './alchemist-grip.js?v=0.78.0';
-import {paintFlask} from './alchemist-flask.js?v=0.91.0';
+import {paintFlask} from './alchemist-flask.js?v=0.92.0';
 
 export const ALCHEMIST_CLIPS=['idle','walk','aim','attack','special','dash','hurt','death'];
 const cell=96, rootX=48, rootY=88;
@@ -92,9 +93,9 @@ export class AlchemistAtlas {
   if(p.moving&&this.sheets.walk&&['aim','attack','special'].includes(pose.clip)) {
    // All three gestures meet the gait inside the apron, below the belt.
    const seam=68;
-   ctx.drawImage(sheet,sx,sy,cell,seam,x,y,cell,seam);
+   drawGear(ctx,p,pose.clip,sheet,sx,sy,cell,seam,x,y,cell,seam);
    ctx.drawImage(this.sheets.walk,pose.gait*cell,sy+seam,cell,cell-seam,x,y+seam,cell,cell-seam);
-  } else ctx.drawImage(sheet,sx,sy,cell,cell,x,y,cell,cell);
+  } else drawGear(ctx,p,pose.clip,sheet,sx,sy,cell,cell,x,y,cell,cell);
   if(pose.clip==='death'&&p.equipment?.weapon){
    const f=pose.frame;
    const [u,v]=f<2?FLASK_CENTRES.idle[pose.row][0]:fallFlasks[pose.row][f<4?f-2:f<6?2:3];

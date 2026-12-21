@@ -1,4 +1,4 @@
-import {HunterIdentityAtlas,hunterIdentityEnabled} from './hunter-identity.js?v=0.91.0';
+import {HunterIdentityAtlas,hunterIdentityEnabled} from './hunter-identity.js?v=0.92.0';
 import {hunterPose} from './hunter-motion.js?v=0.75.1';
 export {HUNTER_ROWS,HUNTER_COUNTS,HUNTER_STRIDE,hunterFacing,hunterPose} from './hunter-motion.js?v=0.75.1';
 import {HUNTER_ROWS,HUNTER_COUNTS} from './hunter-motion.js?v=0.75.1';

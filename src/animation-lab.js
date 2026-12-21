@@ -1,17 +1,18 @@
-import {getAlchemistAtlas,alchemistPose,alchemistShot} from './alchemist.js?v=0.91.0';
-import {getSummonerAtlas,summonerPose,SUMMON_DURATION} from './summoner.js?v=0.91.0';
-import {getGlassRifleman} from './glass-rifleman.js?v=0.91.0';
-import {getKnightFinal,knightFinalFrame} from './knight-final.js?v=0.91.0';
-import {getHunterProduction,hunterPose,HUNTER_STRIDE} from './hunter-production.js?v=0.91.0';
+import {ITEM_BASES} from './loot.js?v=0.90.0';
+import {getAlchemistAtlas,alchemistPose,alchemistShot} from './alchemist.js?v=0.92.0';
+import {getSummonerAtlas,summonerPose,SUMMON_DURATION} from './summoner.js?v=0.92.0';
+import {getGlassRifleman} from './glass-rifleman.js?v=0.92.0';
+import {getKnightFinal,knightFinalFrame} from './knight-final.js?v=0.92.0';
+import {getHunterProduction,hunterPose,HUNTER_STRIDE} from './hunter-production.js?v=0.92.0';
 import {heroRigReady,articulatedPose,RIG_ROWS,getHeroRig} from './articulated-hero.js?v=0.68.0';
-import {HeroSpriteAtlas} from './hero-sprites.js?v=0.91.0';
-import {KnightSpriteAtlas} from './knight-sprites.js?v=0.91.0';
+import {HeroSpriteAtlas} from './hero-sprites.js?v=0.92.0';
+import {KnightSpriteAtlas} from './knight-sprites.js?v=0.92.0';
 import {heroPose,HERO_CLIPS} from './hero-animation.js?v=0.75.1';
 import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
-import {heroShot} from './hero-aim.js?v=0.91.0';
+import {heroShot} from './hero-aim.js?v=0.92.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
-import {CLASSES} from './data.js?v=0.78.0';
-import {getMageProduction,magePose} from './mage-production.js?v=0.91.0';
+import {CLASSES} from './data.js?v=0.92.0';
+import {getMageProduction,magePose} from './mage-production.js?v=0.92.0';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 
 export const LAB_KINDS=Object.freeze(['warrior','mage','summoner','hunter','glasscannon','alchemist']);
@@ -60,7 +61,7 @@ export async function openAnimationLab(){
  <label><input type="checkbox" data-lab="moving"> Gleichzeitig laufen</label><label><input type="checkbox" data-lab="anchors"> Anker anzeigen</label></div>
  <div class="lab-directions" role="group" aria-label="Blick- und Zielrichtung">${LAB_DIRECTIONS.map((d,i)=>`<button type="button" data-direction="${i}" aria-pressed="${i===4}">${d.name}</button>`).join('')}</div>
  <div class="lab-timeline"><button type="button" data-lab="pause">Pause</button><button type="button" data-lab="step" aria-label="Ein vierundzwanzigstel Zyklus weiter">Schritt +</button><label>Fortschritt<input type="range" data-lab="seek" min="0" max="1000" value="0"></label><output data-lab="clock">0 %</output></div>
- <div class="lab-grid">${LAB_KINDS.map(kind=>`<section class="lab-card"><h3>${CLASSES[kind].name}</h3><canvas width="256" height="176" data-kind="${kind}" aria-label="${CLASSES[kind].name}: Animationsvorschau"></canvas><p data-info="${kind}">Grafik wird geladen …</p></section>`).join('')}</div>
+ <div class="lab-grid">${LAB_KINDS.map(kind=>`<section class="lab-card"><h3>${CLASSES[kind].name}</h3><select style="max-width:100%;padding:5px;color:#ffe4ac;background:#162135;border:1px solid #a68a53;border-radius:4px" aria-label="Waffe · ${CLASSES[kind].name}" data-gear="${kind}"><option value="">Startwaffe</option>${ITEM_BASES.filter(i=>i.slot==='weapon'&&i.classes.includes(kind)).map(i=>`<option value="${i.id}">${i.name}</option>`).join('')}</select><canvas width="256" height="176" data-kind="${kind}" aria-label="${CLASSES[kind].name}: Animationsvorschau"></canvas><p data-info="${kind}">Grafik wird geladen …</p></section>`).join('')}</div>
  <p class="lab-description">Ein Prüfzyklus dauert bei 1× für alle Klassen 1,2 Sekunden. „Vorbereitung“ und „Rückbewegung“ zeigen Abschnitte des Angriffs. Angriff 2/3 sind beim Ritter eigene Kombos; die anderen Klassen zeigen ihren normalen Angriff. Türkis: Ursprung · Gold: Auslösezeitpunkt. Treffer und Projektile werden hier nicht gegen Gegner berechnet.</p>`;
  document.body.append(dialog);dialog.showModal();
  const atlases=new Map(),errors=new Set();let closed=false,raf=0,last=null,clock=0,paused=false,dirty=true,lastPaint=0;
@@ -84,7 +85,7 @@ export async function openAnimationLab(){
   if(control.dataset.lab==='anchors')state.anchors=control.checked;
   if(control.dataset.lab==='seek'){setPaused(true);clock=Number(control.value)/1000;}
  });
- const cards=LAB_KINDS.map(kind=>({kind,canvas:dialog.querySelector(`[data-kind="${kind}"]`),info:dialog.querySelector(`[data-info="${kind}"]`)}));
+ const cards=LAB_KINDS.map(kind=>({kind,gear:dialog.querySelector(`[data-gear="${kind}"]`),canvas:dialog.querySelector(`[data-kind="${kind}"]`),info:dialog.querySelector(`[data-info="${kind}"]`)}));
  function draw(now){
   if(closed)return;
   const dt=last===null?0:Math.min(.05,(now-last)/1000);last=now;
@@ -92,7 +93,7 @@ export async function openAnimationLab(){
   if(!dirty||document.hidden){raf=requestAnimationFrame(draw);return;}
   dirty=false;lastPaint=now;
   seek.value=String(Math.round(clock*1000));dialog.querySelector('[data-lab="clock"]').textContent=Math.round(clock*100)+' %';
-  for(const {kind,canvas,info} of cards){
+  for(const {kind,canvas,info,gear} of cards){
    const c=canvas.getContext('2d'),atlas=atlases.get(kind);
    c.clearRect(0,0,canvas.width,canvas.height);c.fillStyle='#121a22';c.fillRect(0,0,256,176);
    c.strokeStyle='#27333e';c.lineWidth=1;for(let x=0;x<256;x+=16){c.beginPath();c.moveTo(x,0);c.lineTo(x,176);c.stroke();}for(let y=9;y<176;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
@@ -108,6 +109,7 @@ export async function openAnimationLab(){
    c.fillStyle='#080d14';c.beginPath();c.ellipse(128,grounded?122:130,shadowWidth,shadowHeight,0,0,Math.PI*2);c.fill();
    if(!atlas?.ready){info.textContent=errors.has(kind)?'Grafik konnte nicht geladen werden.':'Grafik wird geladen …';continue;}
    const sample=labSample(kind,state.clip,LAB_DIRECTIONS[state.direction],clock,state.moving);
+   if(gear.value)sample.player.equipment={weapon:{baseId:gear.value}};
    try{atlas.draw(c,sample.player,clock*(kind==='summoner'||kind==='alchemist'?2.4:kind==='warrior'?1.6:1.5));}catch(error){info.textContent='Darstellungsfehler: '+error.message;continue;}
    const productionMage=kind==='mage'&&atlas===getMageProduction();
    const mage=productionMage?magePose(sample.player,clock*1.5):null;

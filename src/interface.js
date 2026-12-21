@@ -1,5 +1,5 @@
-import {CLASSES} from './data.js?v=0.84.0';
-import {labSample} from './animation-lab.js?v=0.91.0';
+import {CLASSES} from './data.js?v=0.92.0';
+import {labSample} from './animation-lab.js?v=0.92.0';
 import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.90.0';
 
 const kinds=Object.keys(CLASSES);

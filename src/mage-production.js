@@ -1,4 +1,4 @@
-import {drawGear} from './held-gear.js?v=0.91.0';
+import {drawGear} from './held-gear.js?v=0.92.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
 import {MAGE_LOCOMOTION_SOCKETS} from './mage-locomotion-sockets.js?v=0.67.1';
 import {MAGE_SOCKETS} from './mage-sockets.js?v=0.67.1';

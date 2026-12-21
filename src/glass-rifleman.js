@@ -1,3 +1,4 @@
+import {designHead,designReady} from './hero-design.js?v=0.92.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {WALK_STRIDE} from './locomotion.js?v=0.75.0';
 
@@ -90,6 +91,13 @@ function drawFocus(ctx, player, shot, pose, image) {
   ctx.fillStyle='#fff';ctx.fillRect(-10,-2,4,4);
  }else{
   ctx.drawImage(image, -length, -3.8, length, 15);
+  if(!design){
+   ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(-8,-6);ctx.lineTo(0,0);ctx.lineTo(-8,6);ctx.closePath();
+   ctx.fillStyle='#9f3de9';ctx.fill();ctx.strokeStyle='#ffceff';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.fillStyle='#5b1b94';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-8,5);ctx.lineTo(-1,0);ctx.fill();
+   ctx.fillStyle='#fbe5ff';ctx.fillRect(-9,-3,4,1.5);
+   ctx.fillStyle='#f4ac52';ctx.fillRect(-15,-4,3,8);ctx.fillStyle='#fff6d5';ctx.fillRect(-15,-3,3,2);
+  }
   if(design==='glassFocus'){
    for(const side of [-1,1]){
     ctx.beginPath();ctx.moveTo(-24,side*2);ctx.lineTo(-12,side*8);ctx.lineTo(-2,side*5);ctx.lineTo(-10,side*2);ctx.closePath();
@@ -192,6 +200,11 @@ export class GlassRifleman{
   const breath=pose.clip==='idle'?.45*Math.sin(time*3):0;
   const bob=breath-Math.abs(stride)*1.1;
   part(facing,0,0,96,hip+1,-48,-sole+bob,96,hip+1-bob);
+  if(designReady()){
+   c.fillStyle='#982e19';c.fillRect(-11,-46+bob,22,6);
+   c.fillStyle='#ff8140';c.fillRect(-8,-45+bob,12,2);
+   designHead(c,'glasscannon',(8-facing)%8,0,-sole+28+bob);
+  }
   if(!behind)drawFocus(c,p,shot,pose,this.focus);
   c.restore();return true;
  }
