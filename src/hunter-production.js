@@ -1,4 +1,4 @@
-import {createRanger} from './ranger.js?v=0.97.0';
+import {createRanger} from './ranger.js?v=0.98.0';
 import {HunterIdentityAtlas,hunterIdentityEnabled} from './hunter-identity.js?v=0.93.0';
 import {hunterPose} from './hunter-motion.js?v=0.75.1';
 export {HUNTER_ROWS,HUNTER_COUNTS,HUNTER_STRIDE,hunterFacing,hunterPose} from './hunter-motion.js?v=0.75.1';
