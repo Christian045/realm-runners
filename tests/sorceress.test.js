@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadImage,createCanvas} from '@napi-rs/canvas';
-import {magePose,mageShot,getMageProduction} from '../src/mage-production.js?v=0.94.0';
+import {magePose,mageShot,getMageProduction} from '../src/mage-production.js?v=0.94.1';
 import {spellPose,paintSorceress} from '../src/sorceress.js';
 test('all eight new mage views and all five weapon cells load',async()=>{
  for(const file of ['mage94','foci94']){

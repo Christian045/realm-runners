@@ -23,14 +23,25 @@ export async function loadSorceress(){
  const views=arms.map(([x,y,u,v,side],row)=>{
   const body=canvas(),sleeve=canvas(),g=body.getContext('2d'),a=sleeve.getContext('2d');
   g.drawImage(atlas,row%4*330,Math.floor(row/4)*330,330,330,0,0,330,330);
-  const mask=new Path2D();
+  let mask=new Path2D();
   mask.moveTo((u-9)*2,(v-2)*2);mask.lineTo((u+9)*2,(v-2)*2);
   mask.lineTo((x+10)*2,(y-4)*2);mask.lineTo((x+7)*2,(y+8)*2);
   mask.lineTo((x-8)*2,(y+8)*2);mask.lineTo((x-10)*2,(y-5)*2);mask.closePath();
+  if(row%4===2){
+   mask=new Path2D(row===2?'M143 175L178 184L175 212L166 232L142 232L137 211Z':'M143 185L177 176L182 211L176 232L151 232L141 209Z');
+  }
   a.clip(mask);a.drawImage(body,0,0);
   g.globalCompositeOperation='destination-out';g.fill(mask);
+  if(row%4===2){
+   g.save();g.globalCompositeOperation='source-over';g.clip(mask);
+   const fold=g.createLinearGradient(135,180,185,203);
+   fold.addColorStop(0,'#2d102f');fold.addColorStop(.46,'#632660');fold.addColorStop(.62,'#431542');fold.addColorStop(1,'#2a0f36');
+   g.fillStyle=fold;g.fillRect(130,170,60,70);
+   g.restore();
+   return {body,sleeve};
+  }
   g.globalCompositeOperation='destination-over';g.fillStyle='#381545';
-  g.beginPath();g.ellipse((x-side*9)*2,(y-10)*2,row%4===2?39:19,34,0,0,2*pi);g.fill();
+  g.beginPath();g.ellipse((x-side*9)*2,(y-10)*2,row%4===2?21:19,34,0,0,2*pi);g.fill();
   return {body,sleeve};
  });
  return {views,weapons};
@@ -47,18 +58,22 @@ export function spellPose(p,pose){
  const dash=clip==='dash'?Math.sin(t*pi):0,hit=clip==='hurt'?Math.sin(pi*t):0;
  const fall=clip==='death'?smooth(t/.8):0;
  const spread=[.12,.28,.66,.45,.2,.45,.66,.28][row];
- const tilt=-side*(spread+wind*.36+fire*(1.55-spread)+dash*.42-hit*.3+stride*.13);
- const ax=u+(x-u)*Math.cos(tilt)-(y-v)*Math.sin(tilt);
- const ay=v+(x-u)*Math.sin(tilt)+(y-v)*Math.cos(tilt);
+ const profile=row%4===2;
+ const extension=profile?1.52:1;
+ const tilt=profile?-side*(.98+wind*.14+fire*.48+stride*.075+dash*.24-hit*.2):-side*(spread+wind*.36+fire*(1.55-spread)+dash*.42-hit*.3+stride*.13);
+ const ax=u+(x-u)*Math.cos(tilt)-(y-v)*extension*Math.sin(tilt);
+ const ay=v+(x-u)*Math.sin(tilt)+(y-v)*extension*Math.cos(tilt);
  const id=p.equipment?.weapon?.baseId||'starter',book=id==='grimoire';
- const angle=side*(spread*.58+stride*.045+wind*.03+fire*(ult?.2:1.18-spread*.58)-dash*.25-hit*.18+fall*.36);
- const reach=book?13:25;
- const dx=(ax-82)*unit+side*2+Math.sin(angle)*reach;
- const dy=(ay-159)*unit-6-Math.cos(angle)*reach;
+ const angle=profile?side*(.42+wind*.1+fire*(ult?.25:1.04)+stride*.04):side*(spread*.58+stride*.045+wind*.03+fire*(ult?.2:1.18-spread*.58)-dash*.25-hit*.18+fall*.36);
+ const reach=profile?(book?5:27):book?13:25;
+ const gripX=profile?(book?side*10:0):side*2;
+ const gripY=profile?0:-6;
+ const dx=(ax-82)*unit+gripX+Math.sin(angle)*reach;
+ const dy=(ay-159)*unit+gripY-Math.cos(angle)*reach;
  const lean=side*(fall*1.48+dash*.32-hit*.2+fire*.08-wind*.08);
  const oy=fall*8-Math.abs(stride)*1.6+dash*3-fire*(ult?4:0)+hit*2;
  const ox=-side*fall*32;
- return {row,id,book,angle,ax,ay,tilt,ox,oy,lean,stride,fire,wind,ult,dash,fall,
+ return {extension,profile,reach,gripX,gripY,row,id,book,angle,ax,ay,tilt,ox,oy,lean,stride,fire,wind,ult,dash,fall,
   tipX:dx*Math.cos(lean)-dy*Math.sin(lean)+ox,tipY:dx*Math.sin(lean)+dy*Math.cos(lean)+oy};
 }
 export function paintSorceress(c,p,pose,time,art){
@@ -72,8 +87,8 @@ export function paintSorceress(c,p,pose,time,art){
  if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)c.globalAlpha*=.65;
  c.scale(unit,unit);c.translate(-82,-159);
  const weapon=()=>{
-  c.save();c.translate(ax+side*2/unit,ay-6/unit);c.rotate(angle);
-  c.translate(0,-(m.book?13:25)/unit);
+  c.save();c.translate(ax+m.gripX/unit,ay+m.gripY/unit);c.rotate(angle);
+  c.translate(0,-m.reach/unit);
   if(fire||wind){c.shadowColor=id==='flamestaff'?'#ff7335':'#82eaff';c.shadowBlur=6*(fire+wind)}
   const scale=(m.book?24:60)/(h*unit);
   c.drawImage(art.weapons,left*2,top*2,w*2,h*2,(left-cx)*scale,(top-cy)*scale,w*scale,h*scale);
@@ -81,7 +96,16 @@ export function paintSorceress(c,p,pose,time,art){
  };
  // Legs alternate around the planted foot. Their upper edges stay under the hem.
  const split=(feet[row][0]+feet[row][1])/2;
- for(const d of [-1,1]){
+ if(m.profile){
+  // The atlas shows one boot in profile. Draw it twice without slicing the toe.
+  for(const d of [-1,1]){
+   const phase=stride*d;
+   c.save();
+   if(d<0)c.filter='brightness(60%)';
+   c.drawImage(body,122,276,82,54,61+side*(d*4+phase*9),137-Math.max(0,phase)*5,41,28);
+   c.restore();
+  }
+ }else for(const d of [-1,1]){
   const start=d<0?0:split,width=d<0?split:165-split;
   const advance=d*stride;
   c.drawImage(body,start*2,258,width*2,72,start+advance*step*9,129-Math.max(0,advance)*8+Math.abs(stride)*3,width,36);
@@ -90,11 +114,11 @@ export function paintSorceress(c,p,pose,time,art){
  if(rear)weapon();
  // Independent cloth bands follow the pelvis with increasing lag toward the hem.
  for(let j=135;j>=91;j-=4){
-  const shift=Math.round((j-91)/44*(stride*4-side*m.dash*6+side*fire*3));
+  const shift=Math.round((j-91)/44*(stride*(m.profile?2:4)-side*m.dash*6+side*fire*3));
   c.drawImage(body,0,j*2,330,10,shift,j,165,5);
  }
  c.drawImage(body,0,0,330,186,0,breath*1.6,165,93-breath*1.6);
  if(!rear)weapon();
- c.save();c.translate(u,v);c.rotate(m.tilt);c.drawImage(sleeve,-u,-v,165,165);c.restore();
+ c.save();c.translate(u,v);c.rotate(m.tilt);c.scale(1,m.extension);c.drawImage(sleeve,-u,-v,165,165);c.restore();
  c.restore();
 }
