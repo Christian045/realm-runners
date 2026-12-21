@@ -1,3 +1,4 @@
+import {loadSorceress,spellPose,paintSorceress} from './sorceress.js?v=0.94.0';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
 import {MAGE_LOCOMOTION_SOCKETS} from './mage-locomotion-sockets.js?v=0.67.1';
@@ -35,7 +36,8 @@ export const mageReady=()=>Boolean(atlas?.ready);
 export function mageShot(p,action=p.heroAction){
  const pose=magePose(p,0,action),motion=pose.motionFrame!==null&&atlas?.locomotionImage;
  const tip=motion?MAGE_LOCOMOTION_SOCKETS[pose.sourceRow][pose.motionFrame]:MAGE_SOCKETS[pose.sourceRow][pose.frame];
- const x=Math.round(p.x)+(pose.mirrored?-tip[0]-1:tip[0]),y=p.y+tip[1],d=pose.direction;
+ const rig=atlas?.art&&spellPose(p,pose);
+ const x=Math.round(p.x)+(rig?rig.tipX:pose.mirrored?-tip[0]-1:tip[0]),y=p.y+(rig?rig.tipY:tip[1]),d=pose.direction;
  const target=action?.target||{x:p.x+d.x*260,y:p.y+d.y*260-27};
  const dx=target.x-x,dy=target.y-y,length=Math.hypot(dx,dy),fallback=Math.hypot(d.x,d.y)||1;
  const aim=length>1e-6?{x:dx/length,y:dy/length}:{x:d.x/fallback,y:d.y/fallback};
@@ -45,6 +47,10 @@ export function mageShot(p,action=p.heroAction){
 export class MageProductionAtlas{
  constructor(){this.ready=false;this.loading=this.load();}
  async load(){try{
+  if(typeof document!=='undefined'){
+   try{this.art=await loadSorceress();this.ready=true;return}
+   catch(error){console.warn('Mage art fallback',error)}
+  }
   const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hunterShortbow')==='1';
   const image=new Image();if(preview)image.crossOrigin='anonymous';await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=new URL('../assets/heroes/mage/knight-style-063/atlas.png?v=0.67.1',import.meta.url).href;});
   await image.decode?.();if(image.width!==1536||image.height!==768)throw Error('Mage atlas dimensions');
@@ -56,6 +62,7 @@ export class MageProductionAtlas{
  }catch(e){this.failed=true;console.warn('Mage artwork unavailable, retaining fallback',e);}}
  draw(ctx,p,time=0){if(!this.ready)return false;
   const pose=magePose(p,time),height=96*(1+pose.stretch);
+  if(this.art){paintSorceress(ctx,p,pose,time,this.art);return true}
   ctx.save();ctx.imageSmoothingEnabled=false;
   if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)ctx.globalAlpha=.65;
   const motion=pose.motionFrame!==null&&this.locomotionImage,mirrored=pose.mirrored;
