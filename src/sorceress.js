@@ -1,124 +1,153 @@
-// Artwork uses two source pixels per authored coordinate. All poses share a
-// 72px standing height. Positions below are local to the individual turnarounds.
-const arms=[
- [55,109,61,84,-1],[56,109,62,85,-1],[78,109,81,84,-1],[60,108,66,84,-1],
- [114,108,108,84,1],[110,108,105,84,1],[83,109,80,84,1],[111,108,104,84,1]
-];
-const feet=[[68,103],[67,98],[77,89],[67,98],[69,103],[68,99],[76,89],[66,98]];
 const focus={
  starter:[12,3,109,323,66,50],staff:[128,4,131,322,193,60],
  orb:[267,5,111,321,320,63],grimoire:[378,99,170,168,463,163],
  flamestaff:[542,3,114,323,598,55]
 };
-const unit=.46,pi=Math.PI;
-function canvas(){
- const a=document.createElement('canvas');a.width=a.height=330;return a;
+// Local palm centres in half-resolution cells, ordered S SW W NW N NE E SE.
+// Each drawing has its own grip. Rendering and projectile spawning share it.
+const grips=[
+ [39,80,42,79,59,80,43,79,81,79,78,79,62,80,79,79],
+ [53,60,28,60,28,58,25,61,83,56,94,49,89,55,94,55],
+ [37,63,29,57,32,55,29,50,78,53,94,58,89,59,86,59],
+ [47,62,22,64,15,62,19,58,84,54,94,52,105,58,93,59],
+ [51,61,46,61,44,59,43,55,78,58,76,54,78,57,76,61],
+ [22,51,17,51,17,51,17,51,99,50,103,50,103,50,103,50],
+ [59,110,54,110,45,109,33,109,87,108,91,109,81,109,82,109],
+ [32,74,34,74,59,74,34,74,89,74,84,73,55,73,87,73],
+ [40,76,34,77,59,79,37,78,80,72,83,74,62,73,82,79],
+ [28,69,75,71,74,72,57,74,86,71,88,71,50,71,46,71]
+];
+const unit=2/3,pi=Math.PI;
+const styles={
+ // wind-up, release, special, first key, second key, colour
+ starter:[.18,1.10,.28,5,3,'#77faff'],
+ staff:[.12,1.30,.16,5,3,'#87baff'],
+ orb:[.68,.37,.09,3,5,'#ce99ff'],
+ grimoire:[.08,.14,.02,5,3,'#ffce5c'],
+ flamestaff:[.95,1.58,.72,3,5,'#ff8134']
+};
+// Three tiny pixel drawings per focus follow the charge, release and decay.
+const accents={
+ staff:[
+  ['   +   ','   #   ','  +*+  ','   #   ','   +   '],
+  ['   *   ','  +#+  ','   #   ','*##*##*','   #   ','  +#+  ','   *   '],
+  ['+     +','   #   ','       ',' + * + ','       ','   #   ','+     +']],
+ orb:[
+  ['   +#','  #  ',' +   ','  #  ','   +#'],
+  ['  +#*  ',' #     ','#     +','*     #','#     +',' #     ','  +#*  '],
+  [' #   + ','      #','       ','       ','       ','#      ',' +   # ']],
+ grimoire:[
+  ['  +  ','  #  ','  +  '],
+  ['  *  ',' # # ','+ * +',' # # ','  *  '],
+  [' +   + ','   *   ','       ','+     +']],
+ flamestaff:[
+  ['   # ','  ## ','+ #* ',' ##*#','  #  '],
+  ['  +    ','   #  +','   ##  ',' # ## +',' ##*## ',' #***# ','  #*#  '],
+  ['    +  ',' #     ','     # ','   *   ',' + # + ','  #*#  ']]
+};
+function drawAccent(c,id,progress,color){
+ const frames=accents[id];if(!frames)return;
+ const frame=frames[progress<.4?0:progress<.67?1:2];
+ const y=id==='grimoire'?-12:id==='flamestaff'?-6:0;
+ for(let j=0;j<frame.length;j++)for(let i=0;i<frame[j].length;i++){
+  const ink=frame[j][i];if(ink===' ')continue;
+  c.fillStyle=ink==='*'?'#fffde5':ink==='#'?color:'#ffc67e';
+  c.fillRect(2*i-frame[j].length,2*j-frame.length+y,2,2);
+ }
 }
 export async function loadSorceress(){
- const [atlas,weapons]=await Promise.all(['mage94','foci94'].map(async name=>{
+ const [atlas,weapons]=await Promise.all(['mage96','foci94'].map(async name=>{
   const image=new Image();image.src=new URL('../assets/'+name+'.webp',import.meta.url).href;
-  await image.decode();if(image.width!==1320||image.height!==660)throw Error('Mage art dimensions');
-  return image;
+  await image.decode();return image;
  }));
- const views=arms.map(([x,y,u,v,side],row)=>{
-  const body=canvas(),sleeve=canvas(),g=body.getContext('2d'),a=sleeve.getContext('2d');
-  g.drawImage(atlas,row%4*330,Math.floor(row/4)*330,330,330,0,0,330,330);
-  let mask=new Path2D();
-  mask.moveTo((u-9)*2,(v-2)*2);mask.lineTo((u+9)*2,(v-2)*2);
-  mask.lineTo((x+10)*2,(y-4)*2);mask.lineTo((x+7)*2,(y+8)*2);
-  mask.lineTo((x-8)*2,(y+8)*2);mask.lineTo((x-10)*2,(y-5)*2);mask.closePath();
-  if(row%4===2){
-   mask=new Path2D(row===2?'M143 175L178 184L175 212L166 232L142 232L137 211Z':'M143 185L177 176L182 211L176 232L151 232L141 209Z');
-  }
-  a.clip(mask);a.drawImage(body,0,0);
-  g.globalCompositeOperation='destination-out';g.fill(mask);
-  if(row%4===2){
-   g.save();g.globalCompositeOperation='source-over';g.clip(mask);
-   const fold=g.createLinearGradient(135,180,185,203);
-   fold.addColorStop(0,'#2d102f');fold.addColorStop(.46,'#632660');fold.addColorStop(.62,'#431542');fold.addColorStop(1,'#2a0f36');
-   g.fillStyle=fold;g.fillRect(130,170,60,70);
-   g.restore();
-   return {body,sleeve};
-  }
-  g.globalCompositeOperation='destination-over';g.fillStyle='#381545';
-  g.beginPath();g.ellipse((x-side*9)*2,(y-10)*2,row%4===2?21:19,34,0,0,2*pi);g.fill();
-  return {body,sleeve};
- });
- return {views,weapons};
+ if(atlas.width!==1920||atlas.height!==grips.length*240||weapons.width!==1320||weapons.height!==660)throw Error('Mage art dimensions');
+ return {atlas,weapons};
 }
-const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
-export function spellPose(p,pose){
- const {row,clip,progress:t}=pose,[x,y,u,v,side]=arms[row];
- const gait=(p.mageWalkDistance??p.walkDistance??0)*2*pi/96;
- const walking=clip==='walk'||p.moving&&['attack','special'].includes(clip);
- const stride=walking?Math.sin(gait):0;
- const cast=clip==='attack'||clip==='special',ult=clip==='special';
- const wind=cast?smooth(t/.34)*(1-smooth((t-.34)/.16)):0;
- const fire=cast?smooth((t-.34)/.16)*(1-smooth((t-.62)/.36)):0;
- const dash=clip==='dash'?Math.sin(t*pi):0,hit=clip==='hurt'?Math.sin(pi*t):0;
- const fall=clip==='death'?smooth(t/.8):0;
- const spread=[.12,.28,.66,.45,.2,.45,.66,.28][row];
- const profile=row%4===2;
- const extension=profile?1.52:1;
- const tilt=profile?-side*(.98+wind*.14+fire*.48+stride*.075+dash*.24-hit*.2):-side*(spread+wind*.36+fire*(1.55-spread)+dash*.42-hit*.3+stride*.13);
- const ax=u+(x-u)*Math.cos(tilt)-(y-v)*extension*Math.sin(tilt);
- const ay=v+(x-u)*Math.sin(tilt)+(y-v)*extension*Math.cos(tilt);
- const id=p.equipment?.weapon?.baseId||'starter',book=id==='grimoire';
- const angle=profile?side*(.42+wind*.1+fire*(ult?.25:1.04)+stride*.04):side*(spread*.58+stride*.045+wind*.03+fire*(ult?.2:1.18-spread*.58)-dash*.25-hit*.18+fall*.36);
- const reach=profile?(book?5:27):book?13:25;
- const gripX=profile?(book?side*10:0):side*2;
- const gripY=profile?0:-6;
- const dx=(ax-82)*unit+gripX+Math.sin(angle)*reach;
- const dy=(ay-159)*unit+gripY-Math.cos(angle)*reach;
- const lean=side*(fall*1.48+dash*.32-hit*.2+fire*.08-wind*.08);
- const oy=fall*8-Math.abs(stride)*1.6+dash*3-fire*(ult?4:0)+hit*2;
- const ox=-side*fall*32;
- return {extension,profile,reach,gripX,gripY,row,id,book,angle,ax,ay,tilt,ox,oy,lean,stride,fire,wind,ult,dash,fall,
+export function spellPose(p,pose,time=0){
+ const {row,clip,progress:t}=pose,side=row<4?-1:1;
+ const id=Object.hasOwn(styles,p.equipment?.weapon?.baseId)?p.equipment.weapon.baseId:'starter';
+ const [charge,release,high,start,end,color]=styles[id];
+ const book=id==='grimoire',ult=clip==='special',casting=ult||clip==='attack';
+ const gait=(p.mageWalkDistance??p.walkDistance??0)/96;
+ const phase=(gait-Math.floor(gait))*8;
+ const walk=clip==='walk'||(casting&&p.moving);
+ const stride=walk?Math.sin(phase*pi/4):0;
+ const wind=casting?Math.max(0,1-Math.abs(t-.29)/.22):0;
+ const fire=casting?Math.max(0,Math.min(1,(t-.32)/.18,(.92-t)/.26)):0;
+ const dash=clip==='dash'?Math.sin(t*pi):0,hit=clip==='hurt'?Math.sin(t*pi):0;
+ const rest=Math.sin(time*2.7);
+ let key=walk?[8,1,1,8,8,2,2,8][Math.floor(phase)]:7;
+ if(casting&&t>=.1&&t<.89)key=t<.4?start:t<.76?end:start;
+ if(clip==='dash')key=t<.12?8:t<.84?9:8;
+ if(clip==='idle'&&rest<-.82)key=0;
+ if(clip==='hurt')key=t<.77?4:0;
+ if(clip==='death')key=t<.2?4:6;
+ const floor=key===6,profile=row%4===2;
+ const x=grips[key][row*2],y=grips[key][row*2+1];
+ const bent=profile&&[0,7,8].includes(key);
+ const ax=bent?60+side*30:x,ay=bent?y-6:y;
+ const angle=side*(key===9?-1.35:floor?1.56:book?.08+wind*charge+fire*(ult?high:release):
+  (bent?.27:profile?.58:.53)*(1-fire-wind)+wind*charge+fire*(ult?high:release)+.09*stride+.42*dash+.22*hit);
+ const lean=side*(dash*.13-hit*.13+fire*(id==='flamestaff'?.075:.045)-wind*.055);
+ const ox=walk?stride*1.1:0,oy=floor?0:-Math.abs(stride)*2-dash*3-fire*(ult?4:0);
+ const reach=book?0:floor?20:25-fire*6;
+ const dx=(ax-60)*unit+(book?side*(floor?9:13):0)+Math.sin(angle)*reach;
+ const dy=(ay-115)*unit-(book&&!floor?4:0)-Math.cos(angle)*reach;
+ return {row,key,side,bent,x,y,ax,ay,id,book,angle,color,dx,dy,lean,ox,oy,fire,wind,ult,dash,stride,rest,
   tipX:dx*Math.cos(lean)-dy*Math.sin(lean)+ox,tipY:dx*Math.sin(lean)+dy*Math.cos(lean)+oy};
 }
 export function paintSorceress(c,p,pose,time,art){
- const m=spellPose(p,pose),{row,id,angle,ax,ay,stride,fire,wind,fall}=m;
- const [x,y,u,v,side]=arms[row],{body,sleeve}=art.views[row];
- const [left,top,w,h,cx,cy]=focus[id]||focus.starter;
- const step=-Math.sin(row*pi/4);
- const breath=pose.clip==='idle'?Math.sin(time*2.7):0;
+ const m=spellPose(p,pose,time),{row,key,id,book,angle,color,dx,dy,fire,wind}=m;
+ const [left,top,w,h,cx,cy]=focus[id];
+ const sx=row*240,sy=key*240;
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  c.translate(Math.round(p.x)+m.ox,p.y+m.oy);c.rotate(m.lean);
  if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)c.globalAlpha*=.65;
- c.scale(unit,unit);c.translate(-82,-159);
  const weapon=()=>{
-  c.save();c.translate(ax+m.gripX/unit,ay+m.gripY/unit);c.rotate(angle);
-  c.translate(0,-m.reach/unit);
-  if(fire||wind){c.shadowColor=id==='flamestaff'?'#ff7335':'#82eaff';c.shadowBlur=6*(fire+wind)}
-  const scale=(m.book?24:60)/(h*unit);
+  c.save();c.translate(dx,dy);c.rotate(angle);
+  const energy=fire+wind*.65,scale=(book?22:54)/h;
+  if(energy){c.shadowColor=color;c.shadowBlur=5*energy}
   c.drawImage(art.weapons,left*2,top*2,w*2,h*2,(left-cx)*scale,(top-cy)*scale,w*scale,h*scale);
+  if(energy){
+   c.fillStyle=c.strokeStyle=color;c.lineWidth=1;c.globalAlpha*=energy;
+   drawAccent(c,id,pose.progress,color);
+   if(book){
+    for(let i=0;i<3;i++){const y=-7-i*2-fire*4;c.fillRect(-6+i*4,y,2,2)}
+   }else if(id==='orb'){
+    c.beginPath();c.arc(0,0,6+energy*4,0,2*pi);c.stroke();
+   }else if(id==='flamestaff'){
+    for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(i*3-2,-3);c.lineTo(i*4,-8-fire*(i?3:7));c.lineTo(i*3+2,-3);c.fill()}
+   }else{
+    c.rotate(energy*pi/2);c.fillRect(-8,-.6,16,1.2);c.fillRect(-.6,-8,1.2,16);
+   }
+  }
   c.restore();
  };
- // Legs alternate around the planted foot. Their upper edges stay under the hem.
- const split=(feet[row][0]+feet[row][1])/2;
- if(m.profile){
-  // The atlas shows one boot in profile. Draw it twice without slicing the toe.
-  for(const d of [-1,1]){
-   const phase=stride*d;
-   c.save();
-   if(d<0)c.filter='brightness(60%)';
-   c.drawImage(body,122,276,82,54,61+side*(d*4+phase*9),137-Math.max(0,phase)*5,41,28);
-   c.restore();
+ const behind=key===9||(row>=3&&row<=5&&key!==6&&!book);
+ if(behind)weapon();
+ const body=()=>{
+  const bob=pose.clip==='idle'?m.rest*.9:0;
+  c.drawImage(art.atlas,sx,sy,240,240,-40,-115*unit+bob,80,80-bob);
+ };
+ body();
+ if(m.bent){
+  // The near arm bends forward, with the cuff behind the fingers.
+  c.save();c.translate((m.x-60)*unit,(m.y-115)*unit);c.scale(m.side,1);
+  c.lineCap='round';
+  for(const [width,ink,offset] of [[9,'#190d21',0],[7,'#562054',0],[3,'#932e72',-1]]){
+   c.lineWidth=width;c.strokeStyle=ink;c.beginPath();c.moveTo(0,offset);
+   c.lineTo(7,offset);c.lineTo(17,-4+offset);c.stroke();
   }
- }else for(const d of [-1,1]){
-  const start=d<0?0:split,width=d<0?split:165-split;
-  const advance=d*stride;
-  c.drawImage(body,start*2,258,width*2,72,start+advance*step*9,129-Math.max(0,advance)*8+Math.abs(stride)*3,width,36);
+  c.rotate(-.34);c.fillStyle='#ffb846';c.fillRect(13,-2,2,8);
+  c.restore();
  }
- const rear=row>=3&&row<=5;
- if(rear)weapon();
- // Independent cloth bands follow the pelvis with increasing lag toward the hem.
- for(let j=135;j>=91;j-=4){
-  const shift=Math.round((j-91)/44*(stride*(m.profile?2:4)-side*m.dash*6+side*fire*3));
-  c.drawImage(body,0,j*2,330,10,shift,j,165,5);
+ if(!behind){
+  weapon();
+  if(!book&&key!==6){
+   c.save();c.beginPath();c.arc((m.ax-60)*unit,(m.ay-115)*unit,2.7,0,2*pi);c.clip();
+   if(m.bent)c.translate((m.ax-m.x)*unit,(m.ay-m.y)*unit);
+   body();c.restore();
+  }
  }
- c.drawImage(body,0,0,330,186,0,breath*1.6,165,93-breath*1.6);
- if(!rear)weapon();
- c.save();c.translate(u,v);c.rotate(m.tilt);c.scale(1,m.extension);c.drawImage(sleeve,-u,-v,165,165);c.restore();
  c.restore();
 }
