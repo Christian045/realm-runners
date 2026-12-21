@@ -1,3 +1,4 @@
+import {drawGear} from './held-gear.js?v=0.91.0';
 import {hunterPose,HUNTER_STRIDE} from './hunter-motion.js?v=0.75.1';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
 import {CLASSES,normalized} from './data.js?v=0.23.0';
@@ -40,7 +41,7 @@ export class HunterLocomotionAtlas{
   const pose=hunterLocomotionPose(p);if(!this.ready||!pose)return false;
   const walking=pose.clip==='walk',sx=(walking?pose.frame:pose.row)*96,sy=walking?pose.row*96:0;
   ctx.save();ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(this.sheets[pose.clip],sx,sy,96,96,Math.round(p.x)-48,Math.round(p.y)-88,96,96);
+  drawGear(ctx,p,pose.clip,this.sheets[pose.clip],sx,sy,96,96,Math.round(p.x)-48,Math.round(p.y)-88,96,96);
   ctx.restore();return true;
  }
 }

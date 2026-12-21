@@ -1,5 +1,5 @@
 import {CLASSES} from './data.js?v=0.84.0';
-import {labSample} from './animation-lab.js?v=0.83.0';
+import {labSample} from './animation-lab.js?v=0.91.0';
 import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.90.0';
 
 const kinds=Object.keys(CLASSES);
@@ -31,6 +31,7 @@ export function paintModel(renderer,now){
  const el=document.getElementById('model90');if(!el)return;
  const clip=el.dataset.clip||'idle',t=still&&clip==='idle'?0:now/1000;
  const {player}=labSample(el.dataset.kind,clip,{x:0,y:1},clip==='idle'?t%2/2:(t-(+el.dataset.start||0))%1);
+ if(el.closest('.gear90'))player.equipment=el.equippedGear;
  player.radius=16;player.x=64;player.y=82;
  const old=renderer.ctx,ctx=el.getContext('2d');
  ctx.clearRect(0,0,128,112);ctx.imageSmoothingEnabled=false;

@@ -5,12 +5,12 @@ import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
 import {drawWorld} from './world-art.js?v=0.84.0';
 import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
 import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
-import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.78.0';
-import {alchemistShot} from './alchemist.js?v=0.78.0';
+import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.91.0';
+import {alchemistShot} from './alchemist.js?v=0.91.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
-import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.78.0';
+import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.91.0';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
-import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.75.1';
+import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.91.0';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
 import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.82.0';
@@ -130,7 +130,7 @@ export class Renderer {
     const weapon=v.e.equipment?.weapon;
     c.save();
     if(weapon&&v.e.attackTimer>0){
-     c.shadowColor=RARITIES[weapon.rarity].color;c.shadowBlur=6;
+     c.shadowColor=RARITIES[weapon.rarity].color;c.shadowBlur=2;
     }
     this.player(v.e,game.time);c.restore();
    }

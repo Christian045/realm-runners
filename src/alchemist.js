@@ -1,7 +1,7 @@
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {FLASK_CENTRES} from './alchemist-grip.js?v=0.78.0';
-import {paintFlask} from './alchemist-flask.js?v=0.78.0';
+import {paintFlask} from './alchemist-flask.js?v=0.91.0';
 
 export const ALCHEMIST_CLIPS=['idle','walk','aim','attack','special','dash','hurt','death'];
 const cell=96, rootX=48, rootY=88;
@@ -40,6 +40,13 @@ export function lockFlaskTarget(p,action,target,recipe) {
  action.recipe=recipe;
 }
 
+// Palm, floor contact and resting bottle, from the three fall keys.
+const fallFlasks=[
+ [[25,68],[19,76],[19,84],[43,85]],[[25,66],[20,74],[19,84],[43,85]],
+ [[27,66],[21,73],[20,84],[39,84]],[[39,68],[36,78],[24,82],[34,81]],
+ [[64,65],[68,73],[71,82],[70,85]],[[65,65],[67,74],[72,83],[72,83]],
+ [[64,66],[68,74],[75,84],[70,84]],[[69,71],[74,77],[74,84],[60,86]]
+];
 function grip(p,pose) {
  const [x,y]=(FLASK_CENTRES[pose.clip]||FLASK_CENTRES.idle)[pose.row][pose.frame];
  return {x:Math.round(p.x)-rootX+x,y:Math.round(p.y)-rootY+y};
@@ -88,9 +95,14 @@ export class AlchemistAtlas {
    ctx.drawImage(sheet,sx,sy,cell,seam,x,y,cell,seam);
    ctx.drawImage(this.sheets.walk,pose.gait*cell,sy+seam,cell,cell-seam,x,y+seam,cell,cell-seam);
   } else ctx.drawImage(sheet,sx,sy,cell,cell,x,y,cell,cell);
+  if(pose.clip==='death'&&p.equipment?.weapon){
+   const f=pose.frame;
+   const [u,v]=f<2?FLASK_CENTRES.idle[pose.row][0]:fallFlasks[pose.row][f<4?f-2:f<6?2:3];
+   paintFlask(ctx,x+u,y+v,pose.recipe,false,[0,0,.2,.6,1.2,1.3,1.55,1.55][f],p.equipment.weapon.baseId);
+  }
   if(pose.held) {
    const hand=grip(p,pose);
-   paintFlask(ctx,hand.x,hand.y,pose.recipe,pose.large);
+   paintFlask(ctx,hand.x,hand.y,pose.recipe,pose.large,0,p.equipment?.weapon?.baseId);
   }
   ctx.restore();return true;
  }

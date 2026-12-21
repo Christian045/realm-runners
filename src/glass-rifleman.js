@@ -80,7 +80,24 @@ function drawFocus(ctx, player, shot, pose, image) {
  ctx.shadowColor = '#30202ce0';
  ctx.shadowBlur = .9;
  ctx.shadowOffsetY = .65;
- ctx.drawImage(image, -length, -3.8, length, 15);
+ const design=player.equipment?.weapon?.baseId;
+ if(design==='glassShard'){
+  ctx.fillStyle='#271631';ctx.fillRect(-length,-3,length,7);
+  ctx.fillStyle='#d5914d';ctx.fillRect(-length,-1,length,2);
+  ctx.fillStyle='#8de4ff';ctx.fillRect(-18,-3,13,3);
+  ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-8,-7);ctx.lineTo(0,0);ctx.lineTo(-8,7);ctx.closePath();
+  ctx.fillStyle='#4373be';ctx.fill();ctx.strokeStyle='#c6ffff';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillRect(-10,-2,4,4);
+ }else{
+  ctx.drawImage(image, -length, -3.8, length, 15);
+  if(design==='glassFocus'){
+   for(const side of [-1,1]){
+    ctx.beginPath();ctx.moveTo(-24,side*2);ctx.lineTo(-12,side*8);ctx.lineTo(-2,side*5);ctx.lineTo(-10,side*2);ctx.closePath();
+    ctx.fillStyle='#ac4ee0';ctx.fill();ctx.strokeStyle='#ffcb85';ctx.lineWidth=1.5;ctx.stroke();
+   }
+   ctx.fillStyle='#ffcfff';ctx.fillRect(-15,-1,15,2);
+  }
+ }
  ctx.shadowColor = 'transparent';
 
  // One hand closes around the leather grip, the other supports the fore-end from below.

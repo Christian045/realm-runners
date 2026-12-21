@@ -1,5 +1,6 @@
+import {drawGear} from './held-gear.js?v=0.91.0';
 import {HUNTER_ATTACK_SOCKETS,loadHunterAttack} from './hunter-attack.js?v=0.75.0';
-import {HunterLocomotionAtlas} from './hunter-locomotion.js?v=0.75.1';
+import {HunterLocomotionAtlas} from './hunter-locomotion.js?v=0.91.0';
 import {hunterPose} from './hunter-motion.js?v=0.75.1';
 
 export const HUNTER_IDENTITY_VERSION='0.73.5';
@@ -43,7 +44,7 @@ export class HunterIdentityAtlas{
   if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)ctx.globalAlpha*=.65;
   if(pose.clip==='attack'||pose.clip==='special'){
    ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(this.attack,pose.frame*96,pose.row*96,96,96,Math.round(p.x)-48,Math.round(p.y)-88,96,96);
+   drawGear(ctx,p,"attack",this.attack,pose.frame*96,pose.row*96,96,96,Math.round(p.x)-48,Math.round(p.y)-88,96,96);
   }else if(pose.clip==='death'){
    // A simple whole-body fall keeps the approved character and a grounded
    // silhouette; it is not presented as a newly authored death sprite set.
@@ -52,7 +53,7 @@ export class HunterIdentityAtlas{
    const bottom=(r-l)/2*Math.sin(angle)+(b-t)/2*Math.cos(angle);
    ctx.translate(Math.round(p.x)+cx-48,Math.round(p.y)-1-bottom);ctx.rotate(angle);
    ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(this.sheets.idle,pose.row*96,0,96,96,-cx,-cy,96,96);
+   drawGear(ctx,p,"idle",this.sheets.idle,pose.row*96,0,96,96,-cx,-cy,96,96);
   }else{
    const dash=pose.clip==='dash';
    this.art.draw(ctx,{...p,hp:Math.max(1,p.hp||1),heroAction:null,hurtTimer:0,

@@ -52,14 +52,29 @@ function bottle(recipe, large) {
  return canvas;
 }
 
-export function paintFlask(ctx, x, y, recipe, large=false, spin=0) {
+export function paintFlask(ctx, x, y, recipe, large=false, spin=0, design=null) {
  const img = bottle(recipe,large);
  ctx.save();
  ctx.translate(Math.round(x),Math.round(y));
  ctx.imageSmoothingEnabled=false;
  if (spin) ctx.rotate(spin);
  if (large) {ctx.shadowColor=colors[recipe].l;ctx.shadowBlur=5;}
- ctx.drawImage(img,-Math.floor(img.width/2),large?-10:-8);
+ if(design==='alchemyKit'){
+  const r=large?8:6;
+  ctx.fillStyle='#37202b';ctx.fillRect(-r-1,-r-1,r*2+2,r*2+2);
+  ctx.fillStyle='#c17439';ctx.fillRect(-r,-r,r*2,r*2);
+  ctx.fillStyle='#ffd385';ctx.fillRect(-r,-r,2,r*2);ctx.fillRect(-3,-r-4,6,4);
+  ctx.fillStyle='#422335';ctx.fillRect(-r+2,-r+2,2*r-4,2*r-4);
+  ctx.fillStyle=colors[recipe].l;ctx.fillRect(-r+3,-2,r*2-6,r-1);
+  ctx.fillStyle='#fff';ctx.fillRect(-2,-2,2,2);
+ }else{
+  ctx.drawImage(img,-Math.floor(img.width/2),large?-10:-8);
+  if(design==='alchemyFlask'){
+   ctx.fillStyle='#75ff94';ctx.fillRect(-4,large?-8:-6,8,2);
+   ctx.fillStyle='#ffc961';ctx.fillRect(-2,large?-12:-10,4,3);
+   ctx.fillRect(-4,3,8,2);
+  }
+ }
  ctx.restore();
 }
 
@@ -72,7 +87,7 @@ export function paintFlight(ctx, b) {
  ctx.beginPath();ctx.arc(b.targetX,b.targetY,b.large?22:16,0,Math.PI*2);ctx.stroke();
  ctx.restore();
  const spin=progress*Math.PI*3*(b.targetX<b.startX?-1:1);
- paintFlask(ctx,b.x,b.y-b.arcHeight-9,b.alchemy,b.large,spin);
+ paintFlask(ctx,b.x,b.y-b.arcHeight-9,b.alchemy,b.large,spin,b.weaponId);
 }
 
 export function paintLobGuide(ctx, game, hand) {

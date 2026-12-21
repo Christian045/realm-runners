@@ -1,3 +1,4 @@
+import {drawGear} from './held-gear.js?v=0.91.0';
 import {knightProductionEnabled,loadKnightProductionSheets,KNIGHT_PRODUCTION_SCALE,KNIGHT_PRODUCTION_CELL,KNIGHT_PRODUCTION_ANCHOR} from './knight-production.js?v=0.75.0';
 import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
 import {rigFacing} from './articulated-hero.js?v=0.40.0';
@@ -236,7 +237,7 @@ export class KnightFinalAtlas {
     presentation.idleSeconds??time,KNIGHT_PRODUCTION_ANCHOR.y/KNIGHT_PRODUCTION_CELL);
   }
   const sourceCell=this.production?KNIGHT_PRODUCTION_CELL:72;
-  ctx.drawImage(this.images[clip],index*sourceCell,row*sourceCell,sourceCell,sourceCell,
+  drawGear(ctx,this.production?p:{},clip,this.images[clip],index*sourceCell,row*sourceCell,sourceCell,sourceCell,
    rect.x,rect.y,rect.width,rect.height);
   ctx.restore();
   return true;

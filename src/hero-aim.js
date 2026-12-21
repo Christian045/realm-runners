@@ -1,9 +1,9 @@
-import {alchemistEnabled,alchemistShot} from './alchemist.js?v=0.78.0';
-import {summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
-import {rifleShot,riflemanEnabled} from './glass-rifleman.js?v=0.76.8';
-import {mageReady,mageShot} from './mage-production.js?v=0.75.1';
-import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.75.1';
-import {hunterIdentityEnabled,hunterIdentityShot} from './hunter-identity.js?v=0.75.1';
+import {alchemistEnabled,alchemistShot} from './alchemist.js?v=0.91.0';
+import {summonerEnabled,summonerShot} from './summoner.js?v=0.91.0';
+import {rifleShot,riflemanEnabled} from './glass-rifleman.js?v=0.91.0';
+import {mageReady,mageShot} from './mage-production.js?v=0.91.0';
+import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.91.0';
+import {hunterIdentityEnabled,hunterIdentityShot} from './hunter-identity.js?v=0.91.0';
 import {heroRigReady,articulatedShot} from './articulated-hero.js?v=0.68.0';
 import {heroFacing} from './hero-animation.js?v=0.75.1';
 

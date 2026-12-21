@@ -1,11 +1,11 @@
 import {breakNearby} from './scenery.js?v=0.81.1';
-import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.78.0';
-import {lockFlaskTarget} from './alchemist.js?v=0.78.0';
-import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.77.0';
+import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.91.0';
+import {lockFlaskTarget} from './alchemist.js?v=0.91.0';
+import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.91.0';
 import {knightStrikePlanted,knightProductionImpact} from './knight-production.js?v=0.75.0';
 import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.77.0';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
-import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.78.0';
+import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.91.0';
 import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.75.1';
 import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.75.1';
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
@@ -914,7 +914,7 @@ export class Game {
   const flight=(this.standardDungeon ? .34 : .52)+range/1200,socket=socketOverride||heroShot(p,{direction:aim}),startX=socket.x,startY=socket.y+9;
   this.projectiles.push({x:startX,y:startY,vx:0,vy:0,
    damage,magic:false,hostile:false,life:flight+.2,radius:9,
-   alchemy:recipe,flask:true,startX,startY,targetX:x,targetY:y,
+   alchemy:recipe,weaponId:p.equipment?.weapon?.baseId,flask:true,startX,startY,targetX:x,targetY:y,
    flight,flightTotal:flight,arcHeight:0,large});
   this.createEffect('spark',socket.x,socket.y,'#f6e2b8',.18,12);
  }

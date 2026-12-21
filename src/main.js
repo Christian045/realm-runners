@@ -1,11 +1,11 @@
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.90.0';
-import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.83.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.91.0';
+import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.91.0';
 import {CLASSES} from './data.js?v=0.84.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.90.0';
-import {Renderer} from './render.js?v=0.90.0';
+import {Game} from './game.js?v=0.91.0';
+import {Renderer} from './render.js?v=0.91.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -273,6 +273,7 @@ function refreshPanel(){
    ' · '+(p.upgradeIds.filter(id=>RUN_POWERS[p.kind].some(t=>t.id===id)).map(id=>RUN_POWERS[p.kind].find(t=>t.id===id).name).join(' · ')||'Keine Run-Fähigkeit')+'</p>';
   panel.innerHTML=inventory(p,game.runCoins)+'<details><summary>Sets und aktive Fähigkeiten</summary>'+setSummary+buildSummary+'</details>'+
    btn('closeInventory','ZUM SPIEL ZURÜCK','primary');
+  $('model90').equippedGear=p.equipment;
  }else if(game.mode==='paused'){
   title.textContent='PAUSE';chapter.textContent='ATME DURCH';
   panel.innerHTML='<p>Der Dungeon wartet auf dich.</p>'+btn('resume','WEITERSPIELEN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');

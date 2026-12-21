@@ -1,3 +1,4 @@
+import {drawGear} from './held-gear.js?v=0.91.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
 import {MAGE_LOCOMOTION_SOCKETS} from './mage-locomotion-sockets.js?v=0.67.1';
 import {MAGE_SOCKETS} from './mage-sockets.js?v=0.67.1';
@@ -59,7 +60,7 @@ export class MageProductionAtlas{
   if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)ctx.globalAlpha=.65;
   const motion=pose.motionFrame!==null&&this.locomotionImage,mirrored=pose.mirrored;
   ctx.translate(Math.round(p.x),p.y);if(mirrored)ctx.scale(-1,1);
-  ctx.drawImage(motion||this.image,(motion?pose.motionFrame:pose.frame)*96,pose.sourceRow*96,96,96,-48,-88*(1+pose.stretch),96,height);
+  drawGear(ctx,p,motion?"motion":"action",motion||this.image,(motion?pose.motionFrame:pose.frame)*96,pose.sourceRow*96,96,96,-48,-88*(1+pose.stretch),96,height);
   // Effects and sockets remain in world coordinates, outside the sprite reflection.
   if(mirrored)ctx.scale(-1,1);ctx.translate(-Math.round(p.x),-p.y);
   if(pose.clip==='special'&&pose.progress<.7){

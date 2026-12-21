@@ -1,3 +1,4 @@
+import {drawGear} from './held-gear.js?v=0.91.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {BOOK_POINTS, REST_POINTS} from './summoner-book.js?v=0.77.0';
@@ -81,10 +82,10 @@ export class SummonerAtlas {
   if (p.moving && this.sheets.walk && (pose.clip === 'attack' || pose.clip === 'special')) {
    // Both sheets meet inside the coat tails. Keep stepping/backpedalling while casting.
    const seam = 70;
-   ctx.drawImage(sheet, sx, sy, cell, seam, x, y, cell, seam);
+   drawGear(ctx,p,pose.clip,sheet, sx, sy, cell, seam, x, y, cell, seam);
    ctx.drawImage(this.sheets.walk, pose.gait * cell, sy + seam, cell, cell - seam, x, y + seam, cell, cell - seam);
   } else {
-   ctx.drawImage(sheet, sx, sy, cell, cell, x, y, cell, cell);
+   drawGear(ctx,p,pose.clip,sheet, sx, sy, cell, cell, x, y, cell, cell);
   }
   ctx.restore();
   return true;
