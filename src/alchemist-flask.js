@@ -66,13 +66,14 @@ export function paintFlask(ctx, x, y, recipe, large=false, spin=0, design=null) 
   ctx.fillStyle='#ffd385';ctx.fillRect(-r,-r,2,r*2);ctx.fillRect(-3,-r-4,6,4);
   ctx.fillStyle='#422335';ctx.fillRect(-r+2,-r+2,2*r-4,2*r-4);
   ctx.fillStyle=colors[recipe].l;ctx.fillRect(-r+3,-2,r*2-6,r-1);
+  ctx.fillStyle='#ffdf86';ctx.fillRect(-r+1,r-2,2,1);ctx.fillRect(r-3,r-2,2,1);
   ctx.fillStyle='#fff';ctx.fillRect(-2,-2,2,2);
  }else{
   ctx.drawImage(img,-Math.floor(img.width/2),large?-10:-8);
   if(design==='alchemyFlask'){
    ctx.fillStyle='#75ff94';ctx.fillRect(-4,large?-8:-6,8,2);
    ctx.fillStyle='#ffc961';ctx.fillRect(-2,large?-12:-10,4,3);
-   ctx.fillRect(-4,3,8,2);
+   ctx.fillRect(-4,3,8,2);ctx.fillStyle="#ffffcc";ctx.fillRect(-3,3,3,1);
   }
  }
  ctx.restore();

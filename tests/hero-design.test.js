@@ -30,3 +30,16 @@ test('all 30 authored views contain opaque art isolated on transparent cells',as
  }
  assert.equal(unique.size,30);
 });
+
+test('all six coats have front, profile and rear art at game resolution',async()=>{
+ const atlas=await loadImage('assets/coats93.webp');
+ assert.deepEqual([atlas.width,atlas.height],[660,330]);
+ const g=createCanvas(660,330).getContext('2d');g.drawImage(atlas,0,0);
+ const unique=new Set();
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+  const data=g.getImageData(i*110,j*110,110,110).data;
+  const n=data.filter((v,k)=>k%4===3&&v>150).length;
+  assert.ok(n>2000&&n<10500);unique.add(Buffer.from(data).toString('base64'));
+ }
+ assert.equal(unique.size,18);
+});

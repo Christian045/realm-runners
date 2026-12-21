@@ -1,4 +1,4 @@
-import {drawGear} from './held-gear.js?v=0.92.0';
+import {drawGear} from './held-gear.js?v=0.93.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {BOOK_POINTS, REST_POINTS} from './summoner-book.js?v=0.77.0';

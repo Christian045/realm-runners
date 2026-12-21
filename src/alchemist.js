@@ -1,8 +1,8 @@
-import {drawGear} from './held-gear.js?v=0.92.0';
+import {drawGear} from './held-gear.js?v=0.93.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {FLASK_CENTRES} from './alchemist-grip.js?v=0.78.0';
-import {paintFlask} from './alchemist-flask.js?v=0.92.0';
+import {paintFlask} from './alchemist-flask.js?v=0.93.0';
 
 export const ALCHEMIST_CLIPS=['idle','walk','aim','attack','special','dash','hurt','death'];
 const cell=96, rootX=48, rootY=88;

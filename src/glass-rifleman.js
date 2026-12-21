@@ -1,4 +1,4 @@
-import {designHead,designReady} from './hero-design.js?v=0.92.0';
+import {dress,designHead,designReady} from './hero-design.js?v=0.93.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {WALK_STRIDE} from './locomotion.js?v=0.75.0';
 
@@ -106,6 +106,11 @@ function drawFocus(ctx, player, shot, pose, image) {
    ctx.fillStyle='#ffcfff';ctx.fillRect(-15,-1,15,2);
   }
  }
+ if(design){
+  ctx.fillStyle='#321932';ctx.fillRect(-21,-4,4,9);
+  ctx.fillStyle='#ffc361';ctx.fillRect(-20,-4,2,8);
+  ctx.fillStyle='#fff5bd';ctx.fillRect(-20,-4,2,2);
+ }
  ctx.shadowColor = 'transparent';
 
  // One hand closes around the leather grip, the other supports the fore-end from below.
@@ -201,8 +206,7 @@ export class GlassRifleman{
   const bob=breath-Math.abs(stride)*1.1;
   part(facing,0,0,96,hip+1,-48,-sole+bob,96,hip+1-bob);
   if(designReady()){
-   c.fillStyle='#982e19';c.fillRect(-11,-46+bob,22,6);
-   c.fillStyle='#ff8140';c.fillRect(-8,-45+bob,12,2);
+   dress(c,'glasscannon',(8-facing)%8,0,-sole+28+bob,phase);
    designHead(c,'glasscannon',(8-facing)%8,0,-sole+28+bob);
   }
   if(!behind)drawFocus(c,p,shot,pose,this.focus);
