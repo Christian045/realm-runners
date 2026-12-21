@@ -1,8 +1,9 @@
+import {rangerShot,rangerReady} from './ranger.js?v=0.97.0';
 import {alchemistEnabled,alchemistShot} from './alchemist.js?v=0.93.0';
 import {summonerEnabled,summonerShot} from './summoner.js?v=0.93.0';
 import {rifleShot,riflemanEnabled} from './glass-rifleman.js?v=0.93.0';
 import {mageReady,mageShot} from './mage-production.js?v=0.96.0';
-import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.93.0';
+import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.97.0';
 import {hunterIdentityEnabled,hunterIdentityShot} from './hunter-identity.js?v=0.93.0';
 import {heroRigReady,articulatedShot} from './articulated-hero.js?v=0.68.0';
 import {heroFacing} from './hero-animation.js?v=0.75.1';
@@ -34,7 +35,7 @@ export function heroShot(p,action=p.heroAction){
  if(p.kind==='alchemist'&&alchemistEnabled)return alchemistShot(p,action);
  if(p.kind==='summoner'&&summonerEnabled())return summonerShot(p,action);
  if(p.kind==='glasscannon'&&riflemanEnabled())return rifleShot(p,action);
- if(p.kind==='hunter'&&hunterProductionEnabled())return hunterIdentityEnabled()?hunterIdentityShot(p,action):hunterProductionShot(p,action);
+ if(p.kind==='hunter'&&hunterProductionEnabled())return hunterIdentityEnabled()?(rangerReady()?rangerShot(p,action):hunterIdentityShot(p,action)):hunterProductionShot(p,action);
  if(p.kind==='mage'&&mageReady())return mageShot(p,action);
  if(heroRigReady(p.kind))return articulatedShot(p,action);
  const direction=action?.direction||p.direction||{x:1,y:0},face=heroFacing(direction);

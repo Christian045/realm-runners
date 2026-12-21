@@ -1,3 +1,4 @@
+import {createRanger} from './ranger.js?v=0.97.0';
 import {HunterIdentityAtlas,hunterIdentityEnabled} from './hunter-identity.js?v=0.93.0';
 import {hunterPose} from './hunter-motion.js?v=0.75.1';
 export {HUNTER_ROWS,HUNTER_COUNTS,HUNTER_STRIDE,hunterFacing,hunterPose} from './hunter-motion.js?v=0.75.1';
@@ -78,5 +79,5 @@ export class HunterProductionAtlas{
 let singleton;
 export function getHunterProduction(){
  if(!hunterProductionEnabled()||typeof document==='undefined'&&typeof OffscreenCanvas==='undefined')return null;
- return singleton??=(hunterIdentityEnabled()?new HunterIdentityAtlas():new HunterProductionAtlas());
+ return singleton??=(hunterIdentityEnabled()?createRanger(()=>new HunterIdentityAtlas()):new HunterProductionAtlas());
 }

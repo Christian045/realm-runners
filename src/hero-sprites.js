@@ -2,11 +2,11 @@ import {getAlchemistAtlas} from './alchemist.js?v=0.93.0';
 import {getSummonerAtlas} from './summoner.js?v=0.93.0';
 import {getGlassRifleman} from './glass-rifleman.js?v=0.93.0';
 import {getMageProduction} from './mage-production.js?v=0.96.0';
-import {getHunterProduction} from './hunter-production.js?v=0.93.0';
+import {getHunterProduction} from './hunter-production.js?v=0.97.0';
 import {getHeroRig,previewHeroRig} from './articulated-hero.js?v=0.68.0';
 import {drawRobedWalk,isRobedWalker} from './robed-walk.js?v=0.39.0';
 import {prepareWalkPivots,walkFrameAnchorY} from './grounded-walk.js?v=0.36.0';
-import {heroShot} from './hero-aim.js?v=0.96.0';
+import {heroShot} from './hero-aim.js?v=0.97.0';
 import {HERO_KINDS,heroPose} from './hero-animation.js?v=0.75.1';
 
 export class HeroSpriteAtlas{
