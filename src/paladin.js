@@ -69,7 +69,7 @@ export function paladinPose(p,pose,time=0){
  const aim=Math.atan2(direction.y,direction.x);
  const spin=clip==='special'?2*pi*ease((t-.08)/.82):0;
  const row=(Math.round((aim+spin-pi/2)*4/pi)+8)%8;
- const col=Math.min(row,8-row),side=row<=4?-1:1;
+ const col=Math.min(row,8-row),side=row<4?-1:1;
  const rest=-pi/2+side*(col===2?.55:.32);
  const flip=row>4;
  let angle=rest,key=0,heat=0,sweep=0,lift=0;
@@ -97,7 +97,7 @@ export function paladinPose(p,pose,time=0){
  else if(clip==='hurt'){key=t<.68?9:11;angle+=side*.45*Math.sin(pi*t)}
  else if(clip==='recovery'){key=t<.55?11:0;angle+=side*.3*(1-t)}
  else if(clip==='death'){key=t<.25?9:10;angle=turn(rest,side<0?-pi:0,t/.55)}
- const [gx,gy]=sockets[key].slice(col*2,col*2+2);
+ const [gx,gy]=(row===4?offhand:sockets)[key].slice(col*2,col*2+2);
  const breath=clip==='idle'?.85*Math.sin(time*2.7):0;
  const grip={x:Math.round(p.x)+(flip?50-gx:gx-50)*.8,y:Math.round(p.y)+(gy-97)*.8+lift+breath*(97-gy)/94};
  const tip={x:grip.x+weapons[id][0]*Math.cos(angle),y:grip.y+weapons[id][0]*Math.sin(angle)};
@@ -122,9 +122,11 @@ export function paintPaladin(c,p,pose,time,image){
   }else c.drawImage(image,col*200,key*200,200,200,-40,-77.6+breath,80,80-breath);
   c.restore();
  };
- if(col>=2)shield(c,m);
+ const guard=shieldPose(m,pose,p);
+ shieldArm(c,guard);
+ if(guard.behind)shield(c,guard);
  body();
- if(col<2)shield(c,m);
+ if(!guard.behind)shield(c,guard);
  blade(c,m);
  if(key!==10){
   c.save();c.beginPath();c.arc(grip.x,grip.y,3.8,0,2*pi);c.clip();body();c.restore();
@@ -165,22 +167,94 @@ const offhand=[
  [59,90,52,92,55,92,55,92,65,83],
  [74,65,66,66,44,67,63,67,72,61]
 ];
-function shield(c,m){
- const {key,col,grip,flip,breath}=m;
- const [gx,gy]=sockets[key].slice(col*2,col*2+2);
- const [x,y]=offhand[key].slice(col*2,col*2+2);
- c.save();c.translate(grip.x+(x-gx)*.8*(flip?-1:1),grip.y+(y-gy)*(.8-breath/94));
- c.scale([1,.86,.54,.66,.72][col],1);
- const ring=(r,color)=>{
-  c.beginPath();c.arc(0,0,r,0,2*pi);c.fillStyle=color;c.fill();
+// Each view has its own projected centre, face radius, rim depth, rake
+// and arm depth. A west-facing knight exposes the outside of his left arm.
+const views=[
+ //   x    y   rx   rim   tilt   far    inner face
+ [   15, -24, 11.6,  1,   .04, false, false], // S
+ [    9, -25, 10.8, -2,  -.12, false, false], // SW
+ [   -3, -24,  8.6, -4,  -.19, false, false], // W
+ [  -16, -24,  6.7, -4,  -.25, false, false], // NW
+ [  -18, -25,  6.2,  3,  -.14, true,  true ], // N
+ [   -9, -25, 10.2,  2,   .17, false, true ], // NE
+ [   23, -22,  7.5,  4,   .22, false,  false], // E
+ [  -14, -24,  8.9,  3,   .13, false, false]  // SE
+];
+// Shoulder motion is smaller than the travel of the wrist. Keep the
+// guard braced near the torso during the sword's follow-through.
+export function shieldPose(m,pose,p){
+ const {key,col,row,breath,lift,flip}=m;
+ const [x,y,rx,rim,rake,behind,inside]=views[row];
+ const arm=row>=2&&row<=6?sockets:offhand;
+ const ax=col*2;
+ const dx=(arm[key][ax]-arm[0][ax])*(flip?-1:1);
+ const dy=arm[key][ax+1]-arm[0][ax+1];
+ const t=pose.progress,clip=pose.clip;
+ const dir=Math.sign(rim),forward=-Math.sin(row*pi/4);
+ const gait=clip==='walk'?Math.sin(pose.frame*pi/4):0;
+ const weight={axe:1.15,greatsword:1.25,duelist:.78}[m.id]??1;
+ const recoil=clip==='hurt'?Math.sin(pi*t):0;
+ const brace=clip==='dash'?Math.sin(pi*t):0;
+ const fall=clip==='death'?ease((t-.18)/.57):0;
+ const spin=clip==='special'?Math.sin(pi*t):0;
+ const swing=clip.startsWith('attack')?Math.sin(pi*t)*weight:0;
+ const shift=forward*(brace*4-recoil*3-swing*2)+gait*1.6;
+ const cx=Math.round(p.x)+x+dx*(row===6?.07:.23)+shift+Math.sign(x)*(spin*4+fall*4);
+ const cy=Math.round(p.y)+y+lift+breath*.38+dy*.23+gait*1.1-3*brace-4*recoil+2*swing;
+ const baseY=cy+(Math.round(p.y)-6-cy)*fall;
+ return {cx,cy:baseY,rx,ry:12.4-fall*7,rim,inside,behind,
+  tilt:rake+dir*(gait*.08+brace*.21-recoil*.31+swing*.17+spin*.22-rake*dir*fall),
+  elbowX:Math.round(p.x)+(arm[key][ax]-50)*(flip?-.8:.8),
+  elbowY:Math.round(p.y)+(arm[key][ax+1]-97)*.8+lift+breath*.38};
+}
+
+function shieldArm(c,g){
+ const {cx,cy,rim,elbowX,elbowY}=g;
+ c.save();c.lineCap='round';
+ const wrist=[cx-rim,cy+1];
+ line(c,ink,8,[elbowX,elbowY],wrist);
+ line(c,'#615269',5,[elbowX,elbowY],wrist);
+ line(c,'#efcab0',1.5,[elbowX,elbowY-2],[wrist[0],wrist[1]-2]);
+ c.restore();
+}
+function shield(c,g){
+ const {cx,cy,rx,ry,rim,tilt,inside}=g;
+ c.save();c.lineCap='round';
+ c.translate(cx,cy);c.rotate(tilt);
+ const oval=(x,y,w,h,fill)=>{
+  c.beginPath();c.ellipse(x,y,w,h,0,0,2*pi);c.fillStyle=fill;c.fill();
  };
- ring(12,ink);ring(10.7,'#ad5d1c');ring(9.8,gold);ring(8.2,ink);ring(7.5,'#485071');
- c.fillStyle='#8493ae';c.beginPath();c.arc(0,0,7.4,pi,2*pi);c.fill();
- for(let a=0;a<4;a++){
-  c.rotate(pi/2);line(c,ink,3.8,[0,3],[0,8]);line(c,gold,2.4,[0,3],[0,8]);
+ // Laminated edge stays thick in profile, independent of the face.
+ oval(-rim,0,rx+1,ry+1,ink);
+ oval(-rim,0,rx,ry,'#623129');
+ oval(-rim*.68,0,rx,ry,'#c6752e');
+ oval(0,0,rx+1,ry+1,ink);
+ oval(0,0,rx,ry,'#aa541e');
+ oval(0,-.8,rx-.4,ry-1,'#ffb632');
+ oval(0,0,rx-1.9,ry-2,ink);
+ const w=rx-2.8,h=ry-2.8;
+ oval(0,0,w,h,inside?'#633737':'#41405f');
+ c.save();c.clip();
+ if(inside){
+  for(let i=-6;i<=6;i+=3)line(c,'#371d29',.9,[i,-h],[i,h]);
+  for(const y of [-3,3])line(c,'#cd8143',1.7,[-w,y],[w,y]);
+  line(c,ink,4,[0,-5],[0,5]);line(c,'#ad6843',2,[0,-5],[0,5]);
+  oval(0,0,3.8,3.6,ink);oval(0,-.5,3,2.6,'#918396');
+  line(c,light,1,[-2,-1],[1,-2]);
+ }else{
+  oval(-w*.26,-h*.54,w,h*.85,'#8686a0');
+  for(const [a,b] of [[w,0],[0,h]]){
+   line(c,ink,4,[-a,-b],[a,b]);line(c,gold,2.1,[-a,-b],[a,b]);
+  }
+  const boss=rim*.37;
+  oval(boss,0,rx*.41,4.7,ink);oval(boss,0,rx*.35,4,'#a94e16');
+  oval(boss,-.8,rx*.31,3,gold);oval(boss-.65,-2,1.3,1,light);
  }
- ring(4.5,ink);ring(3.6,'#cf742d');ring(2.7,gold);
- line(c,light,1.3,[-2,-1],[0,-2]);
- c.strokeStyle=light;c.lineWidth=1.2;c.beginPath();c.arc(0,0,9.9,3.5,4.8);c.stroke();
+ c.restore();
+ c.strokeStyle=light;c.lineWidth=1.2;c.beginPath();c.ellipse(0,0,rx-.7,ry-.8,0,3.45,4.99);c.stroke();
+ for(let i=0;i<4;i++){
+  const a=pi*(i*.5+.25);
+  oval((rx-1)*Math.cos(a),(ry-1)*Math.sin(a),.73,.8,i<2?'#74331b':light);
+ }
  c.restore();
 }

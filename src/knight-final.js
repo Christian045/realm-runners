@@ -1,4 +1,4 @@
-import {loadPaladin,drawPaladin,paintPaladin} from './paladin.js?v=0.99.0';
+import {loadPaladin,drawPaladin,paintPaladin} from './paladin.js?v=0.99.1';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {knightProductionEnabled,loadKnightProductionSheets,KNIGHT_PRODUCTION_SCALE,KNIGHT_PRODUCTION_CELL,KNIGHT_PRODUCTION_ANCHOR} from './knight-production.js?v=0.75.0';
 import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';

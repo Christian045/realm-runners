@@ -41,3 +41,27 @@ test('Every weapon has a distinct tip across clips and octants',()=>{
   assert.equal(tips.size,5);
  }
 });
+
+import {shieldPose} from '../src/paladin.js';
+test('Shield has eight different projections and stays on the left arm at rest',()=>{
+ const views=new Set();
+ for(let r=0;r<8;r++){
+  const p={x:100,y:100};
+  const pose={direction:direction(r),clip:'idle',frame:0,progress:0};
+  const m=paladinPose(p,pose),s=shieldPose(m,pose,p);
+  views.add([s.rx,s.rim,s.tilt,s.inside].join(','));
+  if(r===0||r===4)assert.ok((s.cx-m.grip.x)*(r===0?1:-1)>20);
+  if(r===2||r===6)assert.ok(!s.behind&&s.rx>=7&&Math.abs(s.rim)>=3);
+ }
+ assert.equal(views.size,8);
+});
+test('Shield and forearm stay attached across ten clips, five weapons and eight directions',()=>{
+ for(const clip in KNIGHT_CLIPS)for(let r=0;r<8;r++)for(const id of ids)for(let f=0;f<32;f++){
+  const p={x:0,y:0,equipment:{weapon:{baseId:id}}};
+  const pose={clip,direction:direction(r),frame:Math.floor(f/4),progress:f/32};
+  const m=paladinPose(p,pose),g=shieldPose(m,pose,p);
+  assert.ok(Math.abs(g.cx)<35&&g.cy<0&&g.cy>-45&&g.ry>5);
+  assert.ok(Number.isFinite(g.tilt));
+  assert.ok(Math.hypot(g.elbowX-g.cx+g.rim,g.elbowY-g.cy-1)<42);
+ }
+});
