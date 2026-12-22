@@ -35,7 +35,7 @@ test('Every weapon has a distinct tip across clips and octants',()=>{
   for(const id of ids){
    const m=paladinPose({x:0,y:0,equipment:{weapon:{baseId:id}}},{clip,direction:direction(r),progress:f/32,frame:f%8});
    assert.ok(Number.isFinite(m.tip.x+m.tip.y));
-   assert.ok(m.key>=0&&m.key<12&&m.col>=0&&m.col<5);
+   assert.ok(m.key>=0&&m.key<16&&m.row>=0&&m.row<8);
    tips.add(JSON.stringify(m.tip));
   }
   assert.equal(tips.size,5);
@@ -63,5 +63,16 @@ test('Shield and forearm stay attached across ten clips, five weapons and eight 
   assert.ok(Math.abs(g.cx)<35&&g.cy<0&&g.cy>-45&&g.ry>5);
   assert.ok(Number.isFinite(g.tilt));
   assert.ok(Math.hypot(g.elbowX-g.cx+g.rim,g.elbowY-g.cy-1)<42);
+ }
+});
+test('Each direction uses the entire sixteen-pose atlas including the alternate stride',()=>{
+ for(let r=0;r<8;r++){
+  const keys=new Set(),walk=new Set();
+  for(const clip in KNIGHT_CLIPS)for(let f=0;f<80;f++){
+   const m=paladinPose({x:0,y:0},{clip,frame:f%8,direction:direction(r),progress:f/80});
+   if(m.row===r)keys.add(m.key);
+   if(clip==='walk')walk.add(m.key);
+  }
+  assert.equal(walk.size,8);assert.equal(keys.size,16);
  }
 });

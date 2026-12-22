@@ -3,9 +3,9 @@ import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
 let ready=false;
 export async function loadPaladin(){
  const image=new Image();
- image.src=new URL('../assets/paladin.webp',import.meta.url).href;
+ image.src=new URL('../assets/crusader992.webp',import.meta.url).href;
  await image.decode();
- if(image.width!==1000||image.height!==2400)throw Error('Incomplete knight atlas');
+ if(image.width!==1600||image.height!==3200)throw Error('Incomplete knight atlas');
  ready=true;return image;
 }
 const ink='#201626',gold='#efae4c',light='#fff6cd';
@@ -70,14 +70,14 @@ export function paladinPose(p,pose,time=0){
  const spin=clip==='special'?2*pi*ease((t-.08)/.82):0;
  const row=(Math.round((aim+spin-pi/2)*4/pi)+8)%8;
  const col=Math.min(row,8-row),side=row<4?-1:1;
- const rest=-pi/2+side*(col===2?.55:.32);
- const flip=row>4;
+ const rest=-pi/2+(row===7?-1:row===3?1:side)*(col===2?.55:.32);
+
  let angle=rest,key=0,heat=0,sweep=0,lift=0;
  if(clip==='walk'){
   const f=pose.frame%8;
-  key=[3,1,2,0,3,1,2,0][f];
+  key=[3,1,2,0,14,12,13,11][f];
 
-  lift=-Math.abs(Math.sin(f*pi/4))*1.6;
+  lift=[0,-1.7,-.6,.6,0,-1.7,-.6,.6][f];
   angle+=Math.sin(f*pi/4)*.13;
  }else if(clip.startsWith('attack')){
   const hit=impact(clip),heavy=clip==='attack3';
@@ -85,23 +85,25 @@ export function paladinPose(p,pose,time=0){
   const start=heavy?-pi/2+side*.3:aim-sign*weapons[id][3];
   const wind=hit*(id==='duelist'?.39:.55),end=hit+(id==='greatsword'||id==='axe'?.24:.18);
   const follow=aim+sign*weapons[id][3]*(heavy?.54:.83);
-  if(t<wind){key=t<wind*.32?11:4;angle=turn(rest,start,t/wind)}
-  else if(t<hit){key=t<(wind+hit)/2?4:5;angle=turn(start,aim,(t-wind)/(hit-wind))}
+  const raised=clip==='attack2'?15:4;
+  if(t<wind){key=t<wind*.32?11:raised;angle=turn(rest,start,t/wind)}
+  else if(t<hit){key=t<(wind+hit)/2?raised:5;angle=turn(start,aim,(t-wind)/(hit-wind))}
   else if(t<end){key=t<hit+.08?5:6;angle=turn(aim,follow,(t-hit)/(end-hit))}
-  else{key=t<end+.09?6:11;angle=turn(follow,rest,(t-end)/(1-end))}
+  else{key=t<end+.06?6:t>.91?11:15;angle=turn(follow,rest,(t-end)/(1-end))}
   heat=Math.max(0,1-Math.abs(t-hit)/.2);sweep=sign*heat;
-  if(heavy)lift=-3*Math.sin(pi*Math.min(1,t/hit));
+  lift=(heavy?-3:-1.3)*Math.sin(pi*Math.min(1,t/hit));
+  if(t>=hit)lift+=(heavy?1.5:.65)*Math.sin(pi*ease((t-hit)/.2));
  }else if(clip==='special'){
   key=t<.15?11:t<.86?7:0;angle=aim+spin;heat=sweep=Math.sin(t*pi);lift=-3*heat;
- }else if(clip==='dash'){key=t<.86?8:3;angle=col<2?(side<0?-2.65:-.49):aim+pi;lift=-2*Math.sin(pi*t)}
+ }else if(clip==='dash'){key=t<.86?8:3;angle=col<2?(row===7||side<0?-2.65:-.49):aim+pi;lift=-2*Math.sin(pi*t)}
  else if(clip==='hurt'){key=t<.68?9:11;angle+=side*.45*Math.sin(pi*t)}
  else if(clip==='recovery'){key=t<.55?11:0;angle+=side*.3*(1-t)}
  else if(clip==='death'){key=t<.25?9:10;angle=turn(rest,side<0?-pi:0,t/.55)}
- const [gx,gy]=(row===4?offhand:sockets)[key].slice(col*2,col*2+2);
+ const [gx,gy]=hands[row][key];
  const breath=clip==='idle'?.85*Math.sin(time*2.7):0;
- const grip={x:Math.round(p.x)+(flip?50-gx:gx-50)*.8,y:Math.round(p.y)+(gy-97)*.8+lift+breath*(97-gy)/94};
+ const grip={x:Math.round(p.x)+(gx-50)*.8,y:Math.round(p.y)+(gy-97)*.8+lift+breath*(97-gy)/94};
  const tip={x:grip.x+weapons[id][0]*Math.cos(angle),y:grip.y+weapons[id][0]*Math.sin(angle)};
- return {id,row,col,key,angle,grip,tip,lift,heat,sweep,breath,flip};
+ return {id,row,col,key,angle,grip,tip,lift,heat,sweep,breath};
 }
 export function paladinImpact(p,action){
  if(!ready||!action.clip.startsWith('attack'))return null;
@@ -109,17 +111,13 @@ export function paladinImpact(p,action){
 }
 
 export function paintPaladin(c,p,pose,time,image){
- const m=paladinPose(p,pose,time),{col,key,grip,flip,breath}=m;
+ const m=paladinPose(p,pose,time),{row,key,grip,breath}=m;
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  if(p.hp>0&&p.invulnerable>0&&Math.floor(time*24)%4===0)c.globalAlpha*=.65;
  const body=()=>{
-  c.save();c.translate(Math.round(p.x),Math.round(p.y)+m.lift);if(flip)c.scale(-1,1);
-  if(pose.clip==='walk'&&pose.frame%8>=4&&(col===0||col===4)){
-   // Alternate the leading boot without swapping the weapon hand.
-   c.drawImage(image,col*200,key*200,200,135,-40,-77.6,80,54);
-   c.scale(-1,1);
-   c.drawImage(image,col*200,key*200+135,200,65,-40,-23.6,80,26);
-  }else c.drawImage(image,col*200,key*200,200,200,-40,-77.6+breath,80,80-breath);
+  c.save();c.translate(Math.round(p.x),Math.round(p.y)+m.lift);
+  c.drawImage(image,row*200,key*200,200,200,-40,-77.6+breath,80,80-breath);
+  plume(c,m,pose,time);
   c.restore();
  };
  const guard=shieldPose(m,pose,p);
@@ -136,37 +134,29 @@ export function paintPaladin(c,p,pose,time,image){
 export function drawPaladin(c,p,time,image){
  return paintPaladin(c,p,knightPose(p,time),time,image);
 }
-// Gauntlet centres in half-resolution cells, front through back.
-const sockets=[
- [32,66,32,65,33,63,31,66,31,67],
- [33,56,30,51,30,54,31,56,30,66],
- [33,54,27,54,22,57,27,57,31,60],
- [36,64,31,64,32,64,30,66,31,61],
- [31,34,29,39,29,63,27,63,26,67],
- [35,51,25,50,24,50,24,49,28,60],
- [37,91,26,91,20,90,22,86,26,65],
- [19,45,22,43,27,52,20,50,17,52],
- [30,66,27,62,28,68,31,67,30,55],
- [25,55,22,51,24,49,20,50,24,39],
- [38,91,27,91,34,91,29,91,33,83],
- [28,66,20,66,21,66,24,68,28,61]
-];
-
-// Off-hand centres follow the free arm, including the stretched whirlwind pose.
-const offhand=[
- [67,66,61,65,56,62,60,65,68,67],
- [68,61,69,61,58,60,67,61,70,62],
- [70,58,73,61,70,58,73,58,68,58],
- [66,66,63,65,62,65,64,65,68,65],
- [70,60,62,62,66,36,73,36,74,36],
- [66,62,74,61,65,61,72,58,71,41],
- [71,59,68,58,67,57,69,54,71,46],
- [80,46,76,48,66,45,79,44,82,52],
- [68,66,73,64,66,67,70,60,69,57],
- [74,56,65,59,62,60,61,55,76,39],
- [59,90,52,92,55,92,55,92,65,83],
- [74,65,66,66,44,67,63,67,72,61]
-];
+// Short overlapping locks attached to the red crest of each individual drawing.
+// The tips lag behind the roots. The helmet and feet stay rigid.
+function plume(c,m,pose,time){
+ const {key,row,breath}=m;
+ const i=(row*16+key)*2;
+ const x=(crests[i]-50)*.8,y=(crests[i+1]-97)*(.8-breath/94);
+ const t=pose.progress;
+ const stride=pose.clip==='walk'?pose.frame*pi/4:0;
+ const action=pose.clip.startsWith('attack')?Math.sin(2*pi*(t-.15)):
+  pose.clip==='dash'?1.5*Math.sin(pi*t):pose.clip==='special'?Math.sin(4*pi*t):0;
+ const decay=pose.clip==='death'?1-ease(t*2):1;
+ const sign=[1,1,1,1,1,-1,-1,-1][row];
+ c.save();c.translate(x,y);c.scale(sign,1);
+ for(let j=0;j<3;j++){
+  const bend=decay*(Math.sin(time*4-j*.7)*.75+Math.sin(stride*2-j*.6)*1.25+action*2.15);
+  const reach=7+j*2+Math.abs(action);
+  const tip=j*2-2+bend;
+  const points=[[-4+j,1],[0,-3+j],[3+j,-4+j],[reach-2,tip-2],[reach,tip],[reach-4,tip-1],[3+j,-1+j],[0,2+j]];
+  polygon(c,['#c52516','#f23818','#a61b20'][j],points,'#561320',.65);
+  line(c,['#ffaf30','#ff7724','#ff3923'][j],.9,[-1+j,-2+j],[3+j,-3+j],[reach-3,tip-1.6]);
+ }
+ c.restore();
+}
 // Each view has its own projected centre, face radius, rim depth, rake
 // and arm depth. A west-facing knight exposes the outside of his left arm.
 const views=[
@@ -178,17 +168,15 @@ const views=[
  [  -18, -25,  6.2,  3,  -.14, true,  true ], // N
  [   -9, -25, 10.2,  2,   .17, false, true ], // NE
  [   23, -22,  7.5,  4,   .22, false,  false], // E
- [  -14, -24,  8.9,  3,   .13, false, false]  // SE
+ [   17, -24,  8.9,  3,   .13, false, false]  // SE
 ];
 // Shoulder motion is smaller than the travel of the wrist. Keep the
 // guard braced near the torso during the sword's follow-through.
 export function shieldPose(m,pose,p){
- const {key,col,row,breath,lift,flip}=m;
+ const {key,row,breath,lift}=m;
  const [x,y,rx,rim,rake,behind,inside]=views[row];
- const arm=row>=2&&row<=6?sockets:offhand;
- const ax=col*2;
- const dx=(arm[key][ax]-arm[0][ax])*(flip?-1:1);
- const dy=arm[key][ax+1]-arm[0][ax+1];
+ const [,,ax,ay]=hands[row][key];
+ const dy=ay-hands[row][0][3];
  const t=pose.progress,clip=pose.clip;
  const dir=Math.sign(rim),forward=-Math.sin(row*pi/4);
  const gait=clip==='walk'?Math.sin(pose.frame*pi/4):0;
@@ -199,13 +187,17 @@ export function shieldPose(m,pose,p){
  const spin=clip==='special'?Math.sin(pi*t):0;
  const swing=clip.startsWith('attack')?Math.sin(pi*t)*weight:0;
  const shift=forward*(brace*4-recoil*3-swing*2)+gait*1.6;
- const cx=Math.round(p.x)+x+dx*(row===6?.07:.23)+shift+Math.sign(x)*(spin*4+fall*4);
- const cy=Math.round(p.y)+y+lift+breath*.38+dy*.23+gait*1.1-3*brace-4*recoil+2*swing;
+ // Bring the rim back with the free arm when the sword is extended.
+ const wrist=(ax-50)*.8+rim;
+ const follow=key===7?.86:row===6||row===3?.64:.52;
+ const guardX=x+(wrist-x)*follow;
+ const cx=Math.round(p.x)+guardX+shift+Math.sign(guardX)*(spin*3+fall*4);
+ const cy=Math.round(p.y)+y+lift+breath*.38+dy*.46+gait*1.1-3*brace-4*recoil+2*swing;
  const baseY=cy+(Math.round(p.y)-6-cy)*fall;
  return {cx,cy:baseY,rx,ry:12.4-fall*7,rim,inside,behind,
   tilt:rake+dir*(gait*.08+brace*.21-recoil*.31+swing*.17+spin*.22-rake*dir*fall),
-  elbowX:Math.round(p.x)+(arm[key][ax]-50)*(flip?-.8:.8),
-  elbowY:Math.round(p.y)+(arm[key][ax+1]-97)*.8+lift+breath*.38};
+  elbowX:Math.round(p.x)+(ax-50)*.8,
+  elbowY:Math.round(p.y)+(ay-97)*.8+lift+breath*.38};
 }
 
 function shieldArm(c,g){
@@ -217,44 +209,84 @@ function shieldArm(c,g){
  line(c,'#efcab0',1.5,[elbowX,elbowY-2],[wrist[0],wrist[1]-2]);
  c.restore();
 }
+// Cache hand-shaded texels per angle, without blurring the bronze rim on zoom.
+const shields=new Map();
 function shield(c,g){
  const {cx,cy,rx,ry,rim,tilt,inside}=g;
- c.save();c.lineCap='round';
- c.translate(cx,cy);c.rotate(tilt);
- const oval=(x,y,w,h,fill)=>{
-  c.beginPath();c.ellipse(x,y,w,h,0,0,2*pi);c.fillStyle=fill;c.fill();
- };
- // Laminated edge stays thick in profile, independent of the face.
- oval(-rim,0,rx+1,ry+1,ink);
- oval(-rim,0,rx,ry,'#623129');
- oval(-rim*.68,0,rx,ry,'#c6752e');
- oval(0,0,rx+1,ry+1,ink);
- oval(0,0,rx,ry,'#aa541e');
- oval(0,-.8,rx-.4,ry-1,'#ffb632');
- oval(0,0,rx-1.9,ry-2,ink);
- const w=rx-2.8,h=ry-2.8;
- oval(0,0,w,h,inside?'#633737':'#41405f');
- c.save();c.clip();
- if(inside){
-  for(let i=-6;i<=6;i+=3)line(c,'#371d29',.9,[i,-h],[i,h]);
-  for(const y of [-3,3])line(c,'#cd8143',1.7,[-w,y],[w,y]);
-  line(c,ink,4,[0,-5],[0,5]);line(c,'#ad6843',2,[0,-5],[0,5]);
-  oval(0,0,3.8,3.6,ink);oval(0,-.5,3,2.6,'#918396');
-  line(c,light,1,[-2,-1],[1,-2]);
- }else{
-  oval(-w*.26,-h*.54,w,h*.85,'#8686a0');
-  for(const [a,b] of [[w,0],[0,h]]){
-   line(c,ink,4,[-a,-b],[a,b]);line(c,gold,2.1,[-a,-b],[a,b]);
+ const code=rx+':'+rim;
+ if(!shields.has(code)){
+  const pixels=[];
+  for(let y=-14;y<=14;y++)for(let x=-17;x<=17;x++){
+   const u=x/rx,v=y/12.4,d=Math.hypot(u,v);
+   const side=Math.hypot((x+rim)/rx,v);
+   const shine=-u*.5-v;
+   const band=(colors)=>colors[shine>1?0:shine>.36?1:shine>-.34?2:shine>-.86?3:4];
+   const metal=band(['#fffbe0','#ffda7e','#f2a939','#b45b22','#793425']);
+   let color;
+   if(d<1.09||side<1.09)color=ink;
+   if(side<.98)color=band(['#dba364','#ad6430','#7e4131','#602c24','#48202b']);
+   if(d<1)color=metal;
+   if(d<.82)color=ink;
+   if(d<.73){
+    if(inside){
+     color=x%3===0?'#472432':'#82402b';
+     if(Math.abs(y)===4)color='#d1864c';
+     if(Math.abs(x)<2)color=ink;
+     if(Math.hypot(x,y)<3.6)color=band(['#ffeece','#bbb1ac','#766776','#4e435c','#392a43']);
+    }else{
+     color=band(['#ffedcb','#afa6ae','#6e6988','#474461','#322a4c']);
+     if(Math.abs(u)<.23||Math.abs(y)<2.5)color=ink;
+     if(Math.abs(u)<.14||Math.abs(y)<1.5)color=metal;
+     const boss=Math.hypot((x-rim*.36)/(rx*.43),y/4.7);
+     if(boss<=1)color=ink;
+     if(boss<.81)color=y<0?'#ffcd56':'#bb561b';
+     if(boss<.54)color=y<0?'#fff5b4':'#ffaf27';
+    }
+   }
+   if(d>.83&&d<1&&Math.abs(Math.abs(u)-.65)<.09)color=y<0?light:'#582332';
+   if(color){
+    const last=pixels.at(-1);
+    if(last&&last[0]===color&&last[2]===y&&last[1]+last[3]===x)last[3]++;
+    else pixels.push([color,x,y,1]);
+   }
   }
-  const boss=rim*.37;
-  oval(boss,0,rx*.41,4.7,ink);oval(boss,0,rx*.35,4,'#a94e16');
-  oval(boss,-.8,rx*.31,3,gold);oval(boss-.65,-2,1.3,1,light);
+  // Rasterize once per direction on browsers, even in the equipment lab.
+  if(typeof OffscreenCanvas!=='undefined'){
+   const tile=new OffscreenCanvas(35,29),ctx=tile.getContext('2d');
+   for(const [color,x,y,w] of pixels){
+    ctx.fillStyle=color;ctx.fillRect(x+17,y+14,w,1);
+   }
+   shields.set(code,tile);
+  }else shields.set(code,pixels);
  }
- c.restore();
- c.strokeStyle=light;c.lineWidth=1.2;c.beginPath();c.ellipse(0,0,rx-.7,ry-.8,0,3.45,4.99);c.stroke();
- for(let i=0;i<4;i++){
-  const a=pi*(i*.5+.25);
-  oval((rx-1)*Math.cos(a),(ry-1)*Math.sin(a),.73,.8,i<2?'#74331b':light);
+ c.save();c.translate(cx,cy);c.rotate(tilt);c.scale(1,ry/12.4);
+ const tile=shields.get(code);
+ if(!Array.isArray(tile)){
+  c.imageSmoothingEnabled=false;c.drawImage(tile,-17.5,-14.5);
+ }else for(const [color,x,y,w] of tile){
+  c.fillStyle=color;c.fillRect(x-.5,y-.5,w+.18,1.18);
  }
  c.restore();
 }
+// Glove centres for sword and shield in each drawing, clockwise from south.
+const hands=[
+ [[29,66,68,66],[30,56,68,57],[29,55,70,57],[30,57,65,56],[30,21,68,61],[34,49,68,61],[42,91,76,62],[14,46,87,46],[25,57,73,55],[23,53,76,55],[39,91,61,91],[34,58,74,56],[29,57,62,55],[28,55,67,56],[30,57,67,58],[27,36,68,61]],
+ [[29,70,65,68],[28,55,63,59],[23,54,71,62],[26,57,58,60],[36,13,66,61],[17,47,71,59],[19,90,67,61],[14,46,87,48],[17,66,67,63],[18,41,68,57],[28,90,53,91],[22,62,61,67],[26,51,74,65],[26,57,48,61],[28,62,52,68],[79,29,25,61]],
+ [[29,65,52,66],[28,50,64,62],[26,55,72,61],[29,60,48,62],[47,12,26,63],[17,49,66,61],[13,88,70,56],[17,44,82,43],[23,65,62,61],[27,41,54,55],[26,91,44,90],[20,62,65,61],[27,48,68,61],[22,52,67,61],[31,59,48,58],[67,29,25,57]],
+ [[67,68,27,68],[61,51,28,55],[60,55,23,51],[64,53,28,60],[70,16,25,60],[15,45,66,59],[17,79,63,51],[14,43,86,43],[21,64,55,49],[70,55,22,40],[68,82,24,90],[74,55,22,58],[72,56,27,48],[62,54,26,51],[62,52,28,57],[72,32,23,58]],
+ [[72,66,27,65],[72,54,27,61],[74,54,26,54],[72,57,26,62],[76,15,24,58],[80,42,21,56],[79,87,20,55],[85,46,15,45],[77,54,50,53],[77,37,25,54],[63,91,36,91],[79,60,20,61],[66,51,28,49],[62,50,24,51],[65,51,25,61],[74,30,19,64]],
+ [[73,66,25,64],[74,54,27,54],[81,49,32,49],[74,60,28,54],[70,16,27,57],[82,41,20,55],[82,85,32,50],[82,44,16,43],[80,65,36,47],[79,41,20,56],[75,86,35,78],[81,58,17,56],[74,54,27,52],[80,52,39,45],[74,63,29,53],[81,65,26,43]],
+ [[47,69,72,65],[44,61,72,47],[74,47,24,53],[60,60,72,60],[45,22,77,57],[81,39,30,55],[79,89,54,75],[85,46,16,45],[80,57,36,47],[48,56,75,45],[56,90,81,90],[39,62,80,61],[74,43,48,57],[76,46,29,53],[71,54,45,57],[29,27,73,55]],
+ [[34,68,73,67],[37,62,73,54],[24,57,76,53],[42,64,70,55],[30,21,75,60],[82,50,29,60],[57,90,78,73],[16,49,85,46],[33,54,83,63],[49,55,80,45],[48,90,71,91],[39,64,79,61],[31,65,73,49],[28,54,75,52],[69,56,30,54],[23,36,73,63]]
+];
+// Red plume anchors measured from the atlas.
+const crests=[
+ 57,14,57,17,57,18,57,15,60,15,59,19,59,26,59,20,58,27,67,19,55,38,59,18,55,17,57,18,56,15,60,17,
+ 57,14,53,17,48,18,50,15,62,15,58,19,44,26,56,20,40,27,73,19,42,38,49,18,53,17,49,18,47,15,46,17,
+ 56,14,58,17,56,18,53,15,67,15,62,19,36,26,60,20,42,27,74,19,34,38,48,18,59,17,56,18,51,15,60,17,
+ 58,14,56,17,55,18,54,15,50,15,55,19,42,26,57,20,40,27,68,19,43,38,56,18,55,17,54,18,54,15,53,17,
+ 58,14,59,17,61,18,60,15,53,15,53,19,61,26,55,20,58,27,35,19,58,38,59,18,52,17,47,18,50,15,45,17,
+ 41,14,44,17,51,18,43,15,41,15,45,19,60,26,44,20,60,27,31,19,64,38,48,18,47,17,53,18,47,15,49,17,
+ 44,14,44,17,44,18,46,15,41,15,38,19,62,26,37,20,57,27,31,19,64,38,56,18,48,17,46,18,46,15,51,17,
+ 43,14,43,17,48,18,49,15,51,15,44,19,59,26,45,20,57,27,31,19,58,38,53,18,47,17,47,18,50,15,51,17
+];
