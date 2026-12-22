@@ -1,3 +1,4 @@
+import {paladinImpact} from './paladin.js?v=0.99.0';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.93.0';
 import {lockFlaskTarget} from './alchemist.js?v=0.93.0';
@@ -804,7 +805,7 @@ export class Game {
     const query=typeof window!=='undefined'?new URLSearchParams(window.location.search):null;
     const fullPreview=query?.has('previewKnight053');
     const northPreview=fullPreview||query?.has('previewKnightUp');
-    const tip=knightProductionImpact(p,aim,action.clip,query)||
+    const tip=paladinImpact(p,action)||knightProductionImpact(p,aim,action.clip,query)||
      knightSide053Impact(p,aim,action.clip,fullPreview)||
      knightNorth051Impact(p,aim,action.clip,northPreview,fullPreview)||
      knightBladeTip(p,aim,action.clip);

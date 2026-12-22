@@ -1,3 +1,4 @@
+import {loadPaladin,drawPaladin,paintPaladin} from './paladin.js?v=0.99.0';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {knightProductionEnabled,loadKnightProductionSheets,KNIGHT_PRODUCTION_SCALE,KNIGHT_PRODUCTION_CELL,KNIGHT_PRODUCTION_ANCHOR} from './knight-production.js?v=0.75.0';
 import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
@@ -173,7 +174,7 @@ export class KnightFinalAtlas {
    const northPreview=params?.has('previewKnightUp')||allDirectionsPreview;
    const preview=params?.has('previewPaintedKnight')||northPreview;
    if(production&&typeof Image!=='undefined'){
-    this.images=await loadKnightProductionSheets(factory);
+    try{this.paladin=await loadPaladin()}catch(e){console.warn(e);this.images=await loadKnightProductionSheets(factory)}
     this.production=true;this.reviewScale=KNIGHT_PRODUCTION_SCALE;
    }else if(northPreview&&typeof Image!=='undefined'){
     const base=await loadPaintedKnightSheets(factory);
@@ -207,6 +208,11 @@ export class KnightFinalAtlas {
    document.createElement('canvas');
   canvas.width=canvas.height=144;
   const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  if(this.paladin){
+   const angle=Math.PI/2+row*Math.PI/4;
+   paintPaladin(g,{x:72,y:111,hp:100},{clip,frame:index,progress:index/count,direction:{x:Math.cos(angle),y:Math.sin(angle)}},index/5,this.paladin);
+   return canvas;
+  }
   const cell=KNIGHT_SHEET_CELL;
   const sourceCell=this.production?KNIGHT_PRODUCTION_CELL:72;
   g.drawImage(this.images[clip],index*sourceCell,row*sourceCell,sourceCell,sourceCell,0,0,cell,cell);
@@ -216,6 +222,7 @@ export class KnightFinalAtlas {
  }
  draw(ctx,p,time=0){
   if(!this.ready||!ctx?.drawImage)return false;
+  if(this.paladin)return drawPaladin(ctx,p,time,this.paladin);
   const fullPreview=Boolean(this.completePreview||this.production);
   let presentation=knightFinalFrame(p,time,fullPreview);
   if(fullPreview&&!Number.isFinite(p.knightPreviewProgress)){
@@ -244,6 +251,12 @@ export class KnightFinalAtlas {
  }
  preview(ctx,width,height,time=0){
   if(!this.ready)return false;
+  if(this.paladin){
+   ctx.clearRect(0,0,width,height);ctx.save();ctx.translate(width/2,height-3);
+   const scale=Math.min(width/82,(height-6)/78);ctx.scale(scale,scale);
+   drawPaladin(ctx,{x:0,y:0,hp:100,direction:{x:0,y:1}},time,this.paladin);
+   ctx.restore();return true;
+  }
   if(this.production){
    const scale=Math.min((width-4)/80,(height-4)/78),c=KNIGHT_PRODUCTION_CELL,a=KNIGHT_PRODUCTION_ANCHOR;
    ctx.clearRect(0,0,width,height);ctx.save();ctx.imageSmoothingEnabled=false;
