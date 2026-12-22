@@ -1,4 +1,4 @@
-import {spiritPose,drawSpirit} from './spirit-gear.js?v=0.99.6';
+import {spiritPose,drawSpirit} from './spirit-gear.js?v=0.99.7';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
@@ -60,9 +60,9 @@ export class SummonerAtlas {
  async loadSpirit(){
   try{
    const image=new Image();
-   image.src=new URL('../assets/spirit996.webp',import.meta.url).href;
+   image.src=new URL('../assets/spirit997.webp',import.meta.url).href;
    await image.decode();
-   if(image.width!==1600||image.height!==3200)throw Error('Incomplete spirit sheet');
+   if(image.width!==1600||image.height!==4000)throw Error('Incomplete spirit sheet');
    this.spirit=image;
    this.ready=true;
    return true;
@@ -124,4 +124,14 @@ let model;
 export function getSummonerAtlas() {
  if (!enabled || typeof Image === 'undefined') return null;
  return model ??= new SummonerAtlas();
+}
+
+// Let the cloth settle into the new view without delaying input or aim.
+export function advanceSpiritTurn(p,dt){
+ const {row,clip}=summonerPose(p);
+ const changed=p.spiritRow!==undefined&&p.spiritRow!==row;
+ p.spiritRow=row;
+ p.spiritTurn=clip==='walk'||clip==='idle'
+  ?changed?.064:Math.max(0,(p.spiritTurn||0)-dt)
+  :0;
 }

@@ -1,6 +1,6 @@
 import {rangerShot,rangerReady} from './ranger.js?v=0.98.0';
 import {alchemistEnabled,alchemistShot} from './alchemist.js?v=0.93.0';
-import {summonerEnabled,summonerShot} from './summoner.js?v=0.99.6';
+import {summonerEnabled,summonerShot} from './summoner.js?v=0.99.7';
 import {rifleShot,riflemanEnabled} from './glass-rifleman.js?v=0.93.0';
 import {mageReady,mageShot} from './mage-production.js?v=0.96.0';
 import {hunterProductionEnabled,hunterProductionShot} from './hunter-production.js?v=0.98.0';

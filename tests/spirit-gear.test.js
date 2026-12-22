@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {labSample} from '../src/animation-lab.js';
-import {summonerPose,summonerShot,SummonerAtlas,SUMMONER_CLIPS} from '../src/summoner.js';
+import {advanceSpiritTurn,summonerPose,summonerShot,SummonerAtlas,SUMMONER_CLIPS} from '../src/summoner.js';
 import {spiritPose} from '../src/spirit-gear.js';
 const weapons=['starter','summonBell','summonTome'];
 const face=r=>({x:-Math.sin(r*Math.PI/4),y:Math.cos(r*Math.PI/4)});
-test('The spirit atlas contains sixteen poses in all eight directions',async()=>{
+test('The spirit atlas contains twenty poses in all eight directions',async()=>{
  globalThis.Image=class{
   async decode(){
    const data=readFileSync(new URL(this.src));
@@ -33,7 +33,7 @@ test('The spirit atlas contains sixteen poses in all eight directions',async()=>
     keys.add(m.key);
    }
   }
-  assert.equal(keys.size,16);
+  assert.equal(keys.size,19);
  }
 });
 test('Servant, giant and bolt start at the exact drawn focus even while backpedalling',()=>{
@@ -61,3 +61,30 @@ test('Movement advances the boots independently of the cast clock',()=>{
  }
 });
 
+test('Wind-up and recovery use dedicated cells and keep every focus attached',()=>{
+ for(let r=0;r<8;r++)for(const clip of ['summon','special','attack'])for(const id of weapons){
+  for(const [t,key] of [[clip==='special'?.19:.31,16],[.81,17]]){
+   const {player}=labSample('summoner',clip,face(r),t);
+   player.equipment={weapon:{baseId:id}};
+   const pose=summonerPose(player),m=spiritPose(player,pose);
+   assert.equal(m.key,key);
+   assert.deepEqual(m.source,summonerShot(player).mount);
+   assert.ok(Math.hypot(m.x-m.source.x,m.y-m.source.y)<20);
+  }
+ }
+});
+test('Turning settles in the selected octant and never delays a cast',()=>{
+ for(let r=0;r<8;r++)for(const id of weapons){
+  const {player:p}=labSample('summoner','idle',face(r),0);
+  p.equipment={weapon:{baseId:id}};
+  p.spiritRow=(r+7)%8;
+  advanceSpiritTurn(p,.016);
+  const turn=spiritPose(p,summonerPose(p));
+  assert.equal(turn.row,r);
+  assert.equal(turn.key,19);
+  assert.ok(Number.isFinite(turn.source.x+turn.source.y));
+  assert.equal(spiritPose(p,{...summonerPose(p),clip:'attack',frame:4}).key,5);
+  advanceSpiritTurn(p,.08);
+  assert.equal(spiritPose(p,summonerPose(p)).key,0);
+ }
+});
