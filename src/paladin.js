@@ -62,6 +62,45 @@ function blade(c,m){
 const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
 const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*ease(t);
 const impact=clip=>KNIGHT_CLIPS[clip].hitFrame/KNIGHT_CLIPS[clip].frames;
+// Each track runs from ready to contact, then from contact to ready.
+// Grip coordinates travel continuously between the painted gauntlets.
+const tracks={
+ attack1:[[11,16,17,18,5],[5,19,20,21,11]],
+ attack2:[[11,22,15,17,23,5],[5,23,19,21,11]],
+ attack3:[[11,16,17,4,18,5],[5,19,6,20,21,11]]
+};
+function socket(row,key){
+ return key<16?hands[row][key]:betweenHands[row][key-16];
+}
+// Curved transfers clear the rim on poses where the shield crosses the torso.
+// Each entry specifies the arc offset at mid-travel and the body changeover.
+const transfer={
+ '2:11:22':[0,-17,.57],
+ '3:11:16':[0,21,.58],
+ '3:21:11':[0,-22,.48],
+ '6:16:17':[0,-7,.45],
+ '6:20:21':[6,2,.21],
+ '6:21:11':[0,-18,.41],
+ '7:5:19':[-11,0,.57],
+ '7:23:19':[-12,0,.57],
+ '7:17:23':[0,-5,.43]
+};
+function sampleGrip(row,clip,t,hit){
+ const keys=tracks[clip][t<hit?0:1];
+ const phase=t<hit?t/hit:(t-hit)/(1-hit);
+ const cursor=Math.min(1,Math.max(0,phase))*(keys.length-1);
+ const i=Math.min(Math.floor(cursor),keys.length-2),f=cursor-i;
+ const a=socket(row,keys[i]),b=socket(row,keys[i+1]);
+ // Keep the glove on its painted hand for small moves. Reserve the
+ // full interval for long transfers past the shoulder.
+ const span=Math.min(1,Math.max(.35,Math.hypot(a[0]-b[0],a[1]-b[1])/32));
+ const u=Math.min(1,Math.max(0,(f-.5)/span+.5));
+ const w=u*.65+ease(u)*.35;
+ const [dx,dy,change]=transfer[[row,keys[i],keys[i+1]].join(':')]??[0,0,.5];
+ const bend=4*w*(1-w);
+ return {key:keys[i+(f>=change?1:0)],x:a[0]+(b[0]-a[0])*w+dx*bend,y:a[1]+(b[1]-a[1])*w+dy*bend};
+}
+
 export function paladinPose(p,pose,time=0){
  const {direction,clip,progress:t}=pose;
  const item=p.knightAction?.blade??p.equipment?.weapon?.baseId;
@@ -72,7 +111,7 @@ export function paladinPose(p,pose,time=0){
  const col=Math.min(row,8-row),side=row<4?-1:1;
  const rest=-pi/2+(row===7?-1:row===3?1:side)*(col===2?.55:.32);
 
- let angle=rest,key=0,heat=0,sweep=0,lift=0;
+ let travel=null,angle=rest,key=0,heat=0,sweep=0,lift=0;
  if(clip==='walk'){
   const f=pose.frame%8;
   key=[3,1,2,0,14,12,13,11][f];
@@ -82,48 +121,36 @@ export function paladinPose(p,pose,time=0){
  }else if(clip.startsWith('attack')){
   const hit=impact(clip),heavy=clip==='attack3';
   const sign=side*(clip==='attack2'?-1:1);
-  const start=heavy?-pi/2+side*.3:aim-sign*weapons[id][3];
-  const wind=hit*(id==='duelist'?.39:.55),end=hit+(id==='greatsword'||id==='axe'?.24:.18);
-  const follow=aim+sign*weapons[id][3]*(heavy?.54:.83);
-  const raised=clip==='attack2'?15:4;
-  // The actual strike remains pinned to the simulation event, even when
-  // a heavy weapon has a longer follow-through than the duelling blade.
-  const reverse=clip==='attack2';
-  if(t<wind){
-   const f=t/wind;
-   key=f<.22?11:f<.56?16:f<.8?(reverse?22:17):raised;
-   const outside=reverse&&(row===0||row===1||row===7);
-   angle=outside?rest-((rest-start+4*pi)%(2*pi))*ease(f):turn(rest,start,f);
-  }else if(t<hit){
-   const f=(t-wind)/(hit-wind);
-   key=f<.24?raised:f<.57?(reverse?22:17):f<.87?(reverse?23:18):5;
-   angle=turn(start,aim,f);
-  }else if(t<end){
-   const f=(t-hit)/(end-hit);
-   key=f<.32?5:f<.74?19:6;
-   angle=turn(aim,follow,f);
-  }else{
-   const f=(t-end)/(1-end);
-   key=f<.16?6:f<.46?20:f<.82?21:11;
-   // Recover past the outside of the shoulder instead of cutting back
-   // across the visor, including the wider greatsword and axe arcs.
-   const outside=row===0||row===1||row===7;
-   angle=outside?follow+((rest-follow+4*pi)%(2*pi))*ease(f):turn(follow,rest,f);
-  }
-  heat=Math.max(0,1-Math.abs(t-hit)/.2);sweep=sign*heat;
+  const reach=weapons[id][3];
+  const wind=hit*(id==='duelist'?.36:.46);
+  const end=hit+(1-hit)*(heavy?.47:.4);
+  const frontal=row===0||row===1;
+  const start=heavy?-pi/2+side*.3:aim-sign*reach*(frontal&&clip==='attack2'?.25:.68);
+  const follow=aim+sign*reach*(frontal&&clip!=='attack2'?.24:heavy?.45:.54);
+  travel=sampleGrip(row,clip,t,hit);
+  key=travel.key;
+  // Keep front-facing recovery on the outside of the visor.
+  if(t<wind)angle=frontal&&clip==='attack2'?rest-((rest-start+4*pi)%(2*pi))*ease(t/wind):turn(rest,start,t/wind);
+  else if(t<hit)angle=turn(start,aim,(t-wind)/(hit-wind));
+  else if(t<end)angle=turn(aim,follow,(t-hit)/(end-hit));
+  else angle=frontal?follow+((rest-follow+4*pi)%(2*pi))*ease((t-end)/(1-end)):turn(follow,rest,(t-end)/(1-end));
+  sweep=sign;
+  heat=Math.max(0,1-Math.abs(t-hit)/.2);sweep*=heat;
   lift=(heavy?-3:-1.3)*Math.sin(pi*Math.min(1,t/hit));
   if(t>=hit)lift+=(heavy?1.5:.65)*Math.sin(pi*ease((t-hit)/.2));
  }else if(clip==='special'){
   key=t<.15?11:t<.86?7:0;angle=aim+spin;heat=sweep=Math.sin(t*pi);lift=-3*heat;
  }else if(clip==='dash'){key=t<.86?8:3;angle=col<2?(row===7||side<0?-2.65:-.49):aim+pi;lift=-2*Math.sin(pi*t)}
  else if(clip==='hurt'){key=t<.68?9:11;angle+=side*.45*Math.sin(pi*t)}
- else if(clip==='recovery'){key=t<.25?21:t<.68?11:0;angle+=side*.3*(1-t)}
+ else if(clip==='recovery'){key=t<.68?11:0;angle+=side*.09*Math.sin(t*pi)}
  else if(clip==='death'){key=t<.25?9:10;angle=turn(rest,side<0?-pi:0,t/.55)}
- const [gx,gy]=key<16?hands[row][key]:betweenHands[row][key-16];
+ const [gx,gy]=travel?[travel.x,travel.y]:socket(row,key);
  const breath=clip==='idle'?.85*Math.sin(time*2.7):0;
  const grip={x:Math.round(p.x)+(gx-50)*.8,y:Math.round(p.y)+(gy-97)*.8+lift+breath*(97-gy)/94};
+ const [ax,ay]=socket(row,key);
+ const wrist={x:grip.x+(ax-gx)*.8,y:grip.y+(ay-gy)*.8};
  const tip={x:grip.x+weapons[id][0]*Math.cos(angle),y:grip.y+weapons[id][0]*Math.sin(angle)};
- return {id,row,col,key,angle,grip,tip,lift,heat,sweep,breath};
+ return {id,row,col,key,angle,grip,wrist,tip,lift,heat,sweep,breath};
 }
 export function paladinImpact(p,action){
  if(!ready||!action.clip.startsWith('attack'))return null;
@@ -145,10 +172,20 @@ export function paintPaladin(c,p,pose,time,image){
  };
  // Far-side weapons pass behind the helmet while the arm retracts.
  body();
+ const arm=m.wrist;
+ if(Math.hypot(arm.x-grip.x,arm.y-grip.y)>2){
+  c.save();c.lineCap='round';
+  for(const [color,w] of [[ink,8],['#64536a',6],['#ac9591',3]]){
+   line(c,color,w,[arm.x,arm.y],[grip.x,grip.y]);
+  }
+  c.translate(arm.x,arm.y);c.rotate(Math.atan2(grip.y-arm.y,grip.x-arm.x));
+  line(c,gold,1.3,[1,-3],[1,3]);c.restore();
+ }
  blade(c,m);
- if(row>=3&&row<=5&&[16,17,20,21,22].includes(key)){
+ if((row>=3&&row<=5&&[16,17,20,21,22].includes(key))||
+    (row===7&&[20,21].includes(key))){
   c.save();c.beginPath();
-  const x=Math.round(p.x)+(row-4)*3;
+  const x=Math.round(p.x)+(row===7?4:(row-4)*3);
   c.ellipse(x,Math.round(p.y)+m.lift-(key===20?41:51),10,10,0,0,2*pi);
   c.clip();body();c.restore();
  }

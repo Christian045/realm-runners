@@ -115,3 +115,31 @@ test('Retracting blades clear the front visor with every weapon',()=>{
   }
  }
 });
+test('Combo grip travels continuously and clears the shield through each transfer',()=>{
+ for(const id of ids)for(let r=0;r<8;r++)for(const clip of ['attack1','attack2','attack3']){
+  const p={x:0,y:0,equipment:{weapon:{baseId:id}}};
+  let previous,total=0;
+  for(let f=0;f<=240;f++){
+   const m=paladinPose(p,{clip,direction:direction(r),progress:f/240});
+   const [x,y]=layout.pins[r][m.key];
+   assert.ok(Math.hypot((x-50)*.8-m.grip.x,(y-97)*.8+m.lift-m.grip.y)>12);
+   if(previous){
+    assert.ok(Math.hypot(m.grip.x-previous.grip.x,m.grip.y-previous.grip.y)<3.1);
+    const delta=m.angle-previous.angle;
+    total+=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+   }
+   previous=m;
+  }
+  assert.ok(total<Math.PI*2.2,id+' '+r+' '+clip+' '+total);
+ }
+});
+test('Recovery starts on the last glove position of the strike',()=>{
+ for(const id of ids)for(let r=0;r<8;r++){
+  const p={x:0,y:0,equipment:{weapon:{baseId:id}}};
+  const first=paladinPose(p,{clip:'recovery',direction:direction(r),progress:0});
+  for(const clip of ['attack1','attack2','attack3']){
+   const end=paladinPose(p,{clip,direction:direction(r),progress:1});
+   assert.ok(Math.hypot(end.tip.x-first.tip.x,end.tip.y-first.tip.y)<1e-6);
+  }
+ }
+});
