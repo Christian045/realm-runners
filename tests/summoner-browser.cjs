@@ -114,7 +114,7 @@ async function choose(page, kind, mobile) {
    [...document.querySelectorAll('canvas[data-companion]')].every(c =>
     c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 100));
  }, kind);
- assert.equal(await page.locator('.castle-hero-name').textContent(), 'Beschwörer');
+ assert.equal(await page.locator('.hallGrid section:last-child h2').textContent(), 'Beschwörer');
 }
 
 async function training(page) {
@@ -259,8 +259,8 @@ async function desktopRun(browser, kind) {
   await choose(page, kind, false);
   if (kind === 'imp') {
    await page.setViewportSize({ width: desktop.width, height: 1100 });
-   await page.locator('.castle-menu .panel').evaluate(el => { el.scrollTop = 0; });
-   await page.locator('.castle-menu .panel').screenshot({ path: png('menu') });
+   await page.locator('.hall90 .panel').evaluate(el => { el.scrollTop = 0; });
+   await page.locator('.hall90 .panel').screenshot({ path: png('menu') });
    await page.setViewportSize(desktop);
    await training(page);
   }

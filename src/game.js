@@ -2,11 +2,11 @@ import {paladinImpact} from './paladin.js?v=0.99.5';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.93.0';
 import {lockFlaskTarget} from './alchemist.js?v=0.93.0';
-import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.93.0';
+import {SUMMON_DURATION,summonerEnabled,summonerShot} from './summoner.js?v=0.99.6';
 import {knightStrikePlanted,knightProductionImpact} from './knight-production.js?v=0.75.0';
 import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.77.0';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
-import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.98.0';
+import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.99.6';
 import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.75.1';
 import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.75.1';
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
@@ -743,7 +743,7 @@ export class Game {
     kind==='summoner'?p.damage*.32:shotDamage,
     ['mage','glasscannon','summoner'].includes(kind),false,shotSpeed);
    this.projectiles[this.projectiles.length-1].magicSplash=kind==='mage';
-   if(kind==='summoner')Object.assign(this.projectiles.at(-1),{spellColor:'#a4dfbf',brands:true});
+   if(kind==='summoner')Object.assign(this.projectiles.at(-1),{spellColor:shot.color||'#a4dfbf',brands:true});
    if(kind==='mage')this.projectiles.at(-1).spellColor=p.specialization==='pyromancer'?'#ffb866':p.specialization==='cryomancer'?'#a4efff':'#75e8f0';
    if(kind==='hunter'&&p.specialization==='marksman'){
      const bolt=this.projectiles[this.projectiles.length-1];
@@ -780,7 +780,7 @@ export class Game {
   bullet.launchStart={x:shot.mount.x,y:shot.mount.y+height};
  }
  linkSummon(shot,ally){
-  this.effects.push({type:'grimoire-link',x:shot.x,y:shot.y,toX:ally.x,toY:ally.y-12,life:.30,maxLife:.30});
+  this.effects.push({type:'grimoire-link',color:shot.color,x:shot.x,y:shot.y,toX:ally.x,toY:ally.y-12,life:.30,maxLife:.30});
  }
  heroReleaseEffect(action){
   const p=this.player,shot=heroShot(p,action);

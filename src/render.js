@@ -8,7 +8,7 @@ import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.93.0';
 import {alchemistShot} from './alchemist.js?v=0.93.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
-import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.98.0';
+import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.99.6';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.99.5';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
@@ -253,7 +253,7 @@ export class Renderer {
   const c=this.ctx,k=CLASSES[p.kind],f=p.direction||{x:0,y:1};
   const face=weaponFacing(f);
   const model=this.heroes?.fullBody?.(p.kind);
-  const hasPose=Boolean(model?.sheets?.idle);
+  const hasPose=Boolean(model?.spirit||model?.sheets?.idle);
   if(model&&!model.failed&&!hasPose)return;
   if(p.kind!=='warrior'&&(this.heroes?.ready||hasPose)&&this.heroes.kind===p.kind){
    const groundedHunter=p.kind==='hunter'&&this.heroes.hunter?.ready;
@@ -447,7 +447,7 @@ export class Renderer {
   c.save();c.globalAlpha=alpha;c.strokeStyle=e.color;c.fillStyle=e.color;
   if(e.type==='grimoire-link'){
    const t=1-alpha,controlY=Math.min(e.y,e.toY)-10;
-   c.strokeStyle='#8ccda7';c.lineWidth=1;c.globalAlpha=alpha*.6;
+   c.strokeStyle=e.color||'#8ccda7';c.lineWidth=1;c.globalAlpha=alpha*.6;
    c.beginPath();c.moveTo(e.x,e.y);c.quadraticCurveTo((e.x+e.toX)/2,controlY,e.toX,e.toY);c.stroke();
    c.fillStyle='#edffda';c.globalAlpha=alpha;
    c.fillRect(Math.round(e.x+(e.toX-e.x)*t)-1,Math.round((1-t)**2*e.y+2*(1-t)*t*controlY+t*t*e.toY)-1,3,3);

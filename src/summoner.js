@@ -1,3 +1,4 @@
+import {spiritPose,drawSpirit} from './spirit-gear.js?v=0.99.6';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
@@ -9,7 +10,7 @@ const cell = 96, anchorX = 48, anchorY = 88;
 const enabled = typeof location === 'undefined' || !new URLSearchParams(location.search).has('legacyHeroArt');
 export const summonerEnabled = () => enabled;
 
-// The tome is painted into the gloves. Only the outgoing spell follows the exact aim ray.
+// The actor snaps to octants while spells keep the exact aim ray.
 export function summonerPose(p, time = 0, action = p.heroAction) {
  const sampled = heroPose(action === p.heroAction ? p : {...p, heroAction: action}, time);
  let {clip, direction, progress} = sampled;
@@ -28,15 +29,16 @@ export function summonerPose(p, time = 0, action = p.heroAction) {
  return {clip, direction, row, frame, gait, progress, face: heroFacing(direction)};
 }
 
+let fallback=false;
 export function summonerShot(p, action = p.heroAction) {
  const pose = summonerPose(p, 0, action);
  const [px, py] = BOOK_POINTS[pose.clip]?.[pose.row][pose.frame] || REST_POINTS[pose.row];
- const x = Math.round(p.x) - anchorX + px, y = Math.round(p.y) - anchorY + py;
+ const {x,y}=fallback?{x:Math.round(p.x)-anchorX+px,y:Math.round(p.y)-anchorY+py}:spiritPose(p,pose).source;
  const d = pose.direction;
  const target = action?.target || {x: p.x + d.x * 260, y: p.y + d.y * 260 - 27};
  const dx = target.x - x, dy = target.y - y, length = Math.hypot(dx, dy);
  const aim = length > 1e-6 ? {x: dx / length, y: dy / length} : d;
- return {x, y, mount: {x, y}, aim, face: pose.face, angle: Math.atan2(aim.y, aim.x), reach: 0};
+ return {x, y, color: fallback?'#a4dfbf':spiritPose(p,pose).color, mount: {x, y}, aim, face: pose.face, angle: Math.atan2(aim.y, aim.x), reach: 0};
 }
 
 async function loadSheet(clip) {
@@ -53,7 +55,22 @@ export class SummonerAtlas {
   this.load = loader;
   this.sheets = {};
   this.ready = false;
-  this.previewLoading = this.read(['idle']);
+  this.previewLoading = loader===loadSheet?this.loadSpirit():this.read(['idle']);
+ }
+ async loadSpirit(){
+  try{
+   const image=new Image();
+   image.src=new URL('../assets/spirit996.webp',import.meta.url).href;
+   await image.decode();
+   if(image.width!==1600||image.height!==3200)throw Error('Incomplete spirit sheet');
+   this.spirit=image;
+   this.ready=true;
+   return true;
+  }catch(error){
+   fallback=true;
+   console.warn('Using classic summoner sheets',error);
+   return this.read(['idle']);
+  }
  }
  async read(clips) {
   try {
@@ -67,11 +84,11 @@ export class SummonerAtlas {
  }
  get loading() {
   // The class cards only need the idle sheet. Decode the actions on selection.
-  return this.pending ??= Promise.all([this.previewLoading, this.read(SUMMONER_CLIPS.slice(1))])
-   .then(results => (this.ready = results.every(Boolean)));
+  return this.pending ??= this.previewLoading.then(async ok=>this.ready=!!this.spirit||ok&&await this.read(SUMMONER_CLIPS.slice(1)));
  }
  draw(ctx, p, time = 0) {
   const pose = summonerPose(p, time);
+  if(this.spirit)return drawSpirit(ctx,p,pose,time,this.spirit);
   const sheet = this.sheets[pose.clip] || this.sheets.idle;
   if (!sheet) return false;
   const x = Math.round(p.x) - anchorX, y = Math.round(p.y) - anchorY;
@@ -91,7 +108,7 @@ export class SummonerAtlas {
   return true;
  }
  preview(ctx, width, height, time = 0) {
-  if (!this.sheets.idle) return false;
+  if (!this.spirit&&!this.sheets.idle) return false;
   ctx.clearRect(0, 0, width, height);
   ctx.save();
   ctx.translate(Math.round(width / 2), Math.round(height * .92));
