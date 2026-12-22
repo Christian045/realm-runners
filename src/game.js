@@ -1,4 +1,4 @@
-import {paladinImpact} from './paladin.js?v=0.99.2';
+import {paladinImpact} from './paladin.js?v=0.99.3';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.93.0';
 import {lockFlaskTarget} from './alchemist.js?v=0.93.0';

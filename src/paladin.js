@@ -3,7 +3,7 @@ import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
 let ready=false;
 export async function loadPaladin(){
  const image=new Image();
- image.src=new URL('../assets/crusader992.webp',import.meta.url).href;
+ image.src=new URL('../assets/crusader993.webp',import.meta.url).href;
  await image.decode();
  if(image.width!==1600||image.height!==3200)throw Error('Incomplete knight atlas');
  ready=true;return image;
@@ -11,7 +11,7 @@ export async function loadPaladin(){
 const ink='#201626',gold='#efae4c',light='#fff6cd';
 function polygon(c,color,points,edge=ink,width=1.5){
  c.beginPath();c.moveTo(...points[0]);for(const pt of points.slice(1))c.lineTo(...pt);
- c.closePath();c.lineJoin='round';c.lineWidth=width;c.strokeStyle=edge;c.stroke();c.fillStyle=color;c.fill();
+ c.closePath();c.lineJoin='round';if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}c.fillStyle=color;c.fill();
 }
 function line(c,color,w,...points){
  c.beginPath();c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);
@@ -25,8 +25,8 @@ function gem(c,x,y,r,color){
 
 const pi=Math.PI;
 const weapons={
- starter:[31,3,'#fff0c4',1.45], sword:[35,3.8,'#68f3ff',1.72],
- greatsword:[43,5.5,'#b295ff',2.2], duelist:[38,1.9,'#ff8383',.85], axe:[34,5,'#ffa33d',2.05]
+ starter:[32,3.7,'#fff0c4',1.45], sword:[36,4.2,'#68f3ff',1.72],
+ greatsword:[43,5.5,'#b295ff',2.2], duelist:[38,2.1,'#ff8383',.85], axe:[34,5,'#ffa33d',2.05]
 };
 function blade(c,m){
  const {id,grip,angle,heat,sweep}=m;
@@ -116,18 +116,22 @@ export function paintPaladin(c,p,pose,time,image){
  if(p.hp>0&&p.invulnerable>0&&Math.floor(time*24)%4===0)c.globalAlpha*=.65;
  const body=()=>{
   c.save();c.translate(Math.round(p.x),Math.round(p.y)+m.lift);
+  cape(c,m,pose,time);
   c.drawImage(image,row*200,key*200,200,200,-40,-77.6+breath,80,80-breath);
   plume(c,m,pose,time);
   c.restore();
  };
- const guard=shieldPose(m,pose,p);
- shieldArm(c,guard);
- if(guard.behind)shield(c,guard);
  body();
- if(!guard.behind)shield(c,guard);
  blade(c,m);
  if(key!==10){
-  c.save();c.beginPath();c.arc(grip.x,grip.y,3.8,0,2*pi);c.clip();body();c.restore();
+  // The segmented steel glove closes over the handle, leaving the guard clear.
+  c.save();c.translate(grip.x,grip.y);c.rotate(m.angle);
+  polygon(c,'#53465b',[[-4,-2],[-1,-3.6],[2,-3.1],[3,0],[2,3],[-2,3.2],[-4,1]]);
+  for(let i=-2;i<=2;i+=2){
+   line(c,ink,1.7,[i,-1.7],[i,1.8]);
+   line(c,'#d4c2b9',1.25,[i,-1.7],[i+.3,.6]);
+  }
+  line(c,light,.8,[-2,-2],[1,-2.4]);c.restore();
  }
  c.restore();return true;
 }
@@ -157,115 +161,32 @@ function plume(c,m,pose,time){
  }
  c.restore();
 }
-// Each view has its own projected centre, face radius, rim depth, rake
-// and arm depth. A west-facing knight exposes the outside of his left arm.
-const views=[
- //   x    y   rx   rim   tilt   far    inner face
- [   15, -24, 11.6,  1,   .04, false, false], // S
- [    9, -25, 10.8, -2,  -.12, false, false], // SW
- [   -3, -24,  8.6, -4,  -.19, false, false], // W
- [  -16, -24,  6.7, -4,  -.25, false, false], // NW
- [  -18, -25,  6.2,  3,  -.14, true,  true ], // N
- [   -9, -25, 10.2,  2,   .17, false, true ], // NE
- [   23, -22,  7.5,  4,   .22, false,  false], // E
- [   17, -24,  8.9,  3,   .13, false, false]  // SE
+// The lower cape trails the pose independently of the rigid armour.
+// Draw it behind the atlas so the arm and shield always mask it.
+const hem=[
+ [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+ [null,null,[72,64],null,null,null,[77,73],[75,62],[73,61],null,null,null,null,[72,62],null,null],
+ [[64,72],[63,68],[74,60],[64,69],[68,67],[78,64],[81,72],[70,64],[71,51],[65,75],null,[70,70],[68,69],[77,63],[68,69],[72,69]],
+ [[60,59],[63,59],[66,57],[63,60],[64,60],[72,59],[68,66],[64,59],[65,52],[64,61],null,[65,60],[63,57],[68,58],[63,59],[65,59]],
+ [[49,59],[50,60],[40,62],[49,59],[52,60],[54,59],[40,61],[50,57],[40,57],[48,65],null,[49,59],[51,58],[57,57],[51,59],[55,58]],
+ [[45,78],[40,68],[36,63],[45,72],[46,75],[37,70],[34,67],[45,68],[36,67],[43,73],null,[38,72],[44,73],[35,60],[41,62],[36,69]],
+ [[29,72],[31,68],[31,63],[32,69],[33,73],[32,65],[27,71],[35,66],[27,60],[35,69],null,[31,69],[34,69],[37,61],[37,69],[33,69]],
+ [null,null,[28,66],null,null,null,[26,74],[31,65],[30,63],null,null,null,null,[28,67],null,null]
 ];
-// Shoulder motion is smaller than the travel of the wrist. Keep the
-// guard braced near the torso during the sword's follow-through.
-export function shieldPose(m,pose,p){
- const {key,row,breath,lift}=m;
- const [x,y,rx,rim,rake,behind,inside]=views[row];
- const [,,ax,ay]=hands[row][key];
- const dy=ay-hands[row][0][3];
- const t=pose.progress,clip=pose.clip;
- const dir=Math.sign(rim),forward=-Math.sin(row*pi/4);
- const gait=clip==='walk'?Math.sin(pose.frame*pi/4):0;
- const weight={axe:1.15,greatsword:1.25,duelist:.78}[m.id]??1;
- const recoil=clip==='hurt'?Math.sin(pi*t):0;
- const brace=clip==='dash'?Math.sin(pi*t):0;
- const fall=clip==='death'?ease((t-.18)/.57):0;
- const spin=clip==='special'?Math.sin(pi*t):0;
- const swing=clip.startsWith('attack')?Math.sin(pi*t)*weight:0;
- const shift=forward*(brace*4-recoil*3-swing*2)+gait*1.6;
- // Bring the rim back with the free arm when the sword is extended.
- const wrist=(ax-50)*.8+rim;
- const follow=key===7?.86:row===6||row===3?.64:.52;
- const guardX=x+(wrist-x)*follow;
- const cx=Math.round(p.x)+guardX+shift+Math.sign(guardX)*(spin*3+fall*4);
- const cy=Math.round(p.y)+y+lift+breath*.38+dy*.46+gait*1.1-3*brace-4*recoil+2*swing;
- const baseY=cy+(Math.round(p.y)-6-cy)*fall;
- return {cx,cy:baseY,rx,ry:12.4-fall*7,rim,inside,behind,
-  tilt:rake+dir*(gait*.08+brace*.21-recoil*.31+swing*.17+spin*.22-rake*dir*fall),
-  elbowX:Math.round(p.x)+(ax-50)*.8,
-  elbowY:Math.round(p.y)+(ay-97)*.8+lift+breath*.38};
-}
-
-function shieldArm(c,g){
- const {cx,cy,rim,elbowX,elbowY}=g;
- c.save();c.lineCap='round';
- const wrist=[cx-rim,cy+1];
- line(c,ink,8,[elbowX,elbowY],wrist);
- line(c,'#615269',5,[elbowX,elbowY],wrist);
- line(c,'#efcab0',1.5,[elbowX,elbowY-2],[wrist[0],wrist[1]-2]);
- c.restore();
-}
-// Cache hand-shaded texels per angle, without blurring the bronze rim on zoom.
-const shields=new Map();
-function shield(c,g){
- const {cx,cy,rx,ry,rim,tilt,inside}=g;
- const code=rx+':'+rim;
- if(!shields.has(code)){
-  const pixels=[];
-  for(let y=-14;y<=14;y++)for(let x=-17;x<=17;x++){
-   const u=x/rx,v=y/12.4,d=Math.hypot(u,v);
-   const side=Math.hypot((x+rim)/rx,v);
-   const shine=-u*.5-v;
-   const band=(colors)=>colors[shine>1?0:shine>.36?1:shine>-.34?2:shine>-.86?3:4];
-   const metal=band(['#fffbe0','#ffda7e','#f2a939','#b45b22','#793425']);
-   let color;
-   if(d<1.09||side<1.09)color=ink;
-   if(side<.98)color=band(['#dba364','#ad6430','#7e4131','#602c24','#48202b']);
-   if(d<1)color=metal;
-   if(d<.82)color=ink;
-   if(d<.73){
-    if(inside){
-     color=x%3===0?'#472432':'#82402b';
-     if(Math.abs(y)===4)color='#d1864c';
-     if(Math.abs(x)<2)color=ink;
-     if(Math.hypot(x,y)<3.6)color=band(['#ffeece','#bbb1ac','#766776','#4e435c','#392a43']);
-    }else{
-     color=band(['#ffedcb','#afa6ae','#6e6988','#474461','#322a4c']);
-     if(Math.abs(u)<.23||Math.abs(y)<2.5)color=ink;
-     if(Math.abs(u)<.14||Math.abs(y)<1.5)color=metal;
-     const boss=Math.hypot((x-rim*.36)/(rx*.43),y/4.7);
-     if(boss<=1)color=ink;
-     if(boss<.81)color=y<0?'#ffcd56':'#bb561b';
-     if(boss<.54)color=y<0?'#fff5b4':'#ffaf27';
-    }
-   }
-   if(d>.83&&d<1&&Math.abs(Math.abs(u)-.65)<.09)color=y<0?light:'#582332';
-   if(color){
-    const last=pixels.at(-1);
-    if(last&&last[0]===color&&last[2]===y&&last[1]+last[3]===x)last[3]++;
-    else pixels.push([color,x,y,1]);
-   }
-  }
-  // Rasterize once per direction on browsers, even in the equipment lab.
-  if(typeof OffscreenCanvas!=='undefined'){
-   const tile=new OffscreenCanvas(35,29),ctx=tile.getContext('2d');
-   for(const [color,x,y,w] of pixels){
-    ctx.fillStyle=color;ctx.fillRect(x+17,y+14,w,1);
-   }
-   shields.set(code,tile);
-  }else shields.set(code,pixels);
- }
- c.save();c.translate(cx,cy);c.rotate(tilt);c.scale(1,ry/12.4);
- const tile=shields.get(code);
- if(!Array.isArray(tile)){
-  c.imageSmoothingEnabled=false;c.drawImage(tile,-17.5,-14.5);
- }else for(const [color,x,y,w] of tile){
-  c.fillStyle=color;c.fillRect(x-.5,y-.5,w+.18,1.18);
- }
+function cape(c,m,pose,time){
+ const root=hem[m.row][m.key];if(!root)return;
+ const [x,y]=root;
+ const step=pose.clip==='walk'?Math.sin(pose.frame*Math.PI/2-.65)*1.6:0;
+ const arc=pose.clip==='dash'?6:pose.clip.startsWith('attack')?3:pose.clip==='special'?5:0;
+ const trail=arc*Math.sin(pi*pose.progress)+step;
+ const ripple=Math.sin(time*4.8+.7*m.row);
+ const flow=(m.row<4?1:m.row>4?-1:0)*(4+trail)+ripple*1.6;
+ c.save();c.translate((x-50)*.8,(y-97)*(.8-m.breath/94));
+ if(m.col<3){c.scale(.7,1);c.transform(1,0,m.row<4?.53:-.53,1,0,0)}
+ const drop=4.4+ripple*.9-Math.abs(trail)*.43;
+ polygon(c,'#8e1620',[[-4,-13],[3,-13],[flow+7,drop-2],[flow+2,drop],[flow-3,drop-1],[flow-8,drop+1]]);
+ polygon(c,'#dc3520',[[-4,-6],[0,-5],[flow+1,drop-1],[flow-4,drop-2]],null);
+ line(c,gold,1.1,[flow-7,drop],[flow-3,drop-1.6],[flow+2,drop-1],[flow+6,drop-2.5]);
  c.restore();
 }
 // Glove centres for sword and shield in each drawing, clockwise from south.

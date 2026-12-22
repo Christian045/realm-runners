@@ -42,27 +42,31 @@ test('Every weapon has a distinct tip across clips and octants',()=>{
  }
 });
 
-import {shieldPose} from '../src/paladin.js';
-test('Shield has eight different projections and stays on the left arm at rest',()=>{
- const views=new Set();
+import layout from '../tools/crusader-art.cjs';
+test('All 128 shield and arm drawings stay inside the sprite cell',()=>{
+ const {pins,shoulders}=layout;
+ const poses=new Set();
  for(let r=0;r<8;r++){
-  const p={x:100,y:100};
-  const pose={direction:direction(r),clip:'idle',frame:0,progress:0};
-  const m=paladinPose(p,pose),s=shieldPose(m,pose,p);
-  views.add([s.rx,s.rim,s.tilt,s.inside].join(','));
-  if(r===0||r===4)assert.ok((s.cx-m.grip.x)*(r===0?1:-1)>20);
-  if(r===2||r===6)assert.ok(!s.behind&&s.rx>=7&&Math.abs(s.rim)>=3);
+  assert.equal(pins[r].length,16);
+  assert.equal(shoulders[r].length,16);
+  poses.add(pins[r][0].join(','));
+  for(let k=0;k<16;k++){
+   const [x,y]=pins[r][k],[sx,sy]=shoulders[r][k];
+   assert.ok(x>=15&&x<=85&&y>=16&&y<=(k===10?90:84));
+   assert.ok(Math.hypot(sx-x,sy-y)<32);
+  }
  }
- assert.equal(views.size,8);
+ assert.equal(poses.size,8);
 });
-test('Shield and forearm stay attached across ten clips, five weapons and eight directions',()=>{
- for(const clip in KNIGHT_CLIPS)for(let r=0;r<8;r++)for(const id of ids)for(let f=0;f<32;f++){
-  const p={x:0,y:0,equipment:{weapon:{baseId:id}}};
+test('Five weapons use the same integrated shield and arm for each animation frame',()=>{
+ for(const clip in KNIGHT_CLIPS)for(let r=0;r<8;r++)for(let f=0;f<32;f++){
   const pose={clip,direction:direction(r),frame:Math.floor(f/4),progress:f/32};
-  const m=paladinPose(p,pose),g=shieldPose(m,pose,p);
-  assert.ok(Math.abs(g.cx)<35&&g.cy<0&&g.cy>-45&&g.ry>5);
-  assert.ok(Number.isFinite(g.tilt));
-  assert.ok(Math.hypot(g.elbowX-g.cx+g.rim,g.elbowY-g.cy-1)<42);
+  for(const id of ids){
+   const p={x:0,y:0,equipment:{weapon:{baseId:id}}};
+   const m=paladinPose(p,pose),[x,y]=layout.pins[m.row][m.key];
+   assert.ok(Number.isFinite(x+y+m.grip.x+m.grip.y));
+   assert.ok(Math.hypot((x-50)*.8-m.grip.x,(y-97)*.8+m.lift-m.grip.y)>12,clip+' '+r+' '+m.key);
+  }
  }
 });
 test('Each direction uses the entire sixteen-pose atlas including the alternate stride',()=>{
