@@ -3,9 +3,9 @@ import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
 let ready=false;
 export async function loadPaladin(){
  const image=new Image();
- image.src=new URL('../assets/crusader993.webp',import.meta.url).href;
+ image.src=new URL('../assets/crusader994.webp',import.meta.url).href;
  await image.decode();
- if(image.width!==1600||image.height!==3200)throw Error('Incomplete knight atlas');
+ if(image.width!==2400||image.height!==3200)throw Error('Incomplete knight atlas');
  ready=true;return image;
 }
 const ink='#201626',gold='#efae4c',light='#fff6cd';
@@ -86,10 +86,30 @@ export function paladinPose(p,pose,time=0){
   const wind=hit*(id==='duelist'?.39:.55),end=hit+(id==='greatsword'||id==='axe'?.24:.18);
   const follow=aim+sign*weapons[id][3]*(heavy?.54:.83);
   const raised=clip==='attack2'?15:4;
-  if(t<wind){key=t<wind*.32?11:raised;angle=turn(rest,start,t/wind)}
-  else if(t<hit){key=t<(wind+hit)/2?raised:5;angle=turn(start,aim,(t-wind)/(hit-wind))}
-  else if(t<end){key=t<hit+.08?5:6;angle=turn(aim,follow,(t-hit)/(end-hit))}
-  else{key=t<end+.06?6:t>.91?11:15;angle=turn(follow,rest,(t-end)/(1-end))}
+  // The actual strike remains pinned to the simulation event, even when
+  // a heavy weapon has a longer follow-through than the duelling blade.
+  const reverse=clip==='attack2';
+  if(t<wind){
+   const f=t/wind;
+   key=f<.22?11:f<.56?16:f<.8?(reverse?22:17):raised;
+   const outside=reverse&&(row===0||row===1||row===7);
+   angle=outside?rest-((rest-start+4*pi)%(2*pi))*ease(f):turn(rest,start,f);
+  }else if(t<hit){
+   const f=(t-wind)/(hit-wind);
+   key=f<.24?raised:f<.57?(reverse?22:17):f<.87?(reverse?23:18):5;
+   angle=turn(start,aim,f);
+  }else if(t<end){
+   const f=(t-hit)/(end-hit);
+   key=f<.32?5:f<.74?19:6;
+   angle=turn(aim,follow,f);
+  }else{
+   const f=(t-end)/(1-end);
+   key=f<.16?6:f<.46?20:f<.82?21:11;
+   // Recover past the outside of the shoulder instead of cutting back
+   // across the visor, including the wider greatsword and axe arcs.
+   const outside=row===0||row===1||row===7;
+   angle=outside?follow+((rest-follow+4*pi)%(2*pi))*ease(f):turn(follow,rest,f);
+  }
   heat=Math.max(0,1-Math.abs(t-hit)/.2);sweep=sign*heat;
   lift=(heavy?-3:-1.3)*Math.sin(pi*Math.min(1,t/hit));
   if(t>=hit)lift+=(heavy?1.5:.65)*Math.sin(pi*ease((t-hit)/.2));
@@ -97,9 +117,9 @@ export function paladinPose(p,pose,time=0){
   key=t<.15?11:t<.86?7:0;angle=aim+spin;heat=sweep=Math.sin(t*pi);lift=-3*heat;
  }else if(clip==='dash'){key=t<.86?8:3;angle=col<2?(row===7||side<0?-2.65:-.49):aim+pi;lift=-2*Math.sin(pi*t)}
  else if(clip==='hurt'){key=t<.68?9:11;angle+=side*.45*Math.sin(pi*t)}
- else if(clip==='recovery'){key=t<.55?11:0;angle+=side*.3*(1-t)}
+ else if(clip==='recovery'){key=t<.25?21:t<.68?11:0;angle+=side*.3*(1-t)}
  else if(clip==='death'){key=t<.25?9:10;angle=turn(rest,side<0?-pi:0,t/.55)}
- const [gx,gy]=hands[row][key];
+ const [gx,gy]=key<16?hands[row][key]:betweenHands[row][key-16];
  const breath=clip==='idle'?.85*Math.sin(time*2.7):0;
  const grip={x:Math.round(p.x)+(gx-50)*.8,y:Math.round(p.y)+(gy-97)*.8+lift+breath*(97-gy)/94};
  const tip={x:grip.x+weapons[id][0]*Math.cos(angle),y:grip.y+weapons[id][0]*Math.sin(angle)};
@@ -117,12 +137,21 @@ export function paintPaladin(c,p,pose,time,image){
  const body=()=>{
   c.save();c.translate(Math.round(p.x),Math.round(p.y)+m.lift);
   cape(c,m,pose,time);
-  c.drawImage(image,row*200,key*200,200,200,-40,-77.6+breath,80,80-breath);
+  const x=key<16?row:8+Math.floor(row/2);
+  const y=key<16?key:key-16+(row%2)*8;
+  c.drawImage(image,x*200,y*200,200,200,-40,-77.6+breath,80,80-breath);
   plume(c,m,pose,time);
   c.restore();
  };
+ // Far-side weapons pass behind the helmet while the arm retracts.
  body();
  blade(c,m);
+ if(row>=3&&row<=5&&[16,17,20,21,22].includes(key)){
+  c.save();c.beginPath();
+  const x=Math.round(p.x)+(row-4)*3;
+  c.ellipse(x,Math.round(p.y)+m.lift-(key===20?41:51),10,10,0,0,2*pi);
+  c.clip();body();c.restore();
+ }
  if(key!==10){
   // The segmented steel glove closes over the handle, leaving the guard clear.
   c.save();c.translate(grip.x,grip.y);c.rotate(m.angle);
@@ -136,14 +165,17 @@ export function paintPaladin(c,p,pose,time,image){
  c.restore();return true;
 }
 export function drawPaladin(c,p,time,image){
- return paintPaladin(c,p,knightPose(p,time),time,image);
+ const pose=knightPose(p,time);
+ return paintPaladin(c,p,turnPose(p,pose,time),time,image);
 }
 // Short overlapping locks attached to the red crest of each individual drawing.
 // The tips lag behind the roots. The helmet and feet stay rigid.
 function plume(c,m,pose,time){
  const {key,row,breath}=m;
  const i=(row*16+key)*2;
- const x=(crests[i]-50)*.8,y=(crests[i+1]-97)*(.8-breath/94);
+ const anchors=key<16?crests:betweenCrests;
+ const j=key<16?i:(row*8+key-16)*2;
+ const x=(anchors[j]-50)*.8,y=(anchors[j+1]-97)*(.8-breath/94);
  const t=pose.progress;
  const stride=pose.clip==='walk'?pose.frame*pi/4:0;
  const action=pose.clip.startsWith('attack')?Math.sin(2*pi*(t-.15)):
@@ -174,7 +206,7 @@ const hem=[
  [null,null,[28,66],null,null,null,[26,74],[31,65],[30,63],null,null,null,null,[28,67],null,null]
 ];
 function cape(c,m,pose,time){
- const root=hem[m.row][m.key];if(!root)return;
+ const root=hem[m.row][m.key<16?m.key:[11,4,5,6,6,11,15,5][m.key-16]];if(!root)return;
  const [x,y]=root;
  const step=pose.clip==='walk'?Math.sin(pose.frame*Math.PI/2-.65)*1.6:0;
  const arc=pose.clip==='dash'?6:pose.clip.startsWith('attack')?3:pose.clip==='special'?5:0;
@@ -211,3 +243,37 @@ const crests=[
  44,14,44,17,44,18,46,15,41,15,38,19,62,26,37,20,57,27,31,19,64,38,56,18,48,17,46,18,46,15,51,17,
  43,14,43,17,48,18,49,15,51,15,44,19,59,26,45,20,57,27,31,19,58,38,53,18,47,17,47,18,50,15,51,17
 ];
+
+// Step through adjacent octants on abrupt changes of locomotion.
+// Attacks, dashes, previews and teleports always use the requested facing.
+const turns=new WeakMap();
+export function turnPose(p,pose,time){
+ const free=pose.clip==='idle'||pose.clip==='walk';
+ const {x,y}=pose.direction;
+ const target=Math.round(Math.atan2(y,x)*4/pi);
+ const last=turns.get(p);
+ let facing=target,since=time;
+ if(free&&last&&time>=last.time&&time-last.time<.14&&!Number.isFinite(p.knightPreviewProgress)){
+  const delta=((target-last.facing+12)%8)-4;
+  if(delta===0)since=last.since;
+  else if(Math.abs(delta)>1||last.turning){
+   const advance=last.turning?Math.floor((time-last.since)/.026):1;
+   facing=last.facing+Math.sign(delta)*Math.min(advance,Math.abs(delta));
+   if(!advance)since=last.since;
+  }
+ }
+ const turning=(target-facing)%8!==0;
+ turns.set(p,{time,facing:(facing+8)%8,since,turning});
+ return turning?{...pose,direction:{x:Math.cos(facing*pi/4),y:Math.sin(facing*pi/4)}}:pose;
+}
+const betweenHands=[
+ [[31,59],[31,48],[30,48],[32,69],[35,70],[34,54],[24,50],[46,66]],
+ [[28,60],[26,45],[21,46],[25,75],[31,72],[31,57],[25,52],[22,60]],
+ [[31,67],[29,49],[26,47],[29,72],[26,81],[29,58],[66,56],[21,66]],
+ [[30,68],[27,49],[23,44],[25,68],[23,85],[24,49],[72,50],[20,59]],
+ [[71,66],[71,51],[69,43],[73,63],[72,70],[71,51],[66,61],[81,60]],
+ [[70,66],[73,45],[76,39],[76,64],[74,71],[77,46],[71,75],[84,49]],
+ [[56,60],[76,39],[78,40],[71,74],[60,89],[76,52],[26,61],[85,51]],
+ [[48,63],[51,43],[76,42],[60,74],[48,90],[47,54],[23,42],[84,53]]
+];
+const betweenCrests=[57,17,57,15,58,17,55,23,55,23,57,18,61,16,58,20,54,17,58,15,60,17,58,23,52,23,53,18,58,16,59,20,55,17,57,15,59,17,57,23,50,23,50,18,61,16,56,20,58,17,57,15,59,17,56,23,48,23,53,18,59,16,57,20,55,17,55,15,54,17,51,23,54,23,54,18,58,16,52,20,44,17,43,15,45,17,45,23,52,23,48,18,55,16,47,20,45,17,42,15,41,17,46,23,47,23,42,18,42,16,37,20,47,17,44,15,41,17,48,23,52,23,45,18,46,16,38,20];

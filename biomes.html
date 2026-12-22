@@ -9,7 +9,7 @@ canvas{display:block;width:100%;image-rendering:pixelated;margin:16px 0;border-r
 <header><a href="./">Zum Spiel</a><select aria-label="Biom"><option>Krypta</option><option>Pilzgrotte</option><option>Versunkene Hallen</option></select><select id="theme" aria-label="Raum"><option value="combat">Kampf</option><option value="shop">Händler</option><option value="forge">Schmiede</option><option value="treasure">Schatzkammer</option><option value="boss">Thronsaal</option><option value="library">Bibliothek</option><option value="shrine">Schrein</option><option value="camp">Lager</option><option value="vault">Tresor</option><option value="elite">Elite</option></select><select id="style" aria-label="Variante"></select><select id="arena" aria-label="Boss" hidden></select><button id="gate">Tor schließen</button><button id="pause">Pause</button></header>
 <canvas aria-label="Animierte Spielwelt"></canvas>
 <script type="module">
-import {Renderer} from './src/render.js?v=0.99.3';
+import {Renderer} from './src/render.js?v=0.99.4';
 import {generateDungeon} from './src/dungeon.js';
 import {drawWorld} from './src/world-art.js?v=0.84.0';
 import {ENEMY_DATA} from './src/data.js';
