@@ -138,3 +138,16 @@ test('rifle launch sweep hits point-blank foes and cannot skip a wall behind its
  g.dungeon.isBlocked=x=>x>p.x+16&&x<p.x+40;
  g.updateProjectiles(1/120);assert.equal(g.projectiles.length,0,'barrel cannot bypass a blocking wall');
 });
+
+test('rifle hits targets on the directional ray with every focus and distance',()=>{
+ for(const id of [null,'glassShard','glassFocus'])for(let n=0;n<8;n++)for(const range of [60,180,400]){
+  const g=fresh('glasscannon'),p=g.player,a=n*Math.PI/4;
+  const d=p.direction={x:Math.cos(a),y:Math.sin(a)};
+  if(id)p.equipment.weapon={baseId:id};
+  const e={hp:230,maxHp:230,x:p.x+d.x*range,y:p.y+d.y*range,type:'slime',radius:12,knock:{x:0,y:0},homeRoom:0,elite:false,flash:0};
+  g.enemies=[e];g.dungeon.isBlocked=()=>false;
+  g.attack();g.updateHeroAction(1);
+  for(let i=0;i<80&&e.hp===230;i++)g.updateProjectiles(1/120);
+  assert.ok(e.hp<230,[id,n,range].join('/'));
+ }
+});

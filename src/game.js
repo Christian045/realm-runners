@@ -691,12 +691,13 @@ export class Game {
   if(this.input.mouse?.active&&p.kind!=='alchemist')action.target={...this.input.target(p,this.camera,10000)};
   // Touch/keyboard casts converge on the first enemy intersecting the aimed
   // floor ray. A raised staff tip otherwise shoots over point-blank targets.
-  if(!this.input.mouse?.active&&['mage','summoner'].includes(p.kind)){
+  if(!this.input.mouse?.active&&['mage','summoner','glasscannon'].includes(p.kind)){
+   const maxAimDistance=p.kind==='glasscannon'?CLASSES.glasscannon.range:260;
    const d=normalized(action.direction.x,action.direction.y);
    const candidates=this.enemies.filter(e=>e.hp>0).map(e=>{
     const dx=e.x-p.x,dy=e.y-p.y;
     return {e,along:dx*d.x+dy*d.y,across:Math.abs(dx*d.y-dy*d.x)};
-   }).filter(({e,along,across})=>along>0&&along<=260&&across<=e.radius&&hasLineOfSight(this.dungeon,p.x,p.y,e.x,e.y))
+   }).filter(({e,along,across})=>along>0&&along<=maxAimDistance&&across<=e.radius&&hasLineOfSight(this.dungeon,p.x,p.y,e.x,e.y))
     .sort((a,b)=>a.along-b.along);
    if(candidates.length){const e=candidates[0].e;action.target={x:e.x,y:e.y-HERO_PROJECTILE_HEIGHT};}
   }
