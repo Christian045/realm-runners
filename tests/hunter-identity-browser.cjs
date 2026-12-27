@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
     const {Game}=await import('./src/game.js?v=0.75.0');
     const {defaultProgress}=await import('./src/progression.js?v=0.21.0');
     const hunter=getHunterProduction();await hunter.loading;
-    if(!hunter.ready||!hunter.identity)throw Error('Approved hunter is not the default');
+    if(!hunter.ready||!hunter.identity||!hunter.ranger)throw Error('Approved hunter is not the default');
     const c=document.createElement('canvas');c.width=c.height=200;const g=c.getContext('2d');let cells=0,releases=0;
     const direction=row=>({x:Math.cos(Math.PI/2+row*Math.PI/4),y:Math.sin(Math.PI/2+row*Math.PI/4)});
     for(let row=0;row<8;row++){
@@ -28,9 +28,14 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
      for(const clip of ['attack','special']){
       const game=new Game(defaultProgress(),input);game.start('hunter',42);game.player.direction=d;
       if(clip==='attack')game.attack();else game.ability();
-      const a=game.player.heroAction,shot=heroShot(game.player);
-      g.clearRect(0,0,200,200);hunter.draw(g,{...game.player,x:100,y:100,heroAction:{...a,elapsed:a.duration*.49}});
-      const screen=heroShot({...game.player,x:100,y:100});if(g.getImageData(screen.x,screen.y,1,1).data[3]!==255)throw Error('Shot detached from approved bow');
+      const a=game.player.heroAction;
+      // Compare the rendered arrow and the spawned projectile at the same release event.
+      const release={...a,elapsed:a.duration/2};
+      const shot=heroShot(game.player,release);
+      const actor={...game.player,x:100,y:100,heroAction:release};
+      g.clearRect(0,0,200,200);hunter.draw(g,actor);
+      const screen=heroShot(actor);
+      if(g.getImageData(screen.x,screen.y,1,1).data[3]!==255)throw Error("Missing arrowhead: "+clip+" row "+row);
       game.updateHeroAction(a.duration*.95);
       if(game.projectiles.length!==(clip==='attack'?1:7))throw Error('Wrong release count');
       for(const b of game.projectiles)if(b.x!==shot.x||b.y-b.visualHeight!==shot.y)throw Error('Wrong release socket');releases++;
