@@ -11,8 +11,8 @@ const assert=require('node:assert/strict');
    await page.goto('http://127.0.0.1:8000/');
    const result=await page.evaluate(async({capture})=>{
     const [{KnightSpriteAtlas},{KNIGHT_SHEET_CELL,KNIGHT_SHEET_FRAMES,knightFinalFrame}]=await Promise.all([
-     import('./src/knight-sprites.js?v=0.75.1'),
-     import('./src/knight-final.js?v=0.75.1')
+     import('./src/knight-sprites.js?v=0.99.5'),
+     import('./src/knight-final.js?v=0.99.5')
     ]);
     const atlas=new KnightSpriteAtlas();await atlas.loading;
     if(!atlas.painted?.imageReady)throw Error('Missing transparent real full-body sheets');
@@ -61,24 +61,30 @@ const assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);
    if(result.screenshot)fs.writeFileSync('test-output/knight-v044-original-sprites.png',
     Buffer.from(result.screenshot.split(',')[1],'base64'));
-   // Test the actual main-menu -> dungeon path with the same opt-in
-   // renderer. A standalone atlas screenshot is insufficient acceptance:
-   // the previous versions passed sprite tests but displayed old art ingame.
+   // Observe real gameplay. A second import with a different version query
+   // creates a distinct JS class even when both modules render the same art.
    await page.locator('[data-action="class:warrior"]').click();
+   await page.evaluate(()=>{
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    window.crusaderDraws=0;
+    proto.drawImage=function(image,...args){
+     const result=draw.call(this,image,...args);
+     if(this.canvas.id==='gameCanvas'&&image instanceof HTMLImageElement&&
+        image.naturalWidth===2400&&image.naturalHeight===3200&&
+        new URL(image.src).pathname.endsWith('/assets/crusader994.webp'))window.crusaderDraws++;
+     return result;
+    };
+    window.restoreKnightDraw=()=>{proto.drawImage=draw};
+   });
    await page.locator('[data-action="start"]').click();
    await page.locator('#overlay').waitFor({state:'hidden'});
-   const live=await page.evaluate(async()=>{
-    // Match the renderer's exact module URLs: a different query creates a different class.
-    const [{KnightSpriteAtlas},{KnightFinalAtlas}]=await Promise.all([
-     import('./src/knight-sprites.js?v=0.75.1'),
-     import('./src/knight-final.js?v=0.75.1')
-    ]);
-    const knight=new KnightSpriteAtlas();await knight.loading;
-    if(!(knight.painted instanceof KnightFinalAtlas)||!knight.painted.ready)
-     throw Error('Gameplay still selecting obsolete procedural knight');
+   await page.evaluate(()=>{window.crusaderDraws=0});
+   await page.waitForFunction(()=>window.crusaderDraws>=2);
+   const live=await page.evaluate(()=>{
+    window.restoreKnightDraw();
     const game=document.querySelector('#gameCanvas');
     if(!game||!game.width||!game.height)throw Error('No live game canvas');
-    return {newArt:knight.painted.ready,canvas:game.width+'x'+game.height};
+    return {newArt:window.crusaderDraws>=2,canvas:game.width+'x'+game.height};
    });
    assert.equal(live.newArt,true);assert.deepEqual(errors,[]);
    if(name==='chromium')await page.screenshot({path:'test-output/knight-v044-live-game.png'});
