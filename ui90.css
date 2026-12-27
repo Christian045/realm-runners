@@ -83,3 +83,12 @@
  #abilityHud span{display:flex;align-items:center;gap:6px;min-height:38px}
 }
 #attackTouch .loot90{width:36px;pointer-events:none}
+
+/* Keep the tower record legible and the inventory exit reachable on small screens. */
+@media(max-width:700px){
+ .hall90 .castle-mode-list .tower-toggle small:last-child{display:block;font-size:10px;overflow-wrap:anywhere}
+}
+#overlay#overlay.dialog-inventory .panel{overflow:hidden}
+#overlay.dialog-inventory #panelContent{flex:1 1 auto;min-height:0;overflow:hidden}
+#overlay.dialog-inventory .inventory-list{flex:1 1 auto;min-height:0;overflow:auto;grid-template-columns:minmax(0,1fr)}
+#overlay.dialog-inventory .gear90{overflow-wrap:anywhere}

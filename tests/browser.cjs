@@ -15,8 +15,8 @@ const assert=require('node:assert/strict');
    'old biome/location banner must not exist');
   assert.equal(await page.locator('#classTag').count(),0,
    'redundant hero label must not exist');
-  assert.equal(await page.locator('#abilityHud span').count(),2,
-   'only dash and ability status belong in the cooldown HUD');
+  assert.equal(await page.locator('#abilityHud > span').count(),3,
+   'attack, dash and ability status belong in the cooldown HUD');
 
   assert.ok(await page.locator('#bossPhase').count(),'second-phase label must exist');
   assert.ok(await page.locator('[data-action="specialization:standard"]').count());
@@ -51,7 +51,7 @@ const assert=require('node:assert/strict');
     ]){
      const result=await preview.evaluate(({scene})=>{
       const overlay=document.querySelector('#overlay'),panel=overlay.querySelector('.panel');
-      overlay.classList.remove('castle-menu');
+      overlay.classList.remove('castle-menu','hall90');
       overlay.classList.add('dialog-view');
       overlay.classList.toggle('dialog-choice',scene.choice);
       overlay.classList.toggle('dialog-inventory',!scene.choice);
@@ -194,6 +194,7 @@ const assert=require('node:assert/strict');
   // 18 items must scroll inside the loot list, not in a second outer scrollbar.
   const inventoryLayout=await page.evaluate(()=>{
    const list=document.querySelector('.inventory-list');
+   if(list.querySelectorAll('.bag90 .tile90').length!==18)throw Error('Missing inventory slots');
    for(let i=0;i<18;i++){
     const item=document.createElement('button');item.className='inventory-item';
     item.textContent='Gefundene Ausrüstung '+i+' · Rüstung / Relikt / Bonus';
@@ -241,7 +242,7 @@ const assert=require('node:assert/strict');
    const overlay=document.querySelector('#overlay'),panel=overlay.querySelector('.panel');
    return {horizontal:overlay.scrollWidth>overlay.clientWidth+2||panel.scrollWidth>panel.clientWidth+2,
     modes:document.querySelectorAll('.castle-mode-list .mode-toggle').length,
-    hero:!!document.querySelector('.castle-hero canvas')};
+    hero:!!document.querySelector('.hallGrid canvas#model90')};
   });
   assert.deepEqual(mobileMenu,{horizontal:false,modes:3,hero:true},
    'portrait menu should show hero and all three game modes without lateral overflow');
@@ -264,7 +265,7 @@ const assert=require('node:assert/strict');
   assert.ok(await mobile.locator('#mobileControls').isVisible());
   assert.equal(await mobile.locator('.mobile-actions button').count(),3,
    'mobile exposes movement, directional attack, dash and ult');
-  assert.equal(await mobile.locator('#abilityHud span').count(),2);
+  assert.equal(await mobile.locator('#abilityHud > span').count(),3);
   assert.ok(await mobile.locator('#abilityHud').isHidden(),
    'unavailable mobile actions should not show cooldown badges');
   await mobile.waitForTimeout(120);
@@ -273,6 +274,7 @@ const assert=require('node:assert/strict');
   assert.ok(await mobile.locator('[data-action="closeInventory"]').isVisible());
   const mobileInventoryLayout=await mobile.evaluate(()=>{
    const list=document.querySelector('.inventory-list');
+   if(list.querySelectorAll('.bag90 .tile90').length!==18)throw Error('Missing inventory slots');
    for(let i=0;i<18;i++){
     const item=document.createElement('button');item.className='inventory-item';
     item.textContent='Ausrüstung '+i+' · Lebenspunkte, Schaden und Bonus';

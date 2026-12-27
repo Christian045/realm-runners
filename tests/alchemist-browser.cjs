@@ -62,10 +62,10 @@ async function openGame(browser,mobile) {
   };
  },sources);
  await activate(page,'[data-action="class:alchemist"]',mobile);
- await page.waitForFunction(()=>window.alchemistQA.atlas.ready&&
-  [...document.querySelectorAll('canvas[data-hero="alchemist"]')].every(c=>
-   c.width===96&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>150)));
- assert.equal(await page.locator('.castle-hero-name').textContent(),'Alchemist');
+ await page.waitForFunction(()=>window.alchemistQA.atlas.ready&&document.querySelectorAll('#model90[data-kind="alchemist"]').length===1&&
+  [...document.querySelectorAll('#model90[data-kind="alchemist"]')].every(c=>
+   c.width===128&&c.height===112&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>150)));
+ assert.equal(await page.locator('.hallGrid section:last-child h2').textContent(),'Alchemist');
  return {page,errors};
 }
 
@@ -176,7 +176,7 @@ async function checkMixture(page,mobile){
 async function desktop(browser){
  const {page,errors}=await openGame(browser,false);
  try{
-  await page.locator('.castle-menu .panel').screenshot({path:png('menu')});
+  await page.locator('.hall90 .panel').screenshot({path:png('menu')});
   await training(page);
   const x=await start(page,false);
   await page.mouse.move(735,425);

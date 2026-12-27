@@ -21,9 +21,21 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       if(!atlas.ready)throw new Error('Failed atlas '+kind);
       const c=document.createElement('canvas');c.width=192;c.height=192;const ctx=c.getContext('2d');
       let minUnique=6,minPixels=1e9,edges=0;
-      if(atlas.fullBody(kind)){
+      // Preserve source-rectangle checks for fallback textures even when the
+      // current renderer loads only its production artwork.
+      const sheets=atlas.fullBody(kind)?.sheets;
+      let {manifest,images}=atlas;
+      if(!manifest&&(!sheets||!Object.keys(sheets).length)){
+       const base=new URL('./assets/heroes/'+kind+'/',location.href);
+       manifest=await (await fetch(new URL('atlas.json',base))).json();
+       images={};
+       for(const face of ['down','right','up','left',...(manifest.aimRig?['aim']:[])]){
+        images[face]=await atlas.loadImage(new URL(face+'.png',base));
+       }
+      }
+      if(sheets&&Object.keys(sheets).length){
        // Inspect the mounted production sheets, including all eight grimoire and flask views.
-       for(const [clip,sheet] of Object.entries(atlas.fullBody(kind).sheets)) {
+       for(const [clip,sheet] of Object.entries(sheets)) {
         if(sheet.width!==768||sheet.height!==768)throw Error('Invalid sheet '+kind+' '+clip);
         for(let row=0;row<8;row++){const hashes=new Set();
          for(let frame=0;frame<8;frame++){
@@ -38,9 +50,9 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       }else for(const face of ['down','right','up','left'])for(let row=0;row<7;row++){
        const hashes=new Set();
        for(let col=0;col<6;col++){
-        const f=atlas.manifest.frames[face][row*6+col];
-        if(f.x<0||f.y<0||f.x+f.w>atlas.images[face].width||f.y+f.h>atlas.images[face].height)throw new Error('Invalid source UV '+kind);
-        ctx.clearRect(0,0,192,192);ctx.drawImage(atlas.images[face],f.x,f.y,f.w,f.h,16,16,f.w,f.h);
+        const f=manifest.frames[face][row*6+col];
+        if(f.x<0||f.y<0||f.x+f.w>images[face].width||f.y+f.h>images[face].height)throw new Error('Invalid source UV '+kind);
+        ctx.clearRect(0,0,192,192);ctx.drawImage(images[face],f.x,f.y,f.w,f.h,16,16,f.w,f.h);
         const d=ctx.getImageData(0,0,192,192).data;let pixels=0,hash=2166136261;
         for(let i=0;i<d.length;i+=4)if(d[i+3]>30){pixels++;hash=Math.imul(hash^i,16777619);hash=Math.imul(hash^d[i],16777619);
          const x=i/4%192,y=Math.floor(i/768);if(x===0||x===191||y===0||y===191)edges++;}
@@ -54,11 +66,14 @@ const {activate,captureLiveFrame}=require('./browser-live-capture.cjs');
       // Validate the actual layered renderer, not only the original full-body atlas.
       const {heroShot}=await import('./src/hero-aim.js?v=0.31.0');
       let rigFrames=0;
-      if(atlas.manifest?.aimRig){
-       for(const f of [...Object.values(atlas.manifest.aimRig.frames).flat(),...atlas.manifest.aimRig.weapons]){
-        if(f.x<0||f.y<0||f.x+f.w>atlas.images.aim.width||f.y+f.h>atlas.images.aim.height)throw new Error('Invalid rig UV '+kind);
+      if(manifest?.aimRig){
+       for(const f of [...Object.values(manifest.aimRig.frames).flat(),...manifest.aimRig.weapons]){
+        if(f.x<0||f.y<0||f.x+f.w>images.aim.width||f.y+f.h>images.aim.height)throw new Error('Invalid rig UV '+kind);
         rigFrames++;
        }
+      }
+      // Exercise the current production renderer for every class.
+      {
        for(let n=0;n<8;n++){
         const angle=n*Math.PI/4,actor={kind,x:96,y:110,hp:100,direction:{x:Math.cos(angle),y:Math.sin(angle)}};
         beginHeroAction(actor,'attack',.6);
