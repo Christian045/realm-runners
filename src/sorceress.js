@@ -1,3 +1,4 @@
+import {matchSorceressCloth} from './mage-palette.js?v=0.99.8';
 const focus={
  starter:[12,3,109,323,66,50],staff:[128,4,131,322,193,60],
  orb:[267,5,111,321,320,63],grimoire:[378,99,170,168,463,163],
@@ -67,7 +68,7 @@ export async function loadSorceress(){
   await image.decode();return image;
  }));
  if(atlas.width!==1920||atlas.height!==2400||motion.width!==1920||motion.height!==(grips.length-10)*240||weapons.width!==1320||weapons.height!==660)throw Error('Mage art dimensions');
- return {atlas,weapons,motion};
+ return {...matchSorceressCloth(atlas,motion),weapons};
 }
 // Local eye centres on the standing drawing. Rear views show the hood only.
 const eyes=[[[53,37],[66,37]],[[50,38],[62,38]],[[43,37]],[],[],[],[[77,37]],[[62,37],[72,37]]];

@@ -34,3 +34,31 @@ export function alignMageRobePalette(image,neutralImage,makeCanvas=()=>document.
  reference.width=reference.height=1;
  return canvas;
 }
+
+// Current sheets have directions across and poses down. Match both sheets
+// to the same standing cell without touching the separate weapon artwork.
+export function matchSorceressCloth(atlas,motion,makeCanvas=()=>document.createElement('canvas')){
+ const size=240,standing=7,targets=[];
+ function match(image){
+  const canvas=makeCanvas(image.width,image.height);
+  canvas.width=image.width;canvas.height=image.height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0);
+  for(let x=0;x<image.width;x+=size){
+   if(image===atlas)targets.push(clothMean(ctx.getImageData(x,standing*size,size,size).data));
+   const target=targets[x/size];
+   for(let y=0;y<image.height;y+=size){
+    if(image===atlas&&y===standing*size)continue;
+    const tile=ctx.getImageData(x,y,size,size),data=tile.data,source=clothMean(data);
+    if(!target||!source)throw Error('Missing sorceress cloth at '+x+','+y);
+    const gains=target.map((v,i)=>v/source[i]);
+    for(let i=0;i<data.length;i+=4)if(cloth(data,i)){
+     for(let c=0;c<3;c++)data[i+c]*=gains[c];
+    }
+    ctx.putImageData(tile,x,y);
+   }
+  }
+  return canvas;
+ }
+ return {atlas:match(atlas),motion:match(motion)};
+}
