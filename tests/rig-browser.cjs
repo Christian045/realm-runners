@@ -20,7 +20,9 @@ const fs=require('node:fs');
     const featured=['warrior','mage','summoner'];
     for(const kind of RIG_KINDS){
      const atlas=kind==='warrior'?new KnightSpriteAtlas():new HeroSpriteAtlas();if(kind!=='warrior')atlas.select(kind);await atlas.loading;
-     const rig=kind==='warrior'?atlas.painted:(kind==='mage'?atlas.mage:kind==='hunter'?atlas.hunter:(atlas.fullBody(kind)||atlas.rig||atlas.rigs[kind]));if(!rig?.ready)throw Error('New art missing: '+kind);
+     const rig=kind==='warrior'?atlas.painted:
+      ({mage:atlas.mage,hunter:atlas.hunter,glasscannon:atlas.rifleman}[kind]??atlas.fullBody(kind));
+     if(!atlas.ready||!rig?.ready)throw Error('New art missing: '+kind);
      for(let row=0;row<8;row++)for(const clip of ['idle','walk','attack','special','dash','hurt','death']){
       const a=Math.PI/2+row*Math.PI/4,direction={x:Math.cos(a),y:Math.sin(a)},p={kind,x:128,y:128,hp:100,direction,moving:clip==='walk',walkDistance:23,heroMoveDirection:direction,knightMoveDirection:direction};
       if(clip==='death'){p.hp=0;p.heroDeathElapsed=.8;p.knightDeathElapsed=.8;}
@@ -53,6 +55,18 @@ const fs=require('node:fs');
        }
       }
       if(kind!=='warrior'&&clip==='attack'){
+       if(kind==='glasscannon'){
+        for(const baseId of [null,'glassShard','glassFocus']){
+         const actor={...p,equipment:{weapon:baseId?{baseId}:null}};
+         ctx.clearRect(0,0,256,256);
+         atlas.draw(ctx,actor,.4);
+         const tip=heroShot(actor);
+         const pixels=ctx.getImageData(Math.round(tip.x)-2,Math.round(tip.y)-2,5,5).data;
+         if(!pixels.some((v,i)=>i%4===3&&v>128))throw Error('Missing muzzle '+row+' '+baseId);
+         if(row===4&&tip.x-p.x<27)throw Error('North muzzle hidden behind hat');
+        }
+        ctx.clearRect(0,0,256,256);atlas.draw(ctx,p,.4);
+       }
        // Inspect a held arrow before release; the emitted projectile no longer
        // belongs to the empty bow sprite at t=.5.
        if(kind==='hunter'){p.heroAction={...p.heroAction,elapsed:.499};ctx.clearRect(0,0,256,256);atlas.draw(ctx,p,.4);}

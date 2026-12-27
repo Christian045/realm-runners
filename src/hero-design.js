@@ -28,7 +28,7 @@ function garment(kind,row){
  if(row>0&&row<4){g.translate(tile.width,0);g.scale(-1,1)}
  g.drawImage(coats,110*col,110*(side?1:view>2?2:0),110,110,0,0,tile.width,tile.height);
  // Bake highlights once at native sprite resolution, before facing and gait compositing.
- lightTile(g,tile);
+ g.resetTransform();lightTile(g,tile);
  wardrobe.set(key,tile);return tile;
 }
 // Follow the shoulders at the collar and the hips at the belt. The hem
@@ -71,7 +71,7 @@ function head(kind,row){
  const c=tile.getContext('2d');c.imageSmoothingQuality='high';
  if(row>0&&row<4){c.translate(s,0);c.scale(-1,1)}
  c.drawImage(atlas,col*114,view*114,114,114,0,0,s,s);
- lightTile(c,tile);
+ c.resetTransform();lightTile(c,tile);
  heads.set(key,tile);return tile;
 }
 export function designHead(c,kind,row,x,y,angle=0,scale=1,phase=0){

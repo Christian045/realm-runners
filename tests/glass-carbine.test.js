@@ -73,3 +73,25 @@ test('cursor movement within each hunter-facing sector keeps the carbine and han
   }
  }
 });
+
+test('all three weapons release from the visible muzzle, clear of the north hat',async()=>{
+ const model=await paintedRifleman();
+ const ctx=createCanvas(180,180).getContext('2d');
+ for(const baseId of [null,'glassShard','glassFocus'])for(const direction of directions){
+  const p={kind:'glasscannon',x:90,y:115,hp:1,direction,equipment:{weapon:baseId?{baseId}:null}};
+  beginHeroAction(p,'attack',.46);
+  const target=p.heroAction.target={x:p.x+direction.x*200,y:p.y+direction.y*200-27};
+  let fired=0;
+  advanceHeroAction(p,.4,action=>{
+   fired++;
+   const s=rifleShot(p,action);
+   if(direction.y===-1)assert.ok(s.x-p.x>=27);
+   assert.ok(Math.abs((target.x-s.x)*s.aim.y-(target.y-s.y)*s.aim.x)<1e-6);
+   ctx.clearRect(0,0,180,180);
+   model.draw(ctx,p,.23);
+   const patch=ctx.getImageData(Math.round(s.x)-2,Math.round(s.y)-2,5,5).data;
+   assert.ok(patch.some((v,i)=>i%4===3&&v>128));
+  });
+  assert.equal(fired,1);
+ }
+});

@@ -12,7 +12,7 @@ const rifleViews = [
  {carry: 10, fire: 45, shoulder: 0, reach: 33},
  {carry: -12, fire: 0, shoulder: 0, reach: 37},
  {carry: -32, fire: -45, shoulder: 9, reach: 31},
- {carry: -50, fire: -75, shoulder: 10, reach: 30}
+ {carry: -48, fire: -70, shoulder: 18, reach: 35}
 ];
 
 function riflePose(player, direction, clip, progress) {
