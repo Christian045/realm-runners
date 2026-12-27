@@ -61,6 +61,36 @@ const fs=require('node:fs');
     return frames;
    });
    assert.equal(tested,624);
+   // Freeze the lab clock so that each pixel change comes from the equipment.
+   const views=await dialog.evaluate(async lab=>{
+    const selects=[...lab.querySelectorAll('select[data-gear]')];
+    const change=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+    const repaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    change(lab.querySelector('[data-lab="state"]'),'idle');
+    let count=0;
+    for(let d=0;d<8;d++){
+     lab.querySelector('[data-direction="'+d+'"]').click();
+     const seen=selects.map(()=>new Set());
+     for(let i=0;i<Math.max(...selects.map(el=>el.length));i++){
+      for(const el of selects)if(el.options[i])change(el,el.options[i].value);
+      await repaint();
+      for(const [j,el] of selects.entries()){
+       if(!el.options[i])continue;
+       const card=el.closest('.lab-card'),canvas=card.querySelector('canvas');
+       if(!card.querySelector('[data-info]').textContent.includes('Bild'))throw Error('Missing equipment view');
+       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+       let hash=2166136261;
+       for(const channel of pixels)hash=Math.imul(hash^channel,16777619);
+       if(seen[j].has(hash))throw Error('Duplicate weapon artwork '+el.dataset.gear+' '+el.value+' direction '+d);
+       seen[j].add(hash);count++;
+      }
+     }
+    }
+    for(const el of selects)change(el,'');
+    await repaint();
+    return count;
+   });
+   assert.equal(views,192);
    assert.ok(await page.evaluate(()=>window.mageLabDraws>0),'Training hall uses the production mage');
    await page.selectOption('[data-lab="state"]','attack');await click('[data-direction="4"]');await page.locator('[data-lab="anchors"]').check();
    await page.locator('[data-lab="seek"]').evaluate(node=>{node.value='500';node.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -73,7 +103,7 @@ const fs=require('node:fs');
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-info]')].every(p=>p.textContent.includes('Bild')));
    await click('[data-lab="close"]');
    await click('[data-action="start"]');await page.locator('#overlay').waitFor({state:'hidden'});
-   assert.deepEqual(errors,[]);console.log(`${name} ${mobile?'mobile':'desktop'}: ${tested} class/state/direction previews; saves unchanged; game starts`);
+   assert.deepEqual(errors,[]);console.log(`${name} ${mobile?'mobile':'desktop'}: ${tested} class/state/direction previews, 192 equipment views; saves unchanged; game starts`);
   }finally{await browser.close();}
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

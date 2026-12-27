@@ -140,14 +140,28 @@ test('rifle launch sweep hits point-blank foes and cannot skip a wall behind its
 });
 
 test('rifle hits targets on the directional ray with every focus and distance',()=>{
- for(const id of [null,'glassShard','glassFocus'])for(let n=0;n<8;n++)for(const range of [60,180,400]){
+ for(const id of [null,'glassShard','glassFocus'])for(let n=0;n<8;n++)for(const fps of [30,60,120])for(const range of [20,40,60,90,120,160,180,220,260,300,340,380,400,420,460,500]){
   const g=fresh('glasscannon'),p=g.player,a=n*Math.PI/4;
   const d=p.direction={x:Math.cos(a),y:Math.sin(a)};
   if(id)p.equipment.weapon={baseId:id};
   const e={hp:230,maxHp:230,x:p.x+d.x*range,y:p.y+d.y*range,type:'slime',radius:12,knock:{x:0,y:0},homeRoom:0,elite:false,flash:0};
   g.enemies=[e];g.dungeon.isBlocked=()=>false;
   g.attack();g.updateHeroAction(1);
-  for(let i=0;i<80&&e.hp===230;i++)g.updateProjectiles(1/120);
-  assert.ok(e.hp<230,[id,n,range].join('/'));
+  for(let i=0;i<fps&&e.hp===230;i++)g.updateProjectiles(1/fps);
+  assert.ok(e.hp<230,[id,n,fps,range].join('/'));
+ }
+});
+
+test('fast projectiles respect hit order, piercing limits and blocking terrain',()=>{
+ for(const mode of ['ordinary','piercing','wall']){
+  const g=fresh('hunter'),p=g.player;
+  const foes=[29,20,9].map(dx=>({hp:230,maxHp:230,x:p.x+dx,y:p.y,type:'slime',radius:3,knock:{x:0,y:0},homeRoom:0,elite:false,flash:0}));
+  g.enemies=foes;
+  g.dungeon.isBlocked=x=>mode==='wall'&&x>=p.x+4&&x<p.x+28;
+  g.spawnProjectile(p.x,p.y,{x:1,y:0},10,false,false,1030);
+  if(mode==='piercing')Object.assign(g.projectiles[0],{pierce:2,hitIds:new Set()});
+  g.updateProjectiles(1/30);
+  assert.deepEqual(foes.map(e=>e.hp<230),[false,mode==='piercing',mode!=='wall'],mode);
+  assert.equal(g.projectiles.length,0);
  }
 });

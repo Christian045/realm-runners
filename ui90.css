@@ -92,3 +92,14 @@
 #overlay.dialog-inventory #panelContent{flex:1 1 auto;min-height:0;overflow:hidden}
 #overlay.dialog-inventory .inventory-list{flex:1 1 auto;min-height:0;overflow:auto;grid-template-columns:minmax(0,1fr)}
 #overlay.dialog-inventory .gear90{overflow-wrap:anywhere}
+/* Avoid the light native WebKit control behind pale equipment names. */
+.animation-lab select{
+ color-scheme:dark;
+ -webkit-appearance:none;
+ appearance:none;
+ padding-right:24px!important;
+ background-image:linear-gradient(45deg,transparent 50%,#ffe4ac 50%),linear-gradient(135deg,#ffe4ac 50%,transparent 50%)!important;
+ background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%!important;
+ background-size:5px 5px!important;
+ background-repeat:no-repeat!important;
+}

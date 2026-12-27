@@ -144,6 +144,8 @@ export function costume(c,kind,clip,row,frame){
   const sign=kind==='summoner'?(row<=4?1:-1):row<4?-1:1;
   angle=sign*(kind==='mage'?frame===15?.75:.22:kind==='warrior'?frame>4?.45:.06:[0,0,.1,.26,.4,.51,1.04,1.04][frame]);
  }
+ // Keep the rotated coat and hood above the painted sole on the final fall.
+ if(kind==='alchemist'&&down){c.save();c.translate(0,-4)}
  const phase=(clip==='motion'?Math.max(0,frame-1):frame)*Math.PI/4;
  const root=kind==='warrior'?64:48,sole=kind==='warrior'?112:88;
  if(!down){
@@ -165,4 +167,5 @@ export function costume(c,kind,clip,row,frame){
   c.clearRect(x-16,y-20,32,21);
  }
  designHead(c,kind,row,x,y,angle,down?.74:1,phase);
+ if(kind==='alchemist'&&down)c.restore();
 }

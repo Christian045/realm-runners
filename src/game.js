@@ -35,6 +35,19 @@ import {towerFloorProfile,towerEncounterPlan,towerRoomDamage,towerRoomSpeed,towe
 import {impactStyle} from './visual-impact.js?v=0.28.0';
 import {hasSet,hasRunPower,pickRunUpgrades,onBuildDash,onBuildHurt,onBuildHit,buildDamageFactor} from './buildcraft.js?v=0.21.0';
 
+// First contact along a segment, including a target already touching its start.
+function contactFraction(x,y,endX,endY,target,radius){
+ const dx=endX-x,dy=endY-y,rx=target.x-x,ry=target.y-y;
+ const gap=rx*rx+ry*ry-radius*radius;
+ if(gap<=0)return 0;
+ const length2=dx*dx+dy*dy,along=rx*dx+ry*dy;
+ if(!length2||along<=0)return Infinity;
+ const discriminant=along*along-length2*gap;
+ if(discriminant<0)return Infinity;
+ const t=(along-Math.sqrt(discriminant))/length2;
+ return t<=1?t:Infinity;
+}
+
 export class Game {
  constructor(progress,input,onChange=()=>{}){
   this.progress=progress;this.input=input;this.onChange=onChange;this.mode='menu';
@@ -1297,7 +1310,7 @@ export class Game {
     continue;
    }
    b.life-=dt;if(b.life<=0)continue;
-   const launch=b.launchStart;delete b.launchStart;
+   const launch=b.launchStart,x0=b.x,y0=b.y;delete b.launchStart;
    b.x+=b.vx*dt;b.y+=b.vy*dt;
    if(b.magic&&!b.hostile){
     b.trailClock=(b.trailClock||0)-dt;
@@ -1306,24 +1319,31 @@ export class Game {
      b.trailClock=.078;
     }
    }
-   if(this.dungeon.isBlocked(b.x,b.y,encounterLocked(this))||
-     (launch&&!hasLineOfSight(this.dungeon,launch.x,launch.y,b.x,b.y,encounterLocked(this)))){
+   const locked=encounterLocked(this);
+   if(this.dungeon.isBlocked(b.x,b.y,locked)||
+      !hasLineOfSight(this.dungeon,x0,y0,b.x,b.y,locked)||
+      (launch&&(this.dungeon.isBlocked(x0,y0,locked)||
+       !hasLineOfSight(this.dungeon,launch.x,launch.y,x0,y0,locked)))){
     if(b.magic&&!b.hostile)this.createEffect('burst',b.x,b.y,'#e4b5ff',.28,22);
     b.life=0;continue;
    }
    if(b.hostile){
-    if(distance(b,p)<b.radius+p.radius){this.hurt(b.damage,normalized(b.vx,b.vy));b.life=0}
+    if(contactFraction(x0,y0,b.x,b.y,p,b.radius+p.radius)<=1){this.hurt(b.damage,normalized(b.vx,b.vy));b.life=0}
    }else{
     breakNearby(this,b,b.radius||4);
-    // Cover the barrel-to-muzzle gap on release, including point-blank foes.
-    const candidates=launch?[...this.enemies].sort((a,c)=>distance(a,launch)-distance(c,launch)):this.enemies;
-    const shotDistance=e=>{
-     if(!launch)return distance(b,e);
-     const dx=b.x-launch.x,dy=b.y-launch.y,len=dx*dx+dy*dy;
-     const t=len?clamp(((e.x-launch.x)*dx+(e.y-launch.y)*dy)/len,0,1):0;
-     return Math.hypot(e.x-launch.x-dx*t,e.y-launch.y-dy*t);
-    };
-    for(const e of candidates)if(e.hp>0&&!b.hitIds?.has(e)&&shotDistance(e)<b.radius+e.radius){
+    // The barrel and flight can point in different directions. Test both
+    // segments in order, even when one tick crosses several small enemies.
+    const contacts=[];
+    for(const e of this.enemies){
+     if(e.hp<=0||b.hitIds?.has(e))continue;
+     const radius=b.radius+e.radius;
+     const barrel=launch?contactFraction(launch.x,launch.y,x0,y0,e,radius):Infinity;
+     const t=barrel<=1?barrel-1:contactFraction(x0,y0,b.x,b.y,e,radius);
+     if(t<=1)contacts.push({e,t});
+    }
+    contacts.sort((a,b)=>a.t-b.t);
+    for(const {e} of contacts){
+     if(e.hp<=0)continue;
      const precision=b.rifle&&distance(p,e)>=180 ? 1.12 : 1;
      this.hitEnemy(e,b.damage*precision,normalized(b.vx,b.vy),{magic:b.magic,charged:b.charged,brands:b.brands,companion:!!b.summonShot});
       if(b.alchemy){
@@ -1349,7 +1369,7 @@ export class Game {
       for(const n of this.enemies)if(n!==e&&n.hp>0&&distance(n,e)<radius&&(!arcane||hasLineOfSight(this.dungeon,e.x,e.y,n.x,n.y,true)))
        this.hitEnemy(n,b.damage*(arcane ? .60 : .48),normalized(n.x-e.x,n.y-e.y),{magic:arcane,companion:!!b.summonShot});
      }
-     break;
+     if(b.life<=0)break;
     }
    }
   }
