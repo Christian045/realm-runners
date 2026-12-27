@@ -21,12 +21,13 @@ export const LAB_STATES=Object.freeze({idle:'Stand',walk:'Laufen',attack:'Angrif
 
 // Pure preview actors: no Game, progress, inventory, storage or statistics access.
 // Cast/recovery inspect sections of the actual attack, not invented extra clips.
-export function labSample(kind,state,direction,seconds,moving=false){
+export function labSample(kind,state,direction,seconds,moving=false,weaponId=null){
  if(!LAB_KINDS.includes(kind)||!Object.hasOwn(LAB_STATES,state))throw new RangeError('Unknown preview');
  const progress=Math.max(0,Math.min(1,seconds));
  const p={kind,x:128,y:121,hp:100,invulnerable:0,direction:{x:direction.x,y:direction.y},
   knightPreviewProgress:progress,moving:state==='walk'||moving,walkDistance:progress*(kind==='hunter'?HUNTER_STRIDE:72),hunterWalkDistance:progress*HUNTER_STRIDE,knightWalkDistance:progress*KNIGHT_VISUAL_STRIDE,mageWalkDistance:progress*KNIGHT_VISUAL_STRIDE,
   robedWalkDistance:progress*240,walkCycle:progress*.54*14,heroMoveDirection:{...direction},knightMoveDirection:{...direction},hurtTimer:0};
+ if(weaponId)p.equipment={weapon:{baseId:weaponId}};
  const knight=kind==='warrior',clips=knight?KNIGHT_CLIPS:HERO_CLIPS;
  let clip=state;
  if(state==='aim'){
@@ -108,8 +109,7 @@ export async function openAnimationLab(){
    const shadowHeight=groundedHunter?5:(groundedMage||groundedSummoner||groundedAlchemist)?4:groundedKnight?5*KNIGHT_PRODUCTION_SCALE:8;
    c.fillStyle='#080d14';c.beginPath();c.ellipse(128,grounded?122:130,shadowWidth,shadowHeight,0,0,Math.PI*2);c.fill();
    if(!atlas?.ready){info.textContent=errors.has(kind)?'Grafik konnte nicht geladen werden.':'Grafik wird geladen …';continue;}
-   const sample=labSample(kind,state.clip,LAB_DIRECTIONS[state.direction],clock,state.moving);
-   if(gear.value)sample.player.equipment={weapon:{baseId:gear.value}};
+   const sample=labSample(kind,state.clip,LAB_DIRECTIONS[state.direction],clock,state.moving,gear.value);
    try{atlas.draw(c,sample.player,clock*(kind==='summoner'||kind==='alchemist'?2.4:kind==='warrior'?1.6:1.5));}catch(error){info.textContent='Darstellungsfehler: '+error.message;continue;}
    const productionMage=kind==='mage'&&atlas===getMageProduction();
    const mage=productionMage?magePose(sample.player,clock*1.5):null;

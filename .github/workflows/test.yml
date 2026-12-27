@@ -19,29 +19,43 @@ jobs:
         run: |
           python3 -m http.server 8000 &
           sleep 2
-          node tests/hunter-original-browser.cjs
-          node tests/mobile-dual-stick-browser.cjs
-          node tests/hunter-identity-browser.cjs
-          node tests/hunter-shortbow-browser.cjs
-          node tests/hunter-locomotion-browser.cjs
-          node tests/mage-production-browser.cjs
-          node tests/knight-production-browser.cjs
-          node tests/painted-knight-browser.cjs
-          node tests/knight-painted-050-browser.cjs
-          node tests/knight-north-051-browser.cjs
-          node tests/knight-north-052-browser.cjs
-          node tests/knight-side-053-browser.cjs
-          node tests/knight-atlas-isolation-browser.cjs
-          node tests/rig-browser.cjs
-          node tests/animation-lab-browser.cjs
-          npm run test:model-continuity-browser
-          npm run test:robed-idle-browser
-          npm run test:browser
-          npm run test:knight-browser
-          npm run test:knight-actions-browser
-          npm run test:heroes-browser
-          npm run test:locomotion-browser
-          npm run test:companions-browser
+          # Report every failing suite in one run while preserving a failing exit status.
+          failed=()
+          check() {
+            echo "::group::$*"
+            "$@" || failed+=("$*")
+            echo "::endgroup::"
+          }
+          check node tests/hunter-original-browser.cjs
+          check node tests/mobile-dual-stick-browser.cjs
+          check node tests/hunter-identity-browser.cjs
+          check node tests/hunter-shortbow-browser.cjs
+          check node tests/hunter-locomotion-browser.cjs
+          check node tests/mage-production-browser.cjs
+          check node tests/knight-production-browser.cjs
+          check node tests/painted-knight-browser.cjs
+          check node tests/knight-painted-050-browser.cjs
+          check node tests/knight-north-051-browser.cjs
+          check node tests/knight-north-052-browser.cjs
+          check node tests/knight-side-053-browser.cjs
+          check node tests/knight-atlas-isolation-browser.cjs
+          check node tests/rig-browser.cjs
+          check node tests/animation-lab-browser.cjs
+          check npm run test:model-continuity-browser
+          check npm run test:robed-idle-browser
+          check npm run test:browser
+          check npm run test:knight-browser
+          check npm run test:knight-actions-browser
+          check node tests/alchemist-browser.cjs
+          check node tests/summoner-browser.cjs
+          check node tests/glass-rifleman-browser.cjs
+          check node tests/heroes-browser.cjs
+          check npm run test:locomotion-browser
+          check npm run test:companions-browser
+          if (( ${#failed[@]} )); then
+            printf '::error::Failed suite %s\n' "${failed[@]}"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

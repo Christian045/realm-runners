@@ -12,7 +12,7 @@ const fs=require('node:fs');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8000/?debugAnimations=1');
    await page.evaluate(async()=>{
     // Use the animation lab's module URL so the draw spy sees the same singleton.
-    const {getMageProduction}=await import('./src/mage-production.js?v=0.75.1');
+    const {getMageProduction}=await import('./src/mage-production.js?v=0.96.0');
     const mage=getMageProduction();await mage.loading;const draw=mage.draw.bind(mage);
     window.mageLabDraws=0;mage.draw=(...args)=>{window.mageLabDraws++;return draw(...args);};
    });
@@ -20,9 +20,9 @@ const fs=require('node:fs');
    await click('[data-action="animationLab"]');
    const dialog=page.locator('.animation-lab');await dialog.waitFor({state:'visible'});
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-info]')].every(p=>p.textContent.includes('Bild')));
-   assert.equal(await page.locator('[data-kind]').count(),6);
+   assert.deepEqual(await dialog.locator('canvas[data-kind]').evaluateAll(nodes=>nodes.map(n=>n.dataset.kind).sort()),['alchemist','glasscannon','hunter','mage','summoner','warrior']);
    await click('[data-lab="pause"]');
-   const ground=await page.locator('[data-kind="mage"]').evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(141,122,1,1).data));
+   const ground=await dialog.locator('canvas[data-kind="mage"]').evaluate(canvas=>Array.from(canvas.getContext('2d').getImageData(141,122,1,1).data));
    assert.deepEqual(ground,[8,13,20,255],'Mage preview shadow meets the production sole pivot');
    // Exercise the real dialog input handlers and Canvas loop in one browser
    // evaluation. Hundreds of cross-process locator round trips overloaded mobile WebKit
