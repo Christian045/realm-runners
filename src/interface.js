@@ -1,6 +1,7 @@
+import {extras} from './workshop.js';
 import {CLASSES} from './data.js?v=0.93.0';
 import {labSample} from './animation-lab.js?v=0.99.8';
-import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.90.0';
+import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.104.0';
 
 const kinds=Object.keys(CLASSES);
 const position=i=>i%3*50+'% '+Math.floor(i/3)*100+'%';
@@ -56,12 +57,13 @@ export function inventory(p,gold){
    const d=n-before[k],pct=['crit','guard','leech'].includes(k);
    return !d?'':`<span style="color:${d>0?'#84faba':'#ffa699'}">${d>0?'+':''}${+(d*(pct?100:1)).toFixed(2)}${pct?'%':''} ${({damage:'Schaden',hp:'LP',speed:'Tempo',crit:'Krit',guard:'Schutz',leech:'Lebensraub'})[k]}</span>`;
   }).filter(Boolean).join(' · ');
-  detail=`<h3 style="color:${r.color}">${i.name}</h3>${r.name} · ${slots[i.slot]} · Stufe ${i.level}<p>${describeStats(i)}</p>
+  detail=`<h3 style="color:${r.color}">${i.name}</h3>${r.name} · ${slots[i.slot]} · Stufe ${i.level}<p>${describeStats(i)}</p><p>${extras(i)}</p>
+  ${p.threshold?`<button data-action="lock:${i.id}">${i.locked?"Entsperren":"Sperren"}</button>`:""}
   ${worn(i)?'✓ Ausgerüstet':`<p>${old?'Im Vergleich zu '+old.name:'Freier Platz'}<br>${diff||'Gleiche Grundwerte'}</p>
   <button data-action="equip:${i.id}">Ausrüsten</button>
-  <button data-action="forge:${i.id}" ${(p.shards||0)<v.cost||i.forges>=3?'disabled':''}>${i.forges>=3?'Maximal verstärkt':'+4 LP · '+v.cost+' Splitter'}</button>
+  ${i.locked?"Gesperrt":`<button data-action="forge:${i.id}" ${(p.shards||0)<v.cost||i.forges>=3?'disabled':''}>${i.forges>=3?'Maximal verstärkt':'+4 LP · '+v.cost+' Splitter'}</button>
   <button data-action="sell:${i.id}">Verkaufen · ${v.gold} ◆</button>
-  <button data-action="salvage:${i.id}">Zerlegen · ${v.shards} Splitter</button>`}`;
+  <button data-action="salvage:${i.id}">Zerlegen · ${v.shards} Splitter</button>`}`}`;
  }
  return `<div class="gear90"><section><div class="doll90">${stage(p.kind)}${Object.entries(slots).map(([k,l])=>tile(p.equipment[k],l)).join('')}</div>
  ${p.maxHp} LP · ${Math.round(p.damage)} Schaden · ${Math.round(p.speed)} Tempo</section>
@@ -77,6 +79,10 @@ export function interfaceAction(game,action,value,el,refresh){
  }else if(action==='motion'){still=!still;refresh()}
  else if(action==='sortGear'){sort={rarity:'level',level:'slot',slot:'rarity'}[sort];refresh()}
  else if(action==='inspect'){focusId=value;refresh()}
+ else if(action==='lock'&&game.progress.persist){
+  const i=game.player.inventory.find(v=>v.id===value);
+  if(i){i.locked=!i.locked;game.saveStatistics();refresh()}
+ }
  else if(['forge','sell','salvage'].includes(action)){
   if(action!=='forge'&&!el.dataset.confirm){
    const label=el.textContent;el.dataset.confirm='1';el.textContent='Bestätigen?';

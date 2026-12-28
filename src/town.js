@@ -1,3 +1,4 @@
+import {armory} from './armory.js';
 import {council} from './council.js';
 import {stages} from './economy.js';
 import {sites,walkable} from './settlement.js?v=0.102.0';
@@ -87,9 +88,10 @@ export function settlement(heroes,game,renderer,input){
     const equipped=w.id===h.equipped.weapon;
     line(w.name+' · '+w.stats.damage+' Schaden · Qualität '+(w.quality||0)+'/'+(3+t.levels.forge)+(equipped?' · angelegt':''));
     if(!equipped)buy('Anlegen','equip',w.id);
-    if((w.quality||0)<3+t.levels.forge)buy('Schärfen','sharpen',w.id);
+    if(!w.locked&&(w.quality||0)<3+t.levels.forge)buy('Schärfen','sharpen',w.id);
    }
   }
+  if(['chest','market','forge'].includes(s.id))button('Werkbank & Ausrüstung',()=>armory(book,()=>{update();player.inventory=book.active.bag;player.equipment.weapon=player.inventory.find(i=>i.id===book.active.equipped.weapon);show(s)}));
   line('','output');card.scrollTop=0;
  }
  act.onclick=()=>show(near);

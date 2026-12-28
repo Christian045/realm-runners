@@ -1,3 +1,4 @@
+import {rollGear} from './workshop.js';
 import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
 import {breakNearby} from './scenery.js?v=0.81.1';
@@ -19,7 +20,7 @@ import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
-import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.90.0';
+import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.104.0';
 import {hasAffix,onDash,beforeHit,afterHit,onHurt,onKill,statusTick} from './affixes.js?v=0.21.0';
 import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challengeScale,challengeReward,awardAchievements} from './motivation.js?v=0.21.0';
 import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.84.0';
@@ -179,7 +180,7 @@ export class Game {
   this.mode='playing';this.notify();return true;
  }
  dropGear(x,y,rare=false,bossLoot=false){
-  const item=generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
+  const item=this.progress.persist?rollGear(this.random,this.clearCount,this.player.kind,rare,bossLoot,this.player.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
   this.loot.push({x,y,type:'gear',item,picked:false});
   this.createEffect('ring',x,y,'#bfa3ff',.7,31);
   return item;
@@ -293,7 +294,7 @@ export class Game {
   if(room.type==='shop'){
    room.cleared=true;this.clearCount++;
    this.shopStock=Array.from({length:3},(_,id)=>{
-    const item=generateItem(this.random,this.clearCount,this.player.kind,id===2,false);
+    const item=(this.progress.persist?rollGear:generateItem)(this.random,this.clearCount,this.player.kind,id===2,false);
     return {id,item,price:35+Math.floor(this.clearCount*7)+(id===2?35:0),sold:false};
    });
    this.mode='shop';this.playSound('shop');this.notify();return;
@@ -629,6 +630,16 @@ export class Game {
   this.updateHazards(dt);
   if(this.mode!=='playing')return;
   for(const drop of this.loot)if(!drop.picked&&distance(drop,p)<30){
+   if(this.progress.deposit&&drop.type==='gear'&&p.inventory.length>=18){
+    if(drop.retryAt>performance.now())continue;
+    if(this.progress.deposit(drop.item)){
+     drop.picked=true;this.progress.itemsFound=(this.progress.itemsFound||0)+1;
+     this.createEffect('text',drop.x,drop.y,'Ins Lager','#d3acff',1);
+    }else{
+     drop.retryAt=performance.now()+3000;this.createEffect('text',drop.x,drop.y,'Kein Platz · Beute liegt hier','#ffa699',2);
+    }
+    continue;
+   }
    if(this.forestId&&drop.type==='gear'&&p.inventory.length>=18)continue;
    drop.picked=true;
    if(drop.type==='coin')this.runCoins+=drop.value;

@@ -61,8 +61,8 @@ export function townAction(profile,action,id,now=Date.now()){
   pay(20,12,4,0);t.forge=true;return;
  case 'sharpen':{
   const w=h.bag.find(i=>i.id===id&&i.slot==='weapon');
-  if(!t.forge||!w||(w.quality||0)>=3+t.levels.forge)throw Error('Verbesserung nicht verfügbar.');
-  pay(0,0,3,15);w.quality=(w.quality||0)+1;w.stats.damage=(w.stats.damage||0)+2;return;
+  if(!t.forge||!w||w.locked||(w.quality||0)>=3+t.levels.forge)throw Error('Verbesserung nicht verfügbar.');
+  pay(0,0,3,15);w.revision=(w.revision||0)+1;w.quality=(w.quality||0)+1;w.stats.damage=(w.stats.damage||0)+2;return;
  }
  case 'equip':{
   const w=h.bag.find(i=>i.id===id&&i.slot==='weapon');

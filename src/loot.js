@@ -83,14 +83,15 @@ export function itemStats(item){
  for(const key of STATS)output[key]=(Number(item.stats?.[key])||0);
  return output;
 }
-export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,bossLoot=false){
+export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,bossLoot=false,target=null){
  const pool=ITEM_BASES.filter(i=>!i.classes||i.classes.includes(kind));
- let base=pool[Math.floor(random()*pool.length)];
+ const choices=target?pool.filter(b=>b.slot===target):pool;
+ let base=choices[Math.floor(random()*choices.length)];
  const roll=random()*100;
  const rarity=bossLoot?(roll<1.5?'mythic':roll<22?'legendary':roll<68?'epic':'rare'):
   guaranteedRare?(roll<14?'epic':'rare'):
   roll<6?'epic':roll<31?'rare':roll<56?'uncommon':'common';
- if(rarity==='legendary')base=pool.find(i=>i.slot==='weapon')||base;
+ if(rarity==='legendary'&&!target)base=pool.find(i=>i.slot==='weapon')||base;
  const multiplier={common:1,uncommon:1.09,rare:1.18,epic:1.38,legendary:1.55,mythic:1.72}[rarity];
  const bonus=1+Math.min(10,Math.max(0,level))*.045;
  const stats={};
@@ -100,12 +101,12 @@ export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,
   stats[key]=['crit','guard','leech'].includes(key)?Math.round(n*1000)/1000:Math.round(n);
  }
  if(rarity==='uncommon')stats.hp=(stats.hp||0)+2;
- const affix=rarity==='uncommon'?null:rarity==='legendary'?({warrior:'cleave',hunter:'triple',mage:'chain',glasscannon:'critHeal',summoner:'soul',alchemist:'splash'})[kind]:rarity==='mythic'?['chain','dashNova','splash','shield','critHeal'][Math.floor(random()*5)]:rollAffix(random,rarity);
+ const affix=rarity==='uncommon'?null:rarity==='legendary'&&base.slot==='weapon'?({warrior:'cleave',hunter:'triple',mage:'chain',glasscannon:'critHeal',summoner:'soul',alchemist:'splash'})[kind]:rarity==='mythic'?['chain','dashNova','splash','shield','critHeal'][Math.floor(random()*5)]:rollAffix(random,rarity);
  const setId=rollSet(random,rarity);
  return {
   id:base.id+'-'+rarity+'-'+Math.floor(random()*1e9),
   baseId:base.id,slot:base.slot,kind,rarity,
-  name:rarity==='legendary'?({warrior:'Klinge der Morgenwacht',hunter:'Mondjäger',mage:'Sturmrufer',glasscannon:'Blutprisma',summoner:'Buch der Verlorenen',alchemist:'Sonnenfeuer'})[kind]:(rarity==='mythic'?'Mythischer ':setId?ITEM_SETS[setId].name+' · ':rarity==='legendary'?'Legendärer ':rarity==='epic'?'Verzauberter ':rarity==='rare'?'Alter ':'')+base.name,
+  name:rarity==='legendary'&&base.slot==='weapon'?({warrior:'Klinge der Morgenwacht',hunter:'Mondjäger',mage:'Sturmrufer',glasscannon:'Blutprisma',summoner:'Buch der Verlorenen',alchemist:'Sonnenfeuer'})[kind]:(rarity==='mythic'?'Mythischer ':setId?ITEM_SETS[setId].name+' · ':rarity==='legendary'?'Legendärer ':rarity==='epic'?'Verzauberter ':rarity==='rare'?'Alter ':'')+base.name,
   classes:base.classes,stats,affix,setId,
   level:Math.max(1,level+1)
  };
@@ -131,7 +132,7 @@ export function describeStats(item){
  if(!item)return '';
  const map={damage:'Schaden',hp:'LP',speed:'Tempo',crit:'Krit',guard:'Schutz',leech:'Lebensraub'};
  const raw=Object.entries(itemStats(item)).filter(([k,v])=>v).map(([key,value])=>{
-  const amount=['crit','guard','leech'].includes(key)?Math.round(value*1000)/10+'%':String(value);
+  const amount=['crit','guard','leech'].includes(key)?+(value*100).toFixed(2)+'%':String(value);
   return (value>0?'+':'')+amount+' '+map[key];
  }).join(' · ');
  return raw+(item.rarity==='mythic'?' · Neue Räume gewähren mindestens 15 Schild':'')+(item.affix&&AFFIXES[item.affix]?' · ✦ '+AFFIXES[item.affix].name+': '+AFFIXES[item.affix].description:'')+
@@ -173,7 +174,7 @@ export function itemValue(item){
 export function manageGear(game,id,action){
  if(game.mode!=='inventory')return false;
  const p=game.player,item=p.inventory.find(i=>i.id===id);
- if(!item||Object.values(p.equipment).some(i=>i?.id===id))return false;
+ if(!item||item.locked||Object.values(p.equipment).some(i=>i?.id===id))return false;
  const {gold,shards,cost}=itemValue(item);
  if(action==='forge'){
   if((p.shards||0)<cost||item.forges>=3)return false;

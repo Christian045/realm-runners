@@ -169,3 +169,19 @@
 #skillR{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:7;touch-action:manipulation;pointer-events:auto}
 #skillR:disabled{color:#b4bacc}
 @media(max-width:680px){#atelier .branches{grid-template-columns:1fr}#atelier canvas{width:120px}.tailor{text-align:center}#skillR{font-size:11px;bottom:12px;width:115px;padding:6px}}
+
+#armory{width:min(900px,96vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:18px;background:#151d27;color:#ede8d9;border:1px solid #bb9459;border-radius:12px;font:15px/1.45 system-ui}
+#armory::backdrop{background:#050910bc}
+#armory header,#armory nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#armory header{justify-content:space-between;font-size:19px;color:#ffda90}
+#armory :is(button,input,select){max-width:100%;min-width:0;min-height:40px;padding:8px;margin:2px;background:#243244;color:#fff;border:1px solid #465969;border-radius:6px;font:inherit}
+#armory button:disabled{opacity:.55}
+#armory button:is(:hover,[aria-pressed=true]){background:#3e3932;border-color:#ffc975}
+#armory>div{display:grid;grid-template-columns:34% minmax(0,1fr);gap:14px}
+#armory>div nav{display:block;max-height:50dvh;overflow:auto}
+#armory nav button{width:98%;text-align:left}
+#armory article{background:#101721;padding:12px;overflow-wrap:anywhere}
+#armory :is(p,h3,h4){margin:7px 0}
+#armory output{display:block;color:#ffdb97;min-height:24px}
+#armory summary{cursor:pointer;padding:12px 0;color:#9be2d6}
+@media(max-width:620px){#armory{padding:10px;font-size:14px}#armory>div{display:block}#armory>div nav{max-height:19dvh}#armory nav>*{flex:1 1 43%}}

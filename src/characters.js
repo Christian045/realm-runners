@@ -1,9 +1,10 @@
+import {validateGear,work,slots,tiers} from './workshop.js';
 import {validateBuild,attach,blank} from './discipline.js';
 import {produce} from './economy.js';
-import {normalizeTown,townAction,award} from './settlement.js?v=0.102.0';
+import {normalizeTown,townAction,award} from './settlement.js?v=0.104.0';
 import {CLASSES} from './data.js';
 import {defaultProgress,normalizeProgress} from './progression.js';
-import {ITEM_BASES,RARITIES,equipItem} from './loot.js';
+import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.104.0';
 import {AFFIXES} from './affixes.js';
 import {ITEM_SETS} from './buildcraft.js';
 
@@ -25,6 +26,7 @@ function validateBag(bag,kind,allIds){
    check(Object.hasOwn(RARITIES,item.rarity)&&(!item.affix||Object.hasOwn(AFFIXES,item.affix))&&(!item.setId||Object.hasOwn(ITEM_SETS,item.setId)));
    check(number(item.quality??0)&&(item.quality??0)<=9);
    check(number(item.forges??0)&&Object.values(item.stats).every(Number.isFinite));
+   validateGear(item);
    allIds.add(item.id);item.classes=base.classes;items.set(item.id,item);
   }
   return items;
@@ -41,6 +43,7 @@ function validate(p){
   check(validName(h.name)===h.name&&Object.hasOwn(CLASSES,h.kind)&&h.progress.selectedClass===h.kind);
   check(number(h.xp)&&number(h.shards)&&Array.isArray(h.bag)&&h.bag.length<=18);
   validateBuild(h);h.progress=normalizeProgress(h.progress);
+  check((h.target===undefined||h.target===''||Object.hasOwn(slots,h.target))&&tiers.includes(h.threshold??'common'));
   const items=validateBag(h.bag,h.kind,allIds);
   for(const [slot,id] of Object.entries(h.equipped))check(items.get(id)?.slot===slot);
  }
@@ -76,6 +79,9 @@ export function roster(storage,clock=Date.now){
     p.heroes.push({id:p.active,name:validName(name),kind,build:structuredClone(build),appearance:'standard',progress,xp:0,bag:[],equipped:{},shards:0});
    });
   },
+  work(id,action,revision){commit(p=>work(p,id,action,revision))},
+  filters(target,threshold){commit(p=>Object.assign(p.heroes.find(h=>h.id===p.active),{target,threshold}))},
+  deposit(item){commit(p=>{check(p.stash.length<60,'Lager voll.');p.stash.push(structuredClone(item))})},
   transfer(id,withdraw){
    commit(p=>{
     const h=p.heroes.find(h=>h.id===p.active);
@@ -113,6 +119,7 @@ export function roster(storage,clock=Date.now){
  };
 }
 export function restoreGear(player,h){
+ player.target=h.target||'';player.threshold=h.threshold||'common';
  attach(player,h);player.inventory=structuredClone(h.bag);player.shards=h.shards;
  for(const id of Object.values(h.equipped))check(equipItem(player,player.inventory.find(i=>i.id===id)));
 }

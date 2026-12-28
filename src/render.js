@@ -1,3 +1,4 @@
+import {tiers} from './workshop.js';
 import {dress} from './atelier.js';
 import {ITEM_BASES,RARITIES} from './loot.js?v=0.90.0';
 let lootSheet;
@@ -120,7 +121,7 @@ export class Renderer {
   }
   attackWarnings(c,game);dashTrail(c,game.player);
   const entities=[
-   ...game.loot.map(e=>({kind:'loot',e,y:e.y})),
+   ...game.loot.filter(e=>e.type!=='gear'||e.retryAt||tiers.indexOf(e.item?.rarity)>=tiers.indexOf(game.player?.threshold)).map(e=>({kind:'loot',e,y:e.y})),
    ...game.enemies.map(e=>({kind:'enemy',e,y:e.y})),
    ...(game.servant?[{kind:'servant',e:game.servant,y:game.servant.y}]:[]),
    ...(game.giant?[{kind:'servant',e:game.giant,y:game.giant.y}]:[]),

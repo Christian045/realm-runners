@@ -1,6 +1,6 @@
 import {atelier,appearance} from './atelier.js';
 import {blank} from './discipline.js';
-import {roster,KEY,level,restoreGear} from './characters.js?v=0.103.0';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.104.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 
@@ -35,6 +35,7 @@ export function heroMenu(){
    try{book.save(progress,player,reward);warning.textContent='';return true}
    catch(e){warning.textContent='Speichern fehlgeschlagen · '+e.message;return false}
   };
+  progress.deposit=item=>{try{book.deposit(item);return true}catch(e){warning.textContent=e.message;return false}};
   progress.restore=player=>restoreGear(player,book.active);
  }
  function change(fn){
