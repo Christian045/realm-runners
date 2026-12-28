@@ -181,6 +181,8 @@ export function settlement(heroes,game,renderer,input){
  }
  act.onclick=()=>show(near);
  canvas.onpointerdown=e=>{
+  if(!card.hidden||!e.isPrimary)return;
+  e.preventDefault();
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*460/r.height;
   const gate=gates[area];
   destination=Math.abs(x-gate.x)<64&&(area===2?Math.abs(y-gate.y)<23:Math.abs(y-gate.y+16)<52)?gate:places[area].find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
@@ -208,12 +210,17 @@ export function settlement(heroes,game,renderer,input){
   const dx=path.length?path[0].x-p.x:pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
   const dy=path.length?path[0].y-p.y:pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
   const length=Math.hypot(dx,dy),step=Math.min(208*dt,path.length?length:Infinity);
-  if(length&&card.hidden){
+  if(path.length&&length<=step+.01&&card.hidden){
+   // Anchor at the actual waypoint, including a zero-length step after a new tap.
+   const node=path.shift();
+   if(length)p.direction={x:dx/length,y:dy/length};
+   p.x=node.x;p.y=node.y;
+  }else if(length&&card.hidden){
    p.direction={x:dx/length,y:dy/length};
    const x=p.x+p.direction.x*step,y=p.y+p.direction.y*step;
    if(free(x,p.y,area))p.x=x;
    if(free(p.x,y,area))p.y=y;
-   if(path.length&&length<=step+.01)path.shift();
+
   }
   advanceLocomotion(p,fromX,fromY,false,dt);
   const gate=gates[area];

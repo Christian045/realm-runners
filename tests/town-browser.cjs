@@ -39,16 +39,21 @@ const key='realm-runners-campaign-v2';
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
     async function go(x,y,bridge=false){
      const map=p.locator('#town > canvas');await map.waitFor();
+     await p.evaluate(()=>document.fonts.ready.then(()=>true));
+     await map.scrollIntoViewIfNeeded();
      const b=await map.boundingBox();
      const pos={x:x*b.width/720,y:y*b.height/460};
-     if(engine===webkit)await p.touchscreen.tap(b.x+pos.x,b.y+pos.y);else await map.click({position:pos});
+     if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
      if(!bridge)await p.waitForSelector('#town section:not([hidden])');
+     if(i===0&&x===360&&y===139)await p.screenshot({path:'test-output/tresen-'+engine.name()+'.png'});
     }
     await travel('fire');await p.click('#town .backTown');await p.click('#travel');await click('Mit Bewohnern');
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
+    if(i===0)await p.screenshot({path:'test-output/taverne-'+engine.name()+'.png'});
     await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
     await travel('portal');
     assert.equal(await p.locator('#town .worlds button').count(),6);
+    if(i===0)await p.screenshot({path:'test-output/portal-'+engine.name()+'.png'});
     await click('Abgrund');assert.equal(await p.locator('.embark').count(),0);
     await click('Verfluchter Wald');await click('Wald betreten');
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
