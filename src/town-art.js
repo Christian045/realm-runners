@@ -92,6 +92,17 @@ export function townArt(){
    oval(326,159,15,12,'#60626a');box(318,151,16,10,'#161c29');
    box(316,149,20,3,'#ba8548');box(317,152,2,10,'#82542e');box(333,152,2,10,'#82542e');
   }
+  const built=t.rifts?.works||[];
+  if(built.includes(0))hut(249,56,true);
+  if(built.includes(1))hut(111,56,false);
+  if(built.includes(2))for(const x of [154,206]){
+   box(x-4,38,9,36,'#483334');box(x-2,38,4,36,'#d59a46');
+   for(const y of [37,43,69])box(x-6,y,13,3,'#ffdb85');
+  }
+  if(built.includes(3))for(let j=0;j<13;j++){
+   const a=Math.PI*j/12,x=180+Math.cos(a)*32,y=55-Math.sin(a)*31;
+   box(x-2,y,5,1,'#c7ffff');box(x,y-2,1,5,'#fff7b2');
+  }
   if(l.portal){lantern(151,70);lantern(209,70)}
   if(l.market)for(let i=0;i<l.market;i++)oval(279+i*6,74,3,2,i%2?'#c45337':'#e9b64f');
   if(t.stage>=6){lantern(113,131);lantern(247,131)}

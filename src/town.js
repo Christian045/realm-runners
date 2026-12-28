@@ -1,10 +1,11 @@
+import {riftMenu} from './rift-menu.js';
 import {regions,costs} from './campaign.js';
 import {armory} from './armory.js';
 import {council} from './council.js';
 import {stages} from './economy.js';
-import {sites,walkable} from './settlement.js?v=0.105.0';
+import {sites,walkable} from './settlement.js?v=0.106.0';
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.102.0';
+import {townArt,labels} from './town-art.js?v=0.106.0';
 
 export function route(p,x,y){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -33,7 +34,7 @@ export function settlement(heroes,game,renderer,input){
   t=book.state.town;progress.gold=t.gold;
   ui.querySelector('strong').textContent='Aschenwacht · '+stages[t.stage];
   ui.querySelector('span').textContent='Holz '+t.wood+' · Stein '+t.stone+' · Eisen '+t.iron+' · Gold '+t.gold;
-  ui.querySelector('p').textContent=!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Am Rathaus im Südwesten baust du die Stadt aus und verteilst Arbeit.';
+  ui.querySelector('p').textContent=t.atlas.progress===6?'Am Waldportal warten Rangaufträge und die Ruhmeshalle.':!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Am Rathaus im Südwesten baust du die Stadt aus und verteilst Arbeit.';
  };
  function command(action,id){
   book.town(action,id);update();
@@ -54,10 +55,17 @@ export function settlement(heroes,game,renderer,input){
   line(s.name,'h2');
   button('Zurück',()=>card.hidden=true).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
-  if(s.id==='hall'){
+  if(s.id==='portal'&&t.atlas.progress===6&&tab==='Rang'){
+   button('Zur Kampagne',()=>show(s));
+   riftMenu({t,h,line,button,construct:i=>{command('monument',i);show(s,'Rang')},start:q=>{
+    command('rift',q);leave();game.tower=false;game.endless=false;game.runMode='normal';
+    game.start(hero.kind,Date.now()>>>0,t.expedition,q.region,t.atlas.built,{...q,works:t.rifts.works});
+   }});
+  }else if(s.id==='hall'){
    council(card,t,command,next=>show(s,next),tab);
   }else if(s.id==='portal'){
    const a=t.atlas;
+   if(a.progress===6)button('Dimensionsportal & Ruhmeshalle',()=>show(s,'Rang'));
    line(a.progress===6?'Bruch stabilisiert · Portalnetz vollständig':'Portalfragmente · '+a.progress+'/6','h3');
    line('Besiege den Gebietsboss und nutze das Rückportal. Gesicherte Funde bleiben bei Niederlage erhalten.');
    for(const r of [...regions].reverse()){

@@ -1,3 +1,4 @@
+import {begin,tune,advance,result} from './endgame.js';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js';
 import {rollGear} from './workshop.js';
 import {practice,tickSkills,weaponHit} from './discipline.js';
@@ -66,7 +67,7 @@ export class Game {
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
  notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone}:null):saveProgress(this.progress)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone,result:result(this)}:null):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -182,11 +183,16 @@ export class Game {
  }
  dropGear(x,y,rare=false,bossLoot=false){
   const item=this.progress.persist?rollGear(this.random,this.clearCount,this.player.kind,rare,bossLoot,this.player.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
+  if(this.rift){
+   this.rift.drops++;
+   if(['legendary','mythic'].includes(item.rarity))this.rift.legendary++;
+  }
   this.loot.push({x,y,type:'gear',item,picked:false});
   this.createEffect('ring',x,y,'#bfa3ff',.7,31);
   return item;
  }
- start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[]){
+ start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null){
+  this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
   if(!CLASSES[kind])kind='warrior';
@@ -195,6 +201,13 @@ export class Game {
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
   this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId});this.random=seeded(seed^0xa5b4c382);
   if(this.region)prepareRegion(this.dungeon,this.region);
+  if(this.rift){
+   for(const room of this.dungeon.rooms){
+    if(room.type==='combat'&&this.rift.goal===2)room.discovered=true;
+    if(room.type==='elite'&&this.rift.goal===3)room.roomLabel='VORPOSTEN';
+   }
+   if(seed%4===0)this.dungeon.rooms.find(r=>r.type==='combat').hoard=true;
+  }
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')this.dungeon.rooms[id].discovered=true;
   const base=CLASSES[kind],bonus=this.progress.upgrades;
   this.player={x:this.dungeon.start.x,y:this.dungeon.start.y,radius:14,kind,
@@ -214,7 +227,7 @@ export class Game {
   applyRunChallenge(this,this.runMode);
   this.mode='playing';this.enemies=[];this.projectiles=[];this.effects=[];this.loot=[];
   this.runCoins=0;this.clearCount=0;this.time=0;this.bossDefeated=false;this.exitPortal=null;this.hitsTaken=0;this.shopStock=[];this.upgradeChoices=[];this.bossMessage='';this.giant=null;this.puddles=[];
-  this.runStatistics=newRunStatistics(kind,this.tower?'Turm':this.endless?'Endlos':'Dungeon');
+  this.runStatistics=newRunStatistics(kind,this.rift?'Rangportal':this.tower?'Turm':this.endless?'Endlos':'Dungeon');
   this.statisticsSaveClock=0;this.ambientClock=9;
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
   if(kind==='alchemist')this.player.flaskRecipe=flaskRecipe(this.attackSequence);
@@ -320,7 +333,8 @@ export class Game {
  }
  spawnRoom(room){
   const boss=room.type==='boss';
-  const eliteRoom=room.type==='elite';
+  if(room.hoard)this.createEffect('text',room.cx,room.cy-150,'Schatzwache · Bonusbeute','#ffe58c',2);
+  const eliteRoom=room.hoard||room.type==='elite';
   const plan=this.tower?towerEncounterPlan(this.floorDepth,room.type,this.random()):null;
   const floorProfile=this.tower?towerFloorProfile(this.floorDepth):null;
   const normalPlan=!this.tower&&!boss?normalEncounterPlan(room,this.clearCount,this.random()):null;
@@ -329,6 +343,7 @@ export class Game {
   // An escalating second wave is reserved for later normal combat chambers.
   room.normalPlan=normalPlan;
   room.reinforcements=plan?.reinforcements??normalPlan?.reinforcements??0;
+  if(this.rift?.goal===3&&room.type==='elite')room.reinforcements=0;
   room.waveTimer=plan?.delay??normalPlan?.delay??0;
   room.waveWarned=false;
   if(this.tower)
@@ -384,6 +399,7 @@ export class Game {
     specialCooldown:this.tower?Math.max(.45,1.5-this.floorDepth*.11)+i*.13:null,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0},
     ...(boss?{arrival:.72,boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
+   tune(this.rift,this.enemies.at(-1));
   }
   if(boss&&this.region){
    const e=this.enemies.at(-1);e.boss.name=this.region.boss;e.campaignArt=[2,4,5,9,10,11][this.region.id];
@@ -422,6 +438,7 @@ export class Game {
      1+(normalPlan?.tier||0)*.055)*challengeScale(this),elite:false,eliteMod:null,
     eliteShot:2,spawnIndex:8+i,cooldown:.49+i*.13,specialCooldown:.75+i*.2,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0}});
+   tune(this.rift,this.enemies.at(-1));
    this.createEffect('ring',point.x,point.y,'#ffb486',.72,43);spawned++;
   }
   if(spawned)this.createEffect('text',room.cx,room.cy-119,'VERSTÄRKUNG!','#ffc29f',.95);
@@ -684,7 +701,20 @@ export class Game {
    if(pending.waveTimer<=0)this.spawnReinforcements(pending);
   }
   if(pending&&!pending.reinforcements&&!this.enemies.some(e=>e.hp>0&&e.homeRoom===pending.id)){
+   if(advance(this,pending))return;
    pending.cleared=true;this.clearCount++;
+   if(this.rift){
+    if(pending.type==='boss'){
+     this.bossDefeated=true;this.hazards=this.hazards.filter(h=>!h.regional);
+    }
+    if(pending.hoard)this.dropGear(pending.cx,pending.cy,true,true);
+    this.saveStatistics();
+    if(!this.rift.done){
+     this.createEffect('text',pending.cx,pending.cy-100,'Fortschritt '+this.rift.count+' / '+this.rift.need,'#ffdd9b',2);
+     if(this.clearCount%2===0)this.offerUpgrades();
+    }
+    this.notify();return;
+   }
    if(pending.type==='boss'){
     this.bossDefeated=true;
     if(this.region)this.hazards=this.hazards.filter(h=>!h.regional);
@@ -1509,7 +1539,7 @@ export class Game {
   if(won&&this.runMode==='nohit'&&this.hitsTaken===0)this.progress.noHitWins=(this.progress.noHitWins||0)+1;
   finishRunStatistics(this.progress.statistics,this.runStatistics,won,this.time,this.floorDepth,this.clearCount);
   this.runStatistics=null;
-  if(won&&!this.tower)this.progress.bossKills++;
+  if(won&&!this.tower&&(!this.rift||this.bossDefeated))this.progress.bossKills++;
   if(this.tower)this.progress.towerBest=Math.max(this.progress.towerBest||0,won?TOWER_LENGTH:this.floorDepth-1);
   this.progress.deepestFloor=Math.max(this.progress.deepestFloor||1,this.floorDepth);
   const reward=this.tower&&won?550:won?120:0;

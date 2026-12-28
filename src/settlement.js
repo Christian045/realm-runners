@@ -1,3 +1,4 @@
+import {normalizeRifts,launch,build,settle} from './endgame.js';
 import {campaign,depart,rescue,constructPlan} from './campaign.js';
 import {economy,produce,construct,assign} from './economy.js';
 import {ITEM_BASES} from './loot.js';
@@ -22,10 +23,12 @@ export function normalizeTown(t){
   t[k]??=false;
   if(typeof t[k]!=='boolean')throw Error('Ungültiger Ausbau');
  }
- economy(t);campaign(t);
+ economy(t);campaign(t);normalizeRifts(t);
  if(t.forge&&!t.smith)throw Error('Schmied fehlt');
 }
-export function award(t,{id,rooms,boss,elite}){
+export function award(t,event){
+ if(t.rifts?.pending)return settle(t,event);
+ const {id,rooms,boss,elite}=event;
  if(t.expedition!==id||t.cleared||rooms<t.rooms)return;
  const count=rooms-t.rooms;
  t.rooms=rooms;t.wood+=count*3;t.stone+=count*2;t.iron+=count;
@@ -57,7 +60,9 @@ export function townAction(profile,action,id,now=Date.now()){
   h.bag.push(item);h.equipped.weapon=item.id;h.issued=true;return;
  }
  case 'plan':constructPlan(t,id);return;
- case 'depart':depart(t,id);t.expedition++;t.rooms=0;t.cleared=false;return;
+ case 'rift':return launch(t,id);
+ case 'monument':return build(t,id);
+ case 'depart':depart(t,id);t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
  case 'build':
   if(!t.smith||t.forge)throw Error('Bau nicht verfügbar.');
   pay(20,12,4,0);t.forge=true;return;

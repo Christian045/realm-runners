@@ -185,3 +185,6 @@
 #armory output{display:block;color:#ffdb97;min-height:24px}
 #armory summary{cursor:pointer;padding:12px 0;color:#9be2d6}
 @media(max-width:620px){#armory{padding:10px;font-size:14px}#armory>div{display:block}#armory>div nav{max-height:19dvh}#armory nav>*{flex:1 1 43%}}
+#town section>label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;flex-wrap:wrap}
+#town section>label select{max-width:100%;min-height:40px}
+#town section summary{color:#ffdc91;cursor:pointer;padding:9px 0}

@@ -123,6 +123,39 @@ const key='realm-runners-campaign-v2';
     }
     await go(360,102);await click('Palisade bauen');
     assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.built,key),[0]);
+    await click('Dimensionsportal');
+    const config=p.locator('#town section select');
+    await config.nth(0).selectOption(String(i));
+    await config.nth(1).selectOption(String(i%4));
+    await config.nth(3).selectOption('1');await config.nth(4).selectOption('1');
+    assert.ok(await p.locator('#town section button').filter({hasText:'Rangportal öffnen'}).isDisabled());
+    await config.nth(3).selectOption('2');
+    await config.nth(5).selectOption('1');
+    if(i===0)await p.screenshot({path:'test-output/rank-'+engine.name()+'.png'});
+    await click('Rangportal öffnen');
+    await p.waitForFunction(()=>window.testGame.rift?.rank===1&&window.testGame.mode==='playing');
+    await p.evaluate(()=>{
+     const g=window.testGame;
+     const rooms=g.dungeon.rooms.filter(v=>v.type===['boss','elite','combat','elite'][g.rift.goal]);
+     for(const room of rooms){
+      Object.assign(g.player,{x:room.cx,y:room.cy});g.entrance(room);
+      for(let j=0;j<1800&&!room.cleared;j++){
+       for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,100,{x:1,y:0});
+       g.update(1/60);
+       if(g.mode==='upgrade')g.selectUpgrade(g.upgradeChoices[0].id);
+      }
+      if(g.exitPortal)break;
+     }
+     if(!g.exitPortal)throw Error('Missing rank exit');
+     const {x,y}=g.exitPortal;
+     Object.assign(g.player,{x:x+105,y});for(let j=0;j<95;j++)g.update(1/60);
+     Object.assign(g.player,{x,y});g.update(1/60);
+    });
+    await enter();await p.reload();await enter();await go(360,102);await click('Dimensionsportal');
+    const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.rifts,key);
+    assert.equal(record.rank,2);assert.equal(record.wins,1);
+    assert.equal(record.log[0].region,i);assert.equal(record.log[0].goal,i%4);
+    assert.equal(record.log[0].iron,4+2*(5+[2,0,2,1][i%4]));
     assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
    }
   }finally{await browser.close()}

@@ -1,14 +1,15 @@
+import {goals,tasks,rewardText} from './endgame.js';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.105.0';
-import {heroMenu} from './hero-menu.js?v=0.105.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.105.0';
+import {settlement} from './town.js?v=0.106.0';
+import {heroMenu} from './hero-menu.js?v=0.106.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.106.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.105.0';
-import {Renderer} from './render.js?v=0.105.0';
+import {Game} from './game.js?v=0.106.0';
+import {Renderer} from './render.js?v=0.106.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -307,7 +308,10 @@ function refreshPanel(){
    btn('restart','NOCH EIN RUN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }
  if(game.forestId&&['paused','dead','victory'].includes(game.mode)){
-  panel.insertAdjacentHTML('afterbegin',(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':'')+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
+  const q=game.rift;
+  const report=q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
+   (game.mode==='victory'?rewardText(q,q.works):game.mode==='dead'?'Stadt und Rang bleiben erhalten.':q.done?'Rückportal betreten':tasks[q.goal])+'</p>':null;
+  panel.insertAdjacentHTML('afterbegin',(report??(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':''))+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
   panel.querySelector('[data-action="restart"]')?.remove();
  }
  // Screen-specific title sizing prevents long German headings from overflowing.
@@ -397,6 +401,10 @@ function updateHud(){
  hudExtras(game.player);
  $('hpFill').style.width=Math.max(0,hud.hp/hud.maxHp*100)+'%';
  $('roomText').textContent=(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
+ if(game.rift){
+  const q=game.rift;
+  $('roomText').textContent=q.done?'Rückportal':'R'+q.rank+' · '+['Boss','Elite','Kampf','Welle'][q.goal]+' '+q.count+'/'+q.need;
+ }
  $('coinText').innerHTML=hud.coins+' <span class="coin">◆</span>';
  $('inventoryBtn').textContent='RUCKSACK ('+hud.inventory+')';
  const aimFlask=game.player.kind==='alchemist';
