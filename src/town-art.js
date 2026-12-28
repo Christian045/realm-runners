@@ -1,4 +1,4 @@
-import {sites} from './settlement.js';
+import {sites} from './settlement.js?v=0.102.0';
 import {seeded} from './dungeon.js?v=0.101.0';
 
 export function townArt(){
@@ -74,8 +74,37 @@ export function townArt(){
  const base=c.getImageData(0,0,360,230);
  return (ctx,t,time)=>{
   c.putImageData(base,0,0);
+  const l=t.levels;
+  if(l.homes||t.stage>1)hut(62,175,t.stage>=4);
+  if(t.stage>=5){
+   for(let x=14;x<347;x+=8){
+    box(x,23,8,12,'#515861');box(x,20,5,4,'#899096');box(x,26,7,1,'#737982');
+   }
+  }
+  for(let i=0;i<l.homes;i++)hut([114,245,80,277,43,317][i],39,i%2);
+  if(l.store)for(let i=0;i<l.store;i++){
+   const x=22+8*(i%3),y=85-8*Math.floor(i/3);
+   box(x,y,8,8,'#40281c');box(x+1,y+1,6,6,'#ad7740');box(x+3,y+1,1,6,'#744326');
+  }
+  if(l.wood)for(let i=0;i<3+l.wood;i++)box(86,168-i*3,16,2,i%2?'#935733':'#d29558');
+  if(l.stone)for(let i=0;i<5+l.stone;i++)oval(235+i%4*6,186-Math.floor(i/4)*4,4,3,i%2?'#737982':'#a2a19b');
+  if(l.iron){
+   oval(326,159,15,12,'#60626a');box(318,151,16,10,'#161c29');
+   box(316,149,20,3,'#ba8548');box(317,152,2,10,'#82542e');box(333,152,2,10,'#82542e');
+  }
+  if(l.portal){lantern(151,70);lantern(209,70)}
+  if(l.market)for(let i=0;i<l.market;i++)oval(279+i*6,74,3,2,i%2?'#c45337':'#e9b64f');
+  if(t.stage>=6){lantern(113,131);lantern(247,131)}
+  if(t.stage===7)for(const x of [19,339]){box(x-5,8,11,45,'#85858a');box(x-3,12,6,32,'#852740');box(x-6,5,13,4,'#ffcb66')}
+  t.jobs.forEach((job,i)=>{
+   const x=Math.floor(({wood:104,stone:226,iron:321}[job]??(100+i*13))+Math.sin(time*.7+i)*8);
+   const y=(job?179:110)+(i%3)*6;
+   oval(x,y,5,2,'#192b29');box(x-3,y-9,6,8,['#398690','#b76a3c','#9276aa'][i%3]);
+   box(x-2,y-13,5,5,'#efbb83');box(x-3,y-15,6,3,'#563527');
+   box(x-2,y-2,2,3,'#362837');box(x+1,y-2,2,3,'#362837');
+  });
   if(t.forge){
-   hut(294,174,true);box(280,157,12,16,'#342128');box(281,162,10,10,'#e47027');box(283,166,6,6,'#ffe386');
+   hut(294,174,true);for(let i=0;i<l.forge;i++)box(282+i*4,153,3,3,"#ffd267");box(280,157,12,16,'#342128');box(281,162,10,10,'#e47027');box(283,166,6,6,'#ffe386');
    box(301,171,13,4,'#adb1ac');box(305,175,5,4,'#485262');
   }else for(let j=0;j<4;j++){box(274+j*12,155,3,21,'#9b7952');box(273,159+j*4,42,2,'#64452f')}
   if(t.smith){box(267,161,9,14,'#452e2c');box(268,156,7,7,'#e5af7a');box(267,155,9,3,'#844931');box(269,165,5,8,'#bf723c')}

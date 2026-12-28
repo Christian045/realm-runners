@@ -1,4 +1,4 @@
-import {roster,KEY,level,restoreGear} from './characters.js?v=0.101.0';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.102.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 

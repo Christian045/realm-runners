@@ -47,6 +47,20 @@ const key='realm-runners-campaign-v2';
     assert.ok(saved.town.forge);assert.equal(saved.heroes[0].bag[0].quality,1);
     await go(597,133);await click('5 Holz');await click('Zurück');
     await go(119,134);await click('Zurück');
+    // Supply construction materials in this isolated browser context.
+    await p.evaluate(k=>{
+     const profile=JSON.parse(localStorage.getItem(k));
+     Object.assign(profile.town,{wood:80,stone:80,iron:80});
+     localStorage.setItem(k,JSON.stringify(profile));
+    },key);
+    await p.reload();await enter();await go(125,330);
+    const build=label=>p.locator('#town article').filter({hasText:label}).locator('button').click();
+    await build('Wohnhäuser');await click('Stadt erweitern');await build('Holzfäller');
+    await click('Bewohner');
+    await p.locator('#town select').first().selectOption('wood');
+    await p.waitForSelector('#town section :text("12 Holz/h")');
+    await p.reload();await enter();await go(125,330);await click('Bewohner');
+    assert.equal(await p.locator('#town select').first().inputValue(),'wood');
     assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
    }
   }finally{await browser.close()}

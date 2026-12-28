@@ -1,4 +1,5 @@
-import {normalizeTown,townAction,award} from './settlement.js';
+import {produce} from './economy.js';
+import {normalizeTown,townAction,award} from './settlement.js?v=0.102.0';
 import {CLASSES} from './data.js';
 import {defaultProgress,normalizeProgress} from './progression.js';
 import {ITEM_BASES,RARITIES,equipItem} from './loot.js';
@@ -21,7 +22,7 @@ function validateBag(bag,kind,allIds){
    check(/^[\w-]{1,120}$/.test(item.id)&&typeof item.id==='string'&&!allIds.has(item.id));
    check(typeof item.name==='string'&&item.name.length<120&&!/[<>&"]/.test(item.name)&&number(item.level));
    check(Object.hasOwn(RARITIES,item.rarity)&&(!item.affix||Object.hasOwn(AFFIXES,item.affix))&&(!item.setId||Object.hasOwn(ITEM_SETS,item.setId)));
-   check(number(item.quality??0)&&(item.quality??0)<=3);
+   check(number(item.quality??0)&&(item.quality??0)<=9);
    check(number(item.forges??0)&&Object.values(item.stats).every(Number.isFinite));
    allIds.add(item.id);item.classes=base.classes;items.set(item.id,item);
   }
@@ -29,7 +30,7 @@ function validateBag(bag,kind,allIds){
 }
 function validate(p){
  normalizeTown(p.town);
- check(p.version===2&&number(p.revision)&&number(p.town.gold)&&p.town.stage===1&&Array.isArray(p.heroes));
+ check(p.version===2&&number(p.revision)&&number(p.town.gold)&&Array.isArray(p.heroes));
  check(Array.isArray(p.stash)&&p.stash.length<=60);
  const ids=new Set();
  const allIds=new Set();
@@ -45,7 +46,7 @@ function validate(p){
  check(p.active===null||ids.has(p.active));
  return p;
 }
-export function roster(storage){
+export function roster(storage,clock=Date.now){
  let raw=storage.getItem(KEY);
  const parse=s=>{check(typeof s==='string'&&s.length<2000000);return validate(JSON.parse(s))};
  let state=raw===null?{version:2,revision:0,active:null,heroes:[],stash:[],town:{stage:1,gold:0},imported:false}:parse(raw);
@@ -90,11 +91,12 @@ export function roster(storage){
   remove(id){commit(p=>{check(p.heroes.some(h=>h.id===id));p.heroes=p.heroes.filter(h=>h.id!==id);if(id===p.active)p.active=null})},
   restore(s){const data=parse(s);commit(p=>Object.assign(p,data))},
   backup(){return storage.getItem(KEY+'.backup')},
-  town(action,id){commit(p=>townAction(p,action,id))},
+  town(action,id){commit(p=>townAction(p,action,id,clock()))},
   save(progress,player,reward){
    commit(p=>{
     const h=p.heroes.find(h=>h.id===p.active);
     check(h.kind===progress.selectedClass);
+    if(p.town.jobs.length)produce(p.town,clock());
     if(reward)award(p.town,reward);
     p.town.gold=progress.gold;h.progress=normalizeProgress(progress);h.progress.gold=0;
     if(player){

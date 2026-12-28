@@ -1,6 +1,8 @@
-import {sites,walkable} from './settlement.js';
+import {council} from './council.js';
+import {stages} from './economy.js';
+import {sites,walkable} from './settlement.js?v=0.102.0';
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js';
+import {townArt,labels} from './town-art.js?v=0.102.0';
 
 export function route(p,x,y){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -27,8 +29,9 @@ export function settlement(heroes,game,renderer,input){
  let t,art,player,near,path=[],destination,keys=new Set();
  const update=()=>{
   t=book.state.town;progress.gold=t.gold;
+  ui.querySelector('strong').textContent='Aschenwacht · '+stages[t.stage];
   ui.querySelector('span').textContent='Holz '+t.wood+' · Stein '+t.stone+' · Eisen '+t.iron+' · Gold '+t.gold;
-  ui.querySelector('p').textContent=!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Verbessere deine Waffe oder erkunde den Wald erneut.';
+  ui.querySelector('p').textContent=!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Am Rathaus im Südwesten baust du die Stadt aus und verteilst Arbeit.';
  };
  function command(action,id){
   book.town(action,id);update();
@@ -37,7 +40,8 @@ export function settlement(heroes,game,renderer,input){
  ui.querySelector('header button').onclick=leave;
  ui.onclose=()=>{keys.clear();input.resetTransient();game.notify()};
  ui.oncancel=e=>{if(!card.hidden){e.preventDefault();card.hidden=true}};
- function show(s){
+ function show(s,tab='Ausbau'){
+  if(s?.id==='hall')command('tick');
   if(!s)return;
   keys.clear();path=[];destination=null;card.hidden=false;card.replaceChildren();
   const h=book.active;
@@ -48,7 +52,9 @@ export function settlement(heroes,game,renderer,input){
   line(s.name,'h2');
   button('Zurück',()=>card.hidden=true).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
-  if(s.id==='portal'){
+  if(s.id==='hall'){
+   council(card,t,command,next=>show(s,next),tab);
+  }else if(s.id==='portal'){
    line('Verfluchter Wald · 8 Räume. Besiege den Boss und betrete das Rückportal. Gesicherte Beute bleibt auch bei einer Niederlage erhalten.');
    button('Wald betreten',()=>{
     command('depart');leave();game.tower=false;game.endless=false;game.runMode='normal';
@@ -56,7 +62,7 @@ export function settlement(heroes,game,renderer,input){
    });
   }else if(s.id==='market'){
    line('Baustoffe · je 10 Gold');
-   buy('5 Holz','wood');buy('5 Stein','stone');buy('2 Eisen','iron');
+   buy((5+t.levels.market)+' Holz','wood');buy((5+t.levels.market)+' Stein','stone');buy((2+t.levels.market)+' Eisen','iron');
   }else if(s.id==='chest'){
    line('Gemeinsames Lager · '+book.state.stash.length+'/60');
    for(const [items,take] of [[h.bag,false],[book.state.stash,true]])for(const item of items){
@@ -72,17 +78,16 @@ export function settlement(heroes,game,renderer,input){
    line(t.smith?'„Mit einer Esse kann ich deine Waffen verstärken.“':'Der Schmied wird im Wald gefangen gehalten.');
    line('Schmiede · 20 Holz, 12 Stein, 4 Eisen');
    if(t.smith)buy('Schmiede errichten','build');
-  }else if(s.id==='hall'){
-   line('Stufe I · Lager · Schmiede errichtet. Der Schmied wartet im Südosten.');
+
   }else{
-   line('Schärfen · +2 Schaden für 3 Eisen und 15 Gold. Maximal dreimal pro Waffe.');
+   line('Schärfen · +2 Schaden für 3 Eisen und 15 Gold. Maximal '+(3+t.levels.forge)+' Mal pro Waffe.');
    const weapons=h.bag.filter(i=>i.slot==='weapon');
    if(!weapons.length)line('Lege eine Waffe vom Lager in deinen Rucksack.');
    for(const w of weapons){
     const equipped=w.id===h.equipped.weapon;
-    line(w.name+' · '+w.stats.damage+' Schaden · Qualität '+(w.quality||0)+'/3'+(equipped?' · angelegt':''));
+    line(w.name+' · '+w.stats.damage+' Schaden · Qualität '+(w.quality||0)+'/'+(3+t.levels.forge)+(equipped?' · angelegt':''));
     if(!equipped)buy('Anlegen','equip',w.id);
-    if((w.quality||0)<3)buy('Schärfen','sharpen',w.id);
+    if((w.quality||0)<3+t.levels.forge)buy('Schärfen','sharpen',w.id);
    }
   }
   line('','output');card.scrollTop=0;
@@ -101,8 +106,13 @@ export function settlement(heroes,game,renderer,input){
  };
  ui.onkeyup=e=>keys.delete(e.code);
  window.addEventListener('blur',()=>keys.clear());
+ let nextTick=0;
  function tick(dt,time){
   if(!ui.open)return;
+  if(time>nextTick&&t.jobs.some(Boolean)){
+   nextTick=time+30;
+   try{command('tick')}catch(e){ui.querySelector('p').textContent=e.message}
+  }
   const p=player,fromX=p.x,fromY=p.y;
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
   const dx=path.length?path[0].x-p.x:pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');

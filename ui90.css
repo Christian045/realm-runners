@@ -134,3 +134,13 @@
 #town .backTown{position:absolute;right:9px;top:7px}
 #town output{display:block;color:#ffca88}
 @media(max-height:500px){#town{padding:4px;font-size:12px}#town canvas{width:min(100%,calc((100dvh - 116px)*1.565))}#town button{padding:5px}#town p{font-size:12px;margin:3px}}
+#town section article,#town section label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:10px 0;border-top:1px solid #485853}
+#town article b{color:#ffdc91}
+#town article div,#town article small{grid-column:1;font-size:13px}
+#town article small{color:#c3d3cc}
+#town article button{grid-area:1/2/4/3}
+#town button:disabled{opacity:.55;cursor:default}
+#town nav button[aria-pressed=true]{background:#815632}
+#town nav{margin-top:14px}
+#town select{background:#1c3539;color:#ffe4ae;padding:8px;border:1px solid #aa8c54;border-radius:4px}
+#town section{overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box}
