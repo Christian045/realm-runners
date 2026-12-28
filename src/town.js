@@ -31,6 +31,15 @@ export function route(p,x,y,area=0){
  const path=[];for(let n=best;n.parent;n=n.parent)path.unshift(n);
  return path;
 }
+// Follow each bend before consuming the remaining distance in this frame.
+export function followRoute(p,path,budget){
+ while(path.length&&budget>0){
+  const n=path[0],x=n.x-p.x,y=n.y-p.y,d=Math.hypot(x,y);
+  if(d)p.direction={x:x/d,y:y/d};
+  if(d>budget){p.x+=x*budget/d;p.y+=y*budget/d;break}
+  p.x=n.x;p.y=n.y;budget-=d;path.shift();
+ }
+}
 export function settlement(heroes,game,renderer,input){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
@@ -231,7 +240,7 @@ export function settlement(heroes,game,renderer,input){
  };
  ui.onkeyup=e=>keys.delete(e.code);
  window.addEventListener('blur',()=>keys.clear());
- let nextTick=0,nextBackdrop=0;
+ let nextTick=0,nextBackdrop=0,frame;
  function tick(dt,time){
   if(!ui.open)return;
   if(time>nextTick&&t.jobs.some(Boolean)){
@@ -245,14 +254,11 @@ export function settlement(heroes,game,renderer,input){
   }
   const p=player,fromX=p.x,fromY=p.y;
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-  const dx=path.length?path[0].x-p.x:pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
-  const dy=path.length?path[0].y-p.y:pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-  const length=Math.hypot(dx,dy),step=Math.min(208*dt,path.length?length:Infinity);
-  if(path.length&&length<=step+.01&&card.hidden){
-   // Anchor at the actual waypoint, including a zero-length step after a new tap.
-   const node=path.shift();
-   if(length)p.direction={x:dx/length,y:dy/length};
-   p.x=node.x;p.y=node.y;
+  const dx=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
+  const dy=pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
+  const length=Math.hypot(dx,dy),step=208*dt;
+  if(path.length&&card.hidden){
+   followRoute(p,path,step);
   }else if(length&&card.hidden){
    p.direction={x:dx/length,y:dy/length};
    const x=p.x+p.direction.x*step,y=p.y+p.direction.y*step;
@@ -274,7 +280,13 @@ export function settlement(heroes,game,renderer,input){
   const h=Math.round(w/Math.max(.1,aspect));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false}
   view=camera(p,inside(),w,h);
-  border(ctx,view,area,time);
+  if(inside()){
+   if(!frame||frame.width!==w||frame.height!==h||frame.area!==area){
+    frame=document.createElement('canvas');frame.width=w;frame.height=h;frame.area=area;
+    border(frame.getContext('2d'),view,area,time);
+   }
+   ctx.drawImage(frame,0,0);
+  }else border(ctx,view,area,time);
   const visible=(inside()?[area]:exterior).filter(i=>{
    const o=origin(i);return o.x<view.x+w&&o.x+720>view.x&&o.y<view.y+h&&o.y+460>view.y;
   });
@@ -299,8 +311,13 @@ export function settlement(heroes,game,renderer,input){
    ctx.restore();
   }
   painter.player(p,time);ctx.restore();
-  act.dataset.target=near?.id||'';act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Ziel gehen';
-  canvas.dataset.view=view.x+','+view.y;canvas.dataset.walking=String(!!path.length);
+  const target=near?.id||'',label=near?near.name+' · E':'Zum Ziel gehen';
+  if(act.dataset.target!==target)act.dataset.target=target;
+  if(act.disabled!==!near)act.disabled=!near;
+  if(act.textContent!==label)act.textContent=label;
+  const offset=view.x+','+view.y,walking=String(!!path.length);
+  if(canvas.dataset.view!==offset)canvas.dataset.view=offset;
+  if(canvas.dataset.walking!==walking)canvas.dataset.walking=walking;
  }
  function enter(){
   if(!hero)return;

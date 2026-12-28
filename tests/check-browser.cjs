@@ -3,7 +3,7 @@
 module.exports=async function checkBrowser(engine,check){
  for(let attempt=1; ;attempt++){
   const mobile=engine.name()==='webkit';
-  const browser=await engine.launch(mobile?{env:{...process.env,WEBKIT_DISABLE_DMABUF_RENDERER:'1'}}:{});
+  const browser=await engine.launch(mobile?{env:{...process.env,WEBKIT_DISABLE_DMABUF_RENDERER:'1',WEBKIT_DISABLE_COMPOSITING_MODE:'1'}}:{});
   const errors=[];
   try{
    const p=await browser.newPage(mobile?{viewport:{width:390,height:844},hasTouch:true}:{});

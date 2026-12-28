@@ -71,3 +71,13 @@ test('solo scaling, group roster, independent spawns',()=>{
   assert.ok(heroes.every(h=>d.canMove(h.x,h.y,14)));
  }
 });
+
+import {followRoute} from '../src/town.js';
+test('town movement follows the same bends at 20 and 120 fps',()=>{
+ for(const fps of [20,30,60,120]){
+  const p={x:0,y:0};
+  const path=Array.from({length:36},(_,i)=>i<16?{x:(i+1)*8,y:0}:{x:128,y:(i-15)*8});
+  for(let n=0;n<fps;n++)followRoute(p,path,208/fps);
+  assert.ok(Math.abs(p.x-128)<.001&&Math.abs(p.y-80)<.001);
+ }
+});
