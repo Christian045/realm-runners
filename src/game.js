@@ -1,7 +1,10 @@
-import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js';
+import {hitPower,dashPower,trophy,regional} from './relics.js';
+import {describeStats,itemValue} from './loot.js?v=0.120.0';
+import {foes,tuneRoute,taskPending,hazards} from './odyssey.js';
+import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.120.0';
 import {begin,tune,advance,result} from './endgame.js';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js';
-import {rollGear} from './workshop.js';
+import {rollGear} from './workshop.js?v=0.120.0';
 import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
 import {breakNearby} from './scenery.js?v=0.81.1';
@@ -23,7 +26,7 @@ import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
-import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.104.0';
+import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.120.0';
 import {hasAffix,onDash,beforeHit,afterHit,onHurt,onKill,statusTick} from './affixes.js?v=0.21.0';
 import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challengeScale,challengeReward,awardAchievements} from './motivation.js?v=0.21.0';
 import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.84.0';
@@ -68,7 +71,7 @@ export class Game {
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
  notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone,step:this.journey?.step,returned:this.mode==='victory'&&!!this.journey&&objective(this).done,result:result(this)}:null):saveProgress(this.progress)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone,step:this.journey?.step,leg:this.journey?.leg,side:this.questDone&&this.dungeon?.rooms.some(r=>r.type==='treasure'&&r.cleared),returned:this.mode==='victory'&&!!this.journey&&objective(this).done,result:result(this)}:null):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -183,12 +186,12 @@ export class Game {
   this.mode='playing';this.notify();return true;
  }
  logLoot(item,where){
-  this.lootLog??=[];this.lootLog.unshift({name:item.name,rarity:item.rarity,level:item.level,where});
+  this.lootLog??=[];this.lootLog.unshift({name:item.name,rarity:item.rarity,level:item.level,where,stats:describeStats(item),item});
   if(this.lootLog.length>30)this.lootLog.pop();
  }
- dropGear(x,y,rare=false,bossLoot=false){
+ dropGear(x,y,rare=false,bossLoot=false,prize=false){
   const item=this.progress.persist?rollGear(this.random,this.journey?Math.min(10,this.region.id+this.journey.step+this.clearCount):this.clearCount,this.player.kind,rare,bossLoot,this.player.target||this.journey?.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
-  if(this.journey&&bossLoot)item.name+=' · '+this.region.material;
+  if(this.journey&&(bossLoot||prize||rare&&this.random()<.25))regional(item,this.region.id);
   if(this.rift){
    this.rift.drops++;
    if(['legendary','mythic'].includes(item.rarity))this.rift.legendary++;
@@ -198,7 +201,7 @@ export class Game {
   return item;
  }
  start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null,mission=null){
-  this.journey=mission?{...chapter(regionId,mission.step),stock:mission.stock}:null;
+  this.journey=mission?{...chapter(regionId,mission.step,mission.leg,mission.mode),stock:mission.stock,recycle:mission.recycle??0}:null;
   this.lootLog=[];this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
@@ -230,6 +233,12 @@ export class Game {
     statuses:{poison:0,burn:0,stun:0,slow:0,rot:0,mark:0,markSource:null}};
   this.progress.restore?.(this.player);
   if(this.region)applyPlans(this.player,built);
+  if(mission){
+   const bonus=(mission.shield?6:0)+(mission.patrons?.[0]||0)*2;
+   this.player.hp+=bonus;this.player.maxHp+=bonus;
+   this.player.speed+=(mission.patrons?.[1]||0)*3;
+   this.player.damage+=mission.patrons?.[2]||0;
+  }
   if(mission?.meal){this.player.hp+=15;this.player.maxHp+=15}
   applyTalents(this.player,this.progress);
   applySpecialization(this.player,specializationUnlocked(this.progress,this.specialization)?this.specialization:'standard');
@@ -343,12 +352,13 @@ export class Game {
  spawnRoom(room){
   const boss=room.type==='boss';
   if(room.hoard)this.createEffect('text',room.cx,room.cy-150,'Schatzwache · Bonusbeute','#ffe58c',2);
-  const eliteRoom=room.hoard||room.type==='elite';
+  const eliteRoom=room.task==='hunt'||room.hoard||room.type==='elite';
   const plan=this.tower?towerEncounterPlan(this.floorDepth,room.type,this.random()):null;
   const floorProfile=this.tower?towerFloorProfile(this.floorDepth):null;
   const normalPlan=!this.tower&&!boss?normalEncounterPlan(room,this.clearCount,this.random()):null;
   if(this.journey&&normalPlan){
    const roster=['mushroom','bulwark','burrower','wraith','sentinel','hexer'];
+   normalPlan.biome=foes[this.region.id];
    if(eliteRoom)normalPlan.lead=roster[this.region.id];
    else if(this.journey.step===1)normalPlan.vanguard=roster[this.region.id];
    else if(this.journey.step===2&&room.encounterTier>=2)normalPlan.reinforcements++;
@@ -414,7 +424,7 @@ export class Game {
     specialCooldown:this.tower?Math.max(.45,1.5-this.floorDepth*.11)+i*.13:null,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0},
     ...(boss?{arrival:.72,boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
-   tune(this.rift,this.enemies.at(-1));
+   tune(this.rift,this.enemies.at(-1));tuneRoute(this,this.enemies.at(-1),room);
   }
   if(boss&&this.region){
    const e=this.enemies.at(-1);e.boss.name=this.region.boss;e.campaignArt=[2,4,5,9,10,11][this.region.id];
@@ -453,7 +463,7 @@ export class Game {
      1+(normalPlan?.tier||0)*.055)*challengeScale(this),elite:false,eliteMod:null,
     eliteShot:2,spawnIndex:8+i,cooldown:.49+i*.13,specialCooldown:.75+i*.2,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0}});
-   tune(this.rift,this.enemies.at(-1));
+   tune(this.rift,this.enemies.at(-1));tuneRoute(this,this.enemies.at(-1),room);
    this.createEffect('ring',point.x,point.y,'#ffb486',.72,43);spawned++;
   }
   if(spawned)this.createEffect('text',room.cx,room.cy-119,'VERSTÄRKUNG!','#ffc29f',.95);
@@ -542,6 +552,10 @@ export class Game {
  collectGear(drop){
   const p=this.player;
   if(drop.picked)return true;
+  if(this.journey?.recycle&&!drop.item.locked&&drop.item.origin==null&&itemValue(drop.item).shards<=this.journey.recycle){
+   p.shards=(p.shards||0)+itemValue(drop.item).shards;this.logLoot(drop.item,'Zerlegt');
+   drop.picked=true;this.saveStatistics();return true;
+  }
   if(p.inventory.length>=18){
    if(this.progress.deposit){
     if(drop.retryAt>performance.now())return false;
@@ -576,12 +590,13 @@ export class Game {
    if(this.exitPortal.arming===0&&this.exitPortal.ready&&distance(this.player,this.exitPortal)<36){
     // A portal triggers at 36 px, before the 30 px pickup radius.
     // Secure the one promised chapter item, even if the boss died in another room.
-    const prize=this.journey?.prize;
+    for(const prize of [this.journey?.trophy,this.journey?.prize]){
     const drop=prize&&this.loot.find(v=>v.item===prize&&!v.picked);
     if(drop&&!this.collectGear(drop)&&!this.exitPortal.warned){
      this.exitPortal.warned=true;this.exitPortal.ready=false;
      this.createEffect('text',this.player.x,this.player.y-105,'Lager voll · Platz schaffen oder erneut ohne Beute eintreten','#ffb381',5);
      return;
+    }
     }
     this.exitPortal=null;this.finish(true);return;
    }
@@ -634,7 +649,7 @@ export class Game {
    locomotionDash=true;
    p.dashTimer=.18;p.dashCooldown=(p.specialization==='ranger'?.75:1.05)*(hasSet(p,'tempest')?.84:1);p.invulnerable=Math.max(p.invulnerable,.26);
    this.createEffect('burst',p.x,p.y,CLASSES[p.kind].color,.25,20);
-   onDash(this);onBuildDash(this);this.playSound('dash');
+   onDash(this);onBuildDash(this);dashPower(p);this.playSound('dash');
   }
   if(p.dashTimer>0){
    this.move(p,p.dashVector.x*690*dt,p.dashVector.y*690*dt);
@@ -699,6 +714,7 @@ export class Game {
   if(this.mode!=='playing')return;
   this.updateProjectiles(dt);
   towerRoomHazard(this,dt);
+  if(this.journey)hazards(this,dt);
   this.updateHazards(dt);
   if(this.mode!=='playing')return;
   for(const drop of this.loot)if(!drop.picked&&distance(drop,p)<30){
@@ -734,6 +750,7 @@ export class Game {
    if(pending.waveTimer<=0)this.spawnReinforcements(pending);
   }
   if(pending&&!pending.reinforcements&&!this.enemies.some(e=>e.hp>0&&e.homeRoom===pending.id)){
+   if(this.journey&&taskPending(this,pending,dt))return;
    if(advance(this,pending))return;
    pending.cleared=true;this.clearCount++;
    if(this.rift){
@@ -1094,7 +1111,7 @@ export class Game {
   if(options.companion&&e.sigilTime>0)d*=this.standardDungeon&&this.servant?.kind==="bat" ? 1.18 : 1.28;
   if(proc){
    d=towerRelicDamage(this,e,d);d=towerEnemyDamage(e,d,dir);d=encounterMitigation(e,d,dir);
-   d*=buildDamageFactor(p,options);
+   d*=buildDamageFactor(p,options)*hitPower(p,e);
   }
   if(this.standardDungeon){
    if(p.kind==='alchemist'&&e.type==='boss'&&options.magic){
@@ -1175,7 +1192,11 @@ export class Game {
   recordEnemyKill(this.progress.statistics,this.runStatistics,e.type,bossName);
   if(e.type==='boss'){
    const loot=this.dropGear(e.x+38,e.y+18,true,true);
-   if(this.journey)this.journey.prize=loot;
+   if(this.journey){
+    const relic=trophy(this.random,this.player.kind,this.region.id);
+    this.journey.prize=loot;this.journey.trophy=relic;
+    this.loot.push({x:e.x-40,y:e.y,type:'gear',item:relic,picked:false});
+   }
    for(const add of this.enemies)if(add!==e&&add.homeRoom===e.homeRoom)add.hp=0;
    this.projectiles=this.projectiles.filter(p=>!p.hostile);
   }
@@ -1184,7 +1205,7 @@ export class Game {
   if(e.elite){
    this.progress.eliteKills=(this.progress.eliteKills||0)+1;
    this.dropGear(e.x+25,e.y,true);
-  }else if(e.type!=='boss'&&this.random()<(this.tower?.08:.065))this.dropGear(e.x+18,e.y);
+  }else if(e.type!=='boss'&&this.random()<(this.tower?.08:this.journey?.022:.065))this.dropGear(e.x+18,e.y);
   if(this.random()<.19)this.loot.push({x:e.x+14,y:e.y+8,type:'heal',value:18,picked:false});
   if(e.eliteMod==='volatile'){
    this.hazards.push({x:e.x,y:e.y,radius:105,time:.48,maxTime:.48,damage:27});
@@ -1578,13 +1599,14 @@ export class Game {
   if(this.tower)this.progress.towerBest=Math.max(this.progress.towerBest||0,won?TOWER_LENGTH:this.floorDepth-1);
   this.progress.deepestFloor=Math.max(this.progress.deepestFloor||1,this.floorDepth);
   const reward=this.tower&&won?550:won?120:0;
-  const earned=this.journey?(won?this.journey.gold:0)+Math.floor(Math.min(45,this.runCoins)*(won?1:.4)):
-   this.rift?(won?30+this.rift.rank*2:0)+Math.floor(Math.min(45,this.runCoins)*(won?1:.4)):
+  const earned=this.journey?(won?this.journey.gold:0)+Math.floor(Math.min(22,this.runCoins)*(won?1:.4)):
+   this.rift?(won?30+this.rift.rank*2:0)+Math.floor(Math.min(22,this.runCoins)*(won?1:.4)):
+   this.progress.persist?challengeReward((won?(this.tower?115:27):0)+Math.floor(Math.min(this.tower?110:40,this.runCoins)*(won?1:.35)),this.runMode):
    challengeReward(won?this.runCoins+reward:Math.floor(this.runCoins*.65),this.runMode);
   this.progress.gold+=earned;
   this.progress.bestRooms=Math.max(this.progress.bestRooms,this.clearCount);
   this.achievementsEarned=awardAchievements(this.progress);
-  if(this.journey||this.rift)this.achievementsEarned=this.achievementsEarned.map(a=>{
+  if(this.progress.persist)this.achievementsEarned=this.achievementsEarned.map(a=>{
    const reward=Math.ceil(a.reward/4);this.progress.gold-=a.reward-reward;return {...a,reward};
   });
   this.earnedGold=earned+this.achievementsEarned.reduce((n,a)=>n+a.reward,0);

@@ -1,4 +1,4 @@
-import {names,plans} from './economy.js';
+import {names,plans} from './economy.js?v=0.120.0';
 import {regions} from './campaign.js';
 
 const people=[
@@ -13,26 +13,48 @@ export function daylight(ms){
  const hour=(ms/30000+8)%24;
  return {hour:Math.floor(hour),dark:Math.min(1,Math.max(0,(Math.abs(hour-12)-4)/3))};
 }
-export function residents(t,area,time){
+const memories=[
+ 'Ich habe das erste Dach hier gedeckt. Im Gebälk steckt noch mein Glückspfennig.',
+ 'Früher bin ich mit der Fähre gefahren. Seit der Flut lerne ich schwimmen.',
+ 'Heute waren wieder Pfotenabdrücke am Brunnen. Ich stelle Milch raus.',
+ 'Mein Vater bewachte den Pass. Seine Karte endet ausgerechnet im Eis.',
+ 'Ich färbe Wolle mit den Beeren am Kai. Die blauen wachsen nur bei Regen.',
+ 'Borin hat mir die Narbe am Daumen eingebracht. Er sagt, jetzt sei ich Lehrling.',
+ 'Als die Glocken verstummten, habe ich ihre Melodie aufgeschrieben.',
+ 'Ich bringe Rika jeden Morgen ihre Pilze. Die mit den Punkten lasse ich stehen.',
+ 'Die Minenlampen waren mein Entwurf. Eine brennt noch unten am Schacht.',
+ 'Im alten Turm habe ich eine Flaschenpost gefunden. Sie war an mich adressiert.',
+ 'Meine Schwester schickt Briefe aus dem Sumpf. Auf einmal duften sie nach Schnee.',
+ 'Ich schnitze kleine Schiffe für die Kinder. Eines ist gestern zurückgesegelt.'
+];
+export function residents(t,area,time,hour=daylight(Date.now()).hour){
  const list=[];
- function walk(index,person,lane,offset){
-  const cycle=(time*(20+index%4*3)+offset)%1120;
-  const x=88+Math.min(544,cycle,1120-cycle),y=lane;
+ function walk(index,person,lane,offset,base=82,width=552){
+  const cycle=(time*(20+index%4*3)+offset)%(2*width);
+  const x=base+Math.min(cycle,2*width-cycle);
+  const y=lane+Math.sin((x-base)/width*Math.PI)*9;
   const [name,role,say,ask,answer]=person;
-  list.push({id:'person',name,role,say,ask,answer,x,y,index,flip:cycle>560});
+  list.push({id:'person',name,role,say,ask,answer,x,y,index,flip:cycle>width});
  }
- if(area===2){walk(3,people[3],221,70);walk(1,people[1],240,315);return list}
- if(area){
-  for(let i=3;i<6;i++)walk(i,people[i],i===4?401:215,(i-3)*232);
- }else{
-  walk(0,people[0],219,80);walk(1,people[1],400,410);
-  if(t.smith)walk(2,people[2],200,350);
+ if(area===0){
+  walk(0,people[0],219,80);
+  if(hour>=6&&hour<19)walk(1,people[1],193,45,473,150);
+  if(t.smith)walk(2,people[2],389,20,418,191);
+ }else if(area===1){
+  if(hour>=6&&hour<19)walk(3,people[3],199,50,428,206);
+  walk(4,people[4],387,44,90,201);walk(5,people[5],201,150,79,240);
+ }else if(area===2&&(hour>=19||hour<6)){
+  walk(3,people[3],221,70);walk(1,people[1],240,315);
+ }else if(area===4){
+  walk(19,['Siv','Kapitänin','Die Laterne zeigt nach Osten. Das Meer liegt im Süden.','Was ist dort?','Ein zweiter Himmel unter dem Wasser. Frag am Leuchtturm nach den Bauplänen.'],212,300);
  }
  t.jobs.forEach((job,i)=>{
-  if(i%2!==area)return;
-  const role=job?plans[job][0]:'Bewohner';
-  walk(i+6,[names[i],role,['Das erste Dach hier habe ich mit eigenen Händen gedeckt.','Ich sammle die Funken am Feuer. Sie bleiben in der Flasche bis zum Morgen.','Heute früh war die Brücke voller kleiner Pfotenabdrücke.'][i%3],
-   'Wie läuft es, '+names[i]+'?',job?'Ich arbeite hier im Betrieb für '+plans[job][2]+'. Sieh im Rathaus nach unserem Ertrag.':'Ich suche noch Arbeit. Im Rathaus kannst du mir einen Platz zuweisen.'],i%4<2?232:385,136+i*79);
+  const working=hour>=7&&hour<18;
+  const location=hour>=18&&hour<22?2:working&&job?({wood:3,stone:4,iron:0})[job]:3;
+  if(area!==location)return;
+  const duty=working&&job?'Schicht · '+plans[job][0]:area===2?'Feierabend bei Rika':hour<7||hour>=22?'Heimweg':'Im Wohnhof';
+  const base=area===2?93:working&&job?({wood:78,stone:271,iron:445})[job]:72+i%3*181;
+  walk(i+6,[names[i],duty,memories[i],'Was steht morgen an?',job?'Um sieben beginnt meine Schicht. Wir liefern '+plans[job][2]+'. Abends triffst du mich am Tresen.':'Ich suche noch Arbeit. Im Rathaus kannst du mir einen Platz zuweisen.'],i%2?231:196,i*71,base,area===2?517:155);
  });
  return list;
 }

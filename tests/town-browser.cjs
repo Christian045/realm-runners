@@ -39,10 +39,11 @@ const key='realm-runners-campaign-v2';
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
     async function go(x,y,bridge=false){
      const map=p.locator('#town > canvas');await map.waitFor();
-     await p.evaluate(()=>document.fonts.ready.then(()=>true));
+     await p.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))));
      await map.scrollIntoViewIfNeeded();
      const b=await map.boundingBox();
-     const pos={x:x*b.width/720,y:y*b.height/460};
+     const [cx,cy]=(await map.getAttribute('data-view')).split(',').map(Number);
+     const pos={x:(x-cx)*b.width/720,y:(y-cy)*b.height/460};
      if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
      if(!bridge)await p.waitForSelector('#town section:not([hidden])');
      if(i===0&&x===360&&y===139)await p.screenshot({path:'test-output/tresen-'+engine.name()+'.png'});
@@ -51,11 +52,17 @@ const key='realm-runners-campaign-v2';
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
     if(i===0)await p.screenshot({path:'test-output/taverne-'+engine.name()+'.png'});
     await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
+    await travel('homes');await click('Zurück');
+    await p.waitForSelector('#town header strong:text("Wohnviertel")');
+    await travel('captain');await click('Auftrag annehmen');
+    await p.waitForSelector('#town header strong:text("Hafen")');
     await travel('portal');
+    await go(120,130);
     assert.equal(await p.locator('#town .worlds button').count(),6);
     if(i===0)await p.screenshot({path:'test-output/portal-'+engine.name()+'.png'});
     await click('Abgrund');assert.equal(await p.locator('.embark').count(),0);
-    await click('Verfluchter Wald');await click('Wald betreten');
+    await click('Verfluchter Wald');
+    await click(['Geschichte','Abenteuer','Verderbnis'][i%3]);await click('Wald betreten');
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
     await p.waitForSelector('#skillR',{state:'visible'});
     if(engine===webkit)await p.tap('#skillR');else await p.keyboard.press('r');
@@ -64,10 +71,11 @@ const key='realm-runners-campaign-v2';
      const g=window.testGame;
      if(!g.forestId||g.dungeon.rooms.length<10)throw Error('wrong dungeon');
      const rooms=g.dungeon.rooms.filter(v=>v.type==='combat');
-     if(g.journey.step)rooms.push(g.dungeon.rooms.find(v=>v.type===(g.journey.step===1?'elite':'boss')));
+     if(g.journey.kind==='warden'||g.journey.kind==='boss')rooms.unshift(g.dungeon.rooms.find(v=>v.type===(g.journey.step===1?'elite':'boss')));
+     rooms.sort((a,b)=>Number(!!b.task)-Number(!!a.task));
      for(const room of rooms){
       if(g.exitPortal)break;
-      if(g.journey.step&&room.type==='combat'&&g.clearCount>=g.journey.need)continue;
+
       Object.assign(g.player,{x:room.cx,y:room.cy});g.entrance(room);
       if(room.type==='boss'&&!g.getActiveBoss())throw Error('missing boss');
       for(let j=0;j<1200&&!room.cleared;j++){
@@ -105,8 +113,8 @@ const key='realm-runners-campaign-v2';
     assert.equal(saved.heroes[0].bag[0].mods[0].key,'damage');
     assert.equal(saved.heroes[0].bag[0].stats.damage,7);
     assert.ok(saved.town.forge);assert.equal(saved.heroes[0].bag[0].quality,1);
-    await go(597,133);await click('5 Holz');await click('Zurück');
-    await go(119,134);await click('Zurück');
+    await travel('market');await click('5 Holz');await click('Zurück');
+    await travel('chest');await click('Zurück');
     // Supply construction materials in this isolated browser context.
     await p.evaluate(k=>{
      const profile=JSON.parse(localStorage.getItem(k));
@@ -123,14 +131,24 @@ const key='realm-runners-campaign-v2';
     assert.equal(await p.locator('#town select').first().inputValue(),'wood');
     await p.reload();await enter();
     await travel('inn');await go(360,139);await click('Eintopf');await click('Zurück');
-    for(let n=1;n<18;n++){
-     await travel('portal');await p.click('#town .embark');
+    // The Node campaign plays all 108 stages per hero. Here load each chapter's
+    // last checkpoint to exercise choices, bosses and transitions through the UI.
+    for(let n=0;n<18;n++){
+     await p.evaluate(k=>{
+      const profile=JSON.parse(localStorage.getItem(k));
+      profile.town.atlas.leg=5;
+      localStorage.setItem(k,JSON.stringify(profile));
+     },key);
+     await p.reload();await enter();await travel('atlas');
+     if(n%3===2)await p.click('#town [data-choice="'+i%2+'"]');
+     await p.click('#town .embark');
      await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',Math.floor(n/3));
      await complete();await enter();
      const atlas=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas,key);
      assert.equal(atlas.progress*3+atlas.step,n+1);
+     assert.equal(atlas.leg,0);
     }
-    await go(360,102);await click('Chronik neu spielen');await click('Palisade bauen');
+    await travel('atlas');await click('Chronik neu spielen');await click('Palisade bauen');
     assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.built,key),[0]);
     await click('Dimensionsportal');
     const config=p.locator('#town section select');
@@ -160,7 +178,7 @@ const key='realm-runners-campaign-v2';
      Object.assign(g.player,{x:x+105,y});for(let j=0;j<95;j++)g.update(1/60);
      Object.assign(g.player,{x,y});g.update(1/60);
     });
-    await enter();await p.reload();await enter();await go(360,102);await click('Dimensionsportal');
+    await enter();await p.reload();await enter();await travel('atlas');await click('Dimensionsportal');
     const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.rifts,key);
     assert.equal(record.rank,2);assert.equal(record.wins,1);
     assert.equal(record.log[0].region,i);assert.equal(record.log[0].goal,i%4);
@@ -176,10 +194,10 @@ const key='realm-runners-campaign-v2';
     await p.waitForSelector('#comfort output:text("gespeichert")');
     assert.equal(await p.locator('#comfort nav').count(),0);
     await useOption('Schließen');await enter();
-    await go(654,246,true);
+    await go(680,246,true);
     await p.waitForSelector('#town header strong:text("Gildenviertel")');
     if(i===0)await p.screenshot({path:'test-output/guild-'+engine.name()+'.png'});
-    await go(360,125);await click('Builds verwalten');await useOption('Build speichern');
+    await p.waitForSelector('#town > canvas[data-walking=false]');await go(1080,125);await click('Builds verwalten');await useOption('Build speichern');
     assert.ok(await p.locator('#comfort').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await useOption('Schließen');await travel('archive');await click('Bestiarium öffnen');
     await p.fill('#comfort input','Goblin');await p.waitForSelector('#comfort h3:text("Goblin")');

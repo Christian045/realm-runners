@@ -1,7 +1,8 @@
+import {initChronicle,checkpoint,legOf} from './odyssey.js';
 import {normalizeRifts,launch,build,settle} from './endgame.js';
 import {campaign,depart,rescue,constructPlan} from './campaign.js';
-import {economy,produce,construct,assign} from './economy.js?v=0.110.0';
-import {ITEM_BASES} from './loot.js';
+import {economy,produce,construct,assign} from './economy.js?v=0.120.0';
+import {ITEM_BASES} from './loot.js?v=0.120.0';
 
 export const sites=[
  {id:'chest',name:'Lagertruhe',x:119,y:160},
@@ -24,7 +25,7 @@ export function normalizeTown(t){
   if(typeof t[k]!=='boolean')throw Error('Ungültiger Ausbau');
  }
  economy(t);campaign(t);normalizeRifts(t);
- t.atlas.step??=0;t.meal??=false;
+ initChronicle(t);t.atlas.step??=0;t.meal??=false;
  if(t.atlas.replay!=null&&(t.atlas.progress!==6||!Number.isInteger(t.atlas.replay)||t.atlas.replay<0||t.atlas.replay>=18))throw Error('Ungültige Chronik');
  if(![0,1,2].includes(t.atlas.step)||typeof t.meal!=='boolean')throw Error('Ungültiger Reiseplan');
  if(t.forge&&!t.smith)throw Error('Schmied fehlt');
@@ -38,9 +39,11 @@ export function award(t,event){
  if(t.mission!=null){
   if(!event.returned||event.step!==t.mission)return;
   const a=t.atlas,final=t.mission===2;
-  if((final&&!boss)||(t.mission===1&&!elite))return;
+  if(!t.voyage||event.leg!==t.voyage.leg)return;
+  if(event.leg===5&&((final&&!boss)||(t.mission===1&&!elite)))return;
   t.cleared=true;t.wins++;
   if(!t.smith){t.smith=true;t.wood+=20;t.stone+=12;t.iron+=9}
+  if(!checkpoint(t,event))return;
   if(a.replay===3*a.region+t.mission){
    if(a.replay===17)delete a.replay;
    else a.replay++;
@@ -88,6 +91,21 @@ export function townAction(profile,action,id,now=Date.now()){
  case 'replay':
   if(t.atlas.progress!==6||t.atlas.replay!=null)throw Error('Chronik bereits aktiv.');
   t.atlas.replay=0;return;
+ case 'errand':{
+  if(!Number.isInteger(id)||id<0||id>Math.min(5,t.atlas.progress))throw Error('Auftrag gesperrt.');
+  const state=t.atlas.errands[id];
+  if(state===0)t.atlas.errands[id]=1;
+  else if(state===2){t.atlas.errands[id]=3;t.atlas.stock[id]+=2;h.shards+=6}
+  else throw Error('Auftrag nicht verfügbar.');
+  return;
+ }
+ case 'patron':{
+  if(![0,1,2].includes(id)||t.patrons[id]>=6)throw Error('Projekt abgeschlossen.');
+  const n=t.patrons[id]+1;pay(4*n,3*n,n,40*n);t.patrons[id]=n;return;
+ }
+ case 'recycle':
+  if(![0,2,3].includes(id))throw Error('Filter ungültig.');
+  h.recycle=id;return;
  case 'meal':
   if(t.meal)throw Error('Proviant bereits gepackt.');
   pay(0,0,0,8);t.meal=true;return;
@@ -96,7 +114,15 @@ export function townAction(profile,action,id,now=Date.now()){
   depart(t,mission?id.region:id);
   if(mission&&(![0,1,2].includes(id.step)||(id.region===t.atlas.progress&&id.step!==t.atlas.step)))throw Error('Kapitel gesperrt.');
   t.mission=mission?id.step:null;
-  if(mission)t.meal=false;
+  if(mission){
+   const leg=legOf(t.atlas,id.region,id.step),mode=id.mode??1;
+   if(![0,1,2].includes(mode)||id.leg!=null&&id.leg!==leg)throw Error('Etappe gesperrt.');
+   if(id.step===2&&t.atlas.choices[id.region]===null){
+    if(![0,1].includes(id.choice))throw Error('Entscheide über das Schicksal der Region.');
+    t.atlas.choices[id.region]=id.choice;
+   }
+   t.voyage={leg,mode};t.meal=false;
+  }
   t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
  }
  case 'build':
@@ -113,7 +139,7 @@ export function townAction(profile,action,id,now=Date.now()){
   h.equipped.weapon=w.id;return;
  }
  case 'wood':case 'stone':case 'iron':
-  pay(0,0,0,10);t[action]+=(action==='iron'?2:5)+t.levels.market;return;
+  pay(0,0,0,action==='iron'?14:10);t[action]+=(action==='iron'?2:5)+t.levels.market;return;
  default:throw Error('Unbekannte Aktion');
  }
 }

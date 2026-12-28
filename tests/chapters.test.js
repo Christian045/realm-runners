@@ -10,12 +10,17 @@ import {objective} from '../src/chapters.js';
 
 test('day, night and resident routes',()=>{
  assert.equal(daylight(120000).dark,0);assert.equal(daylight(480000).dark,1);
- for(const area of [0,1,2])for(let n=0;n<120;n++){
-  const folk=residents({jobs:Array(12).fill(null),smith:true},area,n);
-  assert.equal(folk.length,area===2?2:9);assert.ok(folk.every(p=>free(p.x,p.y,area)&&p.ask&&p.say));
+ for(const hour of [3,9,20])for(let n=0;n<40;n++){
+  const all=[];
+  for(const area of [0,1,2,3,4,5]){
+   const folk=residents({jobs:Array.from({length:12},(_,i)=>['wood','stone','iron',null][i%4]),smith:true},area,n,hour);
+   assert.ok(folk.every(p=>free(p.x,p.y,area)&&p.ask&&p.say));
+   all.push(...folk.map(v=>v.name));
+  }
+  assert.equal(new Set(all).size,19);assert.equal(all.length,19);
  }
 });
-for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, early boss, meals, checkpoint reload',()=>{
+for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side quests, early boss, meals, checkpoint reload',()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
  let book=roster(storage);book.create('Scout',k);book.town('visit');
  const progress=book.active.progress;
@@ -24,18 +29,29 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, ear
  progress.deposit=item=>{book.deposit(item);return true};
  const g=new Game(progress,{movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false});
  assert.throws(()=>book.town('meal'));
- for(const {id:region} of regions)for(let step=0;step<3;step++){
-  const n=3*region+step;
+ for(const {id:region} of regions)for(let step=0;step<3;step++)for(let leg=0;leg<6;leg++){
+  const n=18*region+step*6+leg,mode=(idx+region+leg)%3;
+  if(step===0&&leg===0)book.town('errand',region);
+  assert.throws(()=>book.town('depart',{region,step,leg:leg+1}));
   assert.throws(()=>book.town('depart',{region,step:step+1}));
   if(n===1){book.town('meal');assert.throws(()=>book.town('meal'))}
   const meal=book.state.town.meal;
-  book.town('depart',{region,step});const t=book.state.town;progress.gold=t.gold;
+  if(step===2&&!leg)assert.throws(()=>book.town('depart',{region,step}));
+  for(const item of book.active.bag){
+   if(!item.locked&&!Object.values(book.active.equipped).includes(item.id))book.work(item.id,'break',item.revision||0);
+  }
+  book.town('depart',{region,step,leg,mode,choice:idx%2});const t=book.state.town;progress.gold=t.gold;
   assert.equal(t.meal,false);
-  g.start(k,9141+idx*121+n,t.expedition,region,[],null,{step,meal});
+  g.start(k,9141+idx*121+n,t.expedition,region,[],null,{step,meal,leg,mode});
   assert.equal(g.dungeon.rooms.length,g.journey.size);
-  assert.equal(g.dungeon.rooms.some(r=>r.type==='boss'),step===2);
+  assert.equal(g.dungeon.rooms.some(r=>r.type==='boss'),step===2&&leg===5);
   const rooms=g.dungeon.rooms.filter(r=>r.type==='combat');
-  if(step)rooms.unshift(g.dungeon.rooms.find(r=>r.type===(step===1?'elite':'boss')));
+  if(step&&leg===5)rooms.unshift(g.dungeon.rooms.find(r=>r.type===(step===1?'elite':'boss')));
+  if(!step&&!leg){
+   const chest=g.dungeon.rooms.find(r=>r.type==='treasure');
+   Object.assign(g.player,{x:chest.cx,y:chest.cy});g.entrance(chest);g.selectUpgrade(g.upgradeChoices[0].id);
+   rooms.unshift(g.dungeon.rooms.find(r=>r.type==='elite'));
+  }
   for(const room of rooms){
    Object.assign(g.player,{x:room.cx,y:room.cy});g.entrance(room);
    for(let j=0;j<1200&&!room.cleared;j++){
@@ -57,15 +73,22 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, ear
   Object.assign(g.player,{x,y});g.update(1/60);assert.equal(g.mode,'victory');
   const loot=[...book.active.bag,...book.state.stash].filter(i=>i.id===g.journey.prize.id);
   assert.equal(loot.length,1);
-  if(step===2)assert.equal(loot[0].slot,g.journey.target);
+  if(step===2&&leg===5){
+   assert.equal(loot[0].slot,g.journey.target);
+   assert.ok(book.active.bag.some(v=>v.relic===region&&v.classes.includes(k)));
+  }
   const saved=book.state.town;g.saveStatistics();assert.deepEqual(saved,book.state.town);
   book=roster(storage);const a=book.state.town.atlas;
-  assert.equal(a.progress*3+a.step,n+1);assert.equal(book.state.town.wins,n+1);
+  assert.equal(a.progress*18+a.step*6+a.leg,n+1);assert.equal(book.state.town.wins,n+1);
   assert.equal(progress.bossKills,a.progress);
   if(!n){book.town('build');book.town('sharpen',book.active.bag[0].id)}
-  if(step===2)assert.equal(a.stock[region],5);
+  if(!step&&!leg){
+   assert.equal(a.errands[region],2);
+   book.town('errand',region);assert.throws(()=>book.town('errand',region));
+  }
+  if(step===2&&leg===5)assert.equal(a.stock[region],7);
  }
- assert.ok(book.state.town.gold<1800);
+ assert.ok(book.state.town.gold<5500);
 });
 test('legacy city with six fragments can replay without losing rank access or funds',()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
@@ -80,8 +103,8 @@ test('legacy city with six fragments can replay without losing rank access or fu
  assert.deepEqual(t.atlas.built,[0,1]);
  assert.equal(t.gold,3420);assert.equal(t.wood,219);
  book.town('depart',{region:0,step:0});
- const event={id:book.state.town.expedition,step:0,rooms:3,returned:false};
+ const event={id:book.state.town.expedition,step:0,leg:0,rooms:3,returned:false};
  const progress=book.active.progress;progress.gold=t.gold;
  book.save(progress,null,event);assert.equal(book.state.town.atlas.replay,0);
- book.save(progress,null,{...event,returned:true});assert.equal(roster(storage).state.town.atlas.replay,1);
+ book.save(progress,null,{...event,returned:true});assert.equal(roster(storage).state.town.atlas.replayLeg,1);
 });

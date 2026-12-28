@@ -83,14 +83,14 @@ export function itemStats(item){
  for(const key of STATS)output[key]=(Number(item.stats?.[key])||0);
  return output;
 }
-export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,bossLoot=false,target=null){
+export function generateItem(random,level=0,kind='warrior',guaranteedRare=false,bossLoot=false,target=null,fixed=null){
  const pool=ITEM_BASES.filter(i=>!i.classes||i.classes.includes(kind));
  const choices=target?pool.filter(b=>b.slot===target):pool;
  let base=choices[Math.floor(random()*choices.length)];
  const roll=random()*100;
- const rarity=bossLoot?(roll<1.5?'mythic':roll<22?'legendary':roll<68?'epic':'rare'):
+ const rarity=fixed??(bossLoot?(roll<1.5?'mythic':roll<22?'legendary':roll<68?'epic':'rare'):
   guaranteedRare?(roll<14?'epic':'rare'):
-  roll<6?'epic':roll<31?'rare':roll<56?'uncommon':'common';
+  roll<6?'epic':roll<31?'rare':roll<56?'uncommon':'common');
  if(rarity==='legendary'&&!target)base=pool.find(i=>i.slot==='weapon')||base;
  const multiplier={common:1,uncommon:1.09,rare:1.18,epic:1.38,legendary:1.55,mythic:1.72}[rarity];
  const bonus=1+Math.min(10,Math.max(0,level))*.045;
@@ -169,7 +169,7 @@ export function applyTalents(player,progress){
 
 export function itemValue(item){
  const tier=Object.keys(RARITIES).indexOf(item.rarity)+1;
- return {gold:8+tier*4,shards:tier,cost:3+2*(item.forges||0)};
+ return {gold:item.mods?[0,1,2,4,7,12,18][tier]:8+tier*4,shards:tier,cost:3+2*(item.forges||0)};
 }
 export function manageGear(game,id,action){
  if(game.mode!=='inventory')return false;

@@ -345,3 +345,48 @@
  #town .worlds button:before{width:15px;height:24px;left:6px}
  #town .atlas nav button{padding:4px;font-size:12px;overflow-wrap:anywhere}
 }
+
+/* Die Chronik des Bruchs */
+#town,#armory,#atelier,.gear90>section,.haul article{
+ --brass:#b4955c;--ivory:#ffe6b4;color:#ebebe1;
+ background:radial-gradient(ellipse at 0 0,#223847 0%,transparent 55%),linear-gradient(130deg,#14232e,#0c131e);
+ border:1px solid var(--brass);box-shadow:0 10px 38px #04080ec9,inset 0 0 0 4px #0f1723;
+}
+#town>canvas{outline:1px solid #9a8054;outline-offset:1px}
+#town section,#armory article{background:linear-gradient(145deg,#19323a,#101925 68%);border:1px solid #ab915e;box-shadow:0 18px 48px #020508d9,inset 0 0 0 4px #101e28}
+#town h3,#armory h3,.haul summary,#armory h4{font:bold 18px Georgia,serif;color:#ffdc94;letter-spacing:.02em;margin:16px 0 7px}
+#town section h2{border-bottom:1px solid #a68e575e;padding-bottom:12px}
+#town section>article{background:linear-gradient(90deg,#0817219e,transparent);padding:12px 9px;margin:6px 0;border-left:2px solid #a88b58;border-radius:4px}
+#town button:not(.embark):is(:hover,:focus-visible),#town button[aria-pressed=true]:not(.worlds button){border-color:#f8cb7f;color:#fff4bb;background:#5c4130}
+#town button:focus-visible,#armory button:focus-visible{outline:2px solid #8ceadc;outline-offset:2px}
+#town button.embark{position:sticky;bottom:0;box-shadow:0 3px 14px #000b;border:2px solid #ffe4a0;z-index:2}
+#town .myth{display:block;color:#ffbe72;font-weight:600;background:#211e23;border-left:3px solid #efae63;padding:9px}
+#town .vista{position:relative;isolation:isolate;overflow:hidden;padding:49px 13px 10px;margin-top:8px;
+ border:1px solid var(--tint);border-radius:5px;background:radial-gradient(circle at 73% 32%,#fff6bb 0 13px,transparent 14px),linear-gradient(#141932,var(--tint))}
+#town .vista:before,#town .vista:after{content:'';position:absolute;inset:0;z-index:-1;background:#192934;
+ clip-path:polygon(0 60%,9% 15%,16% 65%,21% 30%,30% 55%,43% 12%,59% 69%,69% 52%,78% 72%,90% 16%,100% 61%,100% 100%,0 100%)}
+#town .vista:after{background:linear-gradient(transparent,#07101b 95%);clip-path:none}
+#town .v0:before{clip-path:polygon(0 44%,5% 5%,8% 49%,11% 22%,16% 61%,18% 0,23% 60%,30% 34%,33% 56%,51% 47%,64% 78%,82% 46%,85% 13%,89% 46%,96% 2%,100% 32%,100% 100%,0 100%)}
+#town .v1:before{clip-path:polygon(0 0,24% 0,30% 64%,58% 64%,59% 20%,81% 20%,83% 75%,76% 75%,76% 35%,63% 35%,63% 80%,89% 74%,92% 0,100% 0,100% 100%,0 100%)}
+#town .v2:before{clip-path:polygon(0 5%,20% 5%,22% 30%,13% 36%,12% 66%,31% 55%,58% 70%,80% 60%,92% 70%,92% 35%,84% 31%,89% 14%,100% 0,100% 100%,0 100%)}
+#town .v3:before{background:linear-gradient(#f7fffc 25%,#527695 26%,#0b1930)}
+#town .v4:before{clip-path:polygon(0 80%,24% 70%,28% 25%,32% 60%,47% 60%,47% 30%,50% 0,53% 30%,53% 53%,57% 13%,61% 53%,61% 75%,83% 70%,87% 35%,91% 70%,100% 60%,100% 100%,0 100%)}
+#town .v5:before{clip-path:polygon(0 0,8% 0,27% 82%,49% 56%,52% 85%,57% 15%,59% 79%,74% 89%,86% 9%,89% 55%,100% 0,100% 100%,0 100%)}
+#town .vista strong{color:#fff3d4;text-shadow:0 2px 6px black;font:bold clamp(16px,2vw,22px) Georgia}
+#stock .material{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-2px;box-shadow:inset -3px -3px #20152660,inset 2px 2px #ffffff50}
+.mat0{background:repeating-linear-gradient(90deg,#b96f3a 0 3px,#814829 3px 5px);transform:rotate(34deg);border-radius:4px}
+.mat1{background:#a5b6be;clip-path:polygon(0 40%,40% 0,82% 13%,100% 68%,75% 100%,0 92%)}
+.mat2{background:linear-gradient(#afdfec 45%,#5584ac 46%);clip-path:polygon(30% 20%,85% 20%,100% 80%,0 80%)}
+.mat3{background:#feb847;border-radius:50%;border:2px solid #ffdc72}
+#town #quests{color:#f8dd98}
+.gear90>section,.haul article{padding:14px;border-radius:8px;line-height:1.45}
+.haul summary{cursor:pointer}
+.haul article{margin:8px 0;text-align:left}
+#town .backTown{z-index:3}
+@media(max-width:680px){
+ #stock .material{width:9px;height:10px;margin-right:3px}
+ #town footer button{font-size:11px;padding:4px}
+ #town .atlas nav button{min-height:44px}
+ #town .vista{padding:38px 8px 8px}
+ #town .atlas .embark{width:96%}
+}

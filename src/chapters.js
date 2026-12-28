@@ -1,5 +1,6 @@
+import {expedition,prepareRoute} from './odyssey.js';
 import {regions} from './campaign.js';
-import {slots} from './workshop.js';
+import {slots} from './workshop.js?v=0.120.0';
 
 const tales=[
  ['Spuren im Harz','Borins Hammer hallt unter den Bäumen. Schlag einen Weg frei und bring den Schmied heim.',
@@ -21,26 +22,27 @@ const tales=[
   'Heimkehr','Die Hüterin braucht einen Anker für die Rückkehr. Nehmt ihn der Bruchwache ab.',
   'Der Preis des Lichts','Die Hüterin hält das letzte Portal offen. Zerstört den Kern, bevor die Stadt zerfällt.']
 ];
-export function chapter(i,step){
- const r=regions[i],need=[3,3,4][step]+(i>=3?1:0);
+export function chapter(i,step,leg=5,mode=1){
+ const m=expedition(i,step,leg,mode);
  const target=['weapon','armor','charm','ring1','amulet','ring2'][i];
- return {step,need,title:tales[i][2*step],story:tales[i][2*step+1],target,slot:slots[target],
-  goal:need+' Kampfräume'+['',' + Elite für '+r.quest,' + '+r.boss][step],
-  size:10+step+(i>=3?1:0),gold:[15,19,30][step]+i*2};
+ return {...m,step,title:tales[i][2*step],story:tales[i][2*step+1],target,slot:slots[target],
+  goal:m.need+' Kampfräume · '+m.task+(m.marks?' ('+m.marks+')':'')};
 }
 export function objective(g){
  const rooms=g.dungeon.rooms,m=g.journey;
  const count=rooms.filter(x=>x.type==='combat'&&x.cleared).length;
- const extra=m.step===1?!g.questDone?'Elite':'':m.step===2&&!g.bossDefeated?'Boss':'';
- return {done:count>=m.need&&!extra,text:'Kampf '+Math.min(count,m.need)+'/'+m.need+(extra?' + '+extra:'')};
+ const marks=rooms.filter(x=>x.task&&x.cleared).length;
+ const extra=m.kind==='warden'&&!g.questDone?'Elite':m.kind==='boss'&&!g.bossDefeated?'Boss':marks<m.marks?'◆ '+marks+'/'+m.marks:'';
+ return {done:count>=m.need&&!extra,text:'⚔ '+Math.min(count,m.need)+'/'+m.need+(extra?' + '+extra:'')};
 }
 export function prepareChapter(g){
  for(const room of g.dungeon.rooms){
-  if(room.type==='boss'&&g.journey.step!==2){
+  if(room.type==='boss'&&g.journey.kind!=='boss'){
    Object.assign(room,{type:'combat',roomLabel:'VORPOSTEN',theme:g.region.biome,rescue:null});
   }
   if(room.type==='combat')room.discovered=true;
  }
+ prepareRoute(g);
 }
 export function clearChapterRoom(g,room){
  if(room.type==='elite')g.questDone=true;
@@ -51,8 +53,8 @@ export function clearChapterRoom(g,room){
  g.saveStatistics();
  if(state.done&&!g.exitPortal){
   g.exitPortal={x:room.cx,y:room.cy,arming:1.1,ready:false};
-  if(g.journey.step!==2)g.journey.prize=g.dropGear(room.cx,room.cy,true);
-  g.createEffect('text',room.cx,room.cy-100,'Kapitel geschafft · Rückportal betreten','#ffe194',3);
+  if(g.journey.kind!=='boss')g.journey.prize=g.dropGear(room.cx,room.cy,true,false,true);
+  g.createEffect('text',room.cx,room.cy-100,'Etappe geschafft · Rückportal betreten','#ffe194',3);
   g.playSound('portal');
  }else if(!state.done){
   g.createEffect('text',room.cx,room.cy-110,state.text+' · +3 Holz +2 Stein +1 Eisen','#ffda91',2);

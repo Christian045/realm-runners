@@ -44,7 +44,7 @@ export function project(t,k){
  const hall=k==='hall';
  need(hall||Object.hasOwn(plans,k));
  const l=hall?t.stage:t.levels[k],n=l+1;
- const cost=hall?[12*l*l,8*l*l,3*l*l,35*l]:[6*n*n,4*n*n,2*n*(n-1),10*(n-1)];
+ const cost=hall?[12*l*l,8*l*l,3*l*l,35*l]:[4*n*n+2,3*n*n+1,n*(n-1),12*(n-1)];
  const missing=[];
  if(l>=(hall?7:6))missing.push('Voll ausgebaut');
  else if(hall){

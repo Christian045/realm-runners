@@ -1,0 +1,117 @@
+export const stagesPerChapter=6;
+export const modes=[
+ {name:'Geschichte',hp:.8,damage:.72,pay:0},
+ {name:'Abenteuer',hp:1,damage:1,pay:4},
+ {name:'Verderbnis',hp:1.32,damage:1.22,pay:10}
+];
+export const acts=[
+ ['Harzpfad|Eulenhang|Fuchsbau|Spechtgrund|Rauchlichtung|Ambosswiese','Karrenfurt|Holzlager|Finsterhain|Alte Schneise|Rußpfad|Köhlerei','Dornwall|Ahnenhain|Faulholz|Wurzelsteg|Harzquelle|Herzbaum','Die Moorklaue','Soll Borin die Glut für die Wache oder für die Werkstatt retten?','Wache','Werkstatt','Fenjas verlorene Karten','Die eingezeichnete Furt spart den Fuhrleuten einen Tagesmarsch.'],
+ ['Staubtor|Seilwinde|Erzrutsche|Salzgewölbe|Roter Stollen|Förderkorb','Pilzschacht|Stützwerk|Zinngrube|Silberlauf|Blinder Gang|Lampenkammer','Wasserrad|Schieferader|Dampfschacht|Hohlraum|Schleuse|Fluttor','Grubenfürst Urd','Wohin leitest du den letzten Dampf?','Zu den Schutzschilden','Zur Erzwaschanlage','Jorins verschütteter Zug','Im Kohlenwagen liegt ein Brief des Rates. Er ordnete die Flutung an.'],
+ ['Brunnenmund|Erlenbruch|Mückensee|Schilffurt|Trübwasser|Wasserader','Grüner Dunst|Torfwall|Krötenteich|Pestgarten|Blütenpfad|Sporennest','Fäulnissteg|Schwarze Bucht|Sickergrund|Moorauge|Pilzdom|Herzkammer','Die Schilfwitwe','Die erste Essenz reicht für genau eine Lieferung. Wer erhält sie?','Die Heiler','Die Sammler','Rikas verschwundene Kräuter','Zwischen den Kräutern findest du Eiskristalle. Sie schmelzen auch im Feuer nicht.'],
+ ['Gletscherrand|Sturmgrat|Blauklamm|Schneefeld|Lawinengang|Passwacht','Eisspalte|Schmelzsee|Spiegelfels|Kältegrab|Runensteg|Frostlager','Nordhang|Glasgrat|Stille Höhle|Schneekrone|Weiße Pforte|Siegelspitze','Skadi vom Grat','Die Runentafel kann nur einen Schwur tragen. Welchen wählst du?','Schutz der Reisenden','Wohlstand der Stadt','Falks letzte Patrouille','Der Kompass der Patrouille zeigt zur Kathedrale. Im Deckel steckt ein Stück Glas.'],
+ ['Pilgerweg|Votivhof|Kreuzgang|Glockenturm|Langhaus|Chor','Sakristei|Tintenhalle|Büßersteg|Schriftgewölbe|Ratssaal|Archiv','Krypta|Beinhaus|Kapelle|Sternentreppe|Glasgang|Rosette','Kantor Veit','Wem vertraust du das Geständnis des Rates an?','Der Stadtwache','Der Gilde','Nelas verbotene Schriften','Die Tinte verrät eine siebte Unterschrift. Die Hüterin widersprach dem Rat.'],
+ ['Scherbenufer|Falscher Markt|Leerer Kai|Zerfallene Gasse|Gegenlicht|Spiegelfurt','Kettenpfad|Echowand|Stummer Hof|Schattenhafen|Nachtstrom|Ankerwacht','Schwarzer Saum|Letzte Brücke|Leerenstrom|Sternengrab|Innenring|Bruchherz','Dein Echo','Wem überlässt du die Kontrolle über die offenen Tore?','Der Hüterin','Den Bewohnern','Sivs Schiff ohne Schatten','Im Logbuch steht dein Name. Diesmal kehrt das Schiff mit der ganzen Mannschaft zurück.']
+].map(([a,b,c,warden,question,shield,yieldName,side,epilogue])=>({places:[a,b,c].map(x=>x.split('|')),warden,question,shield,yieldName,side,epilogue}));
+export const foes=[
+ ['mushroom','brute','burrower'],['bulwark','goblin','sentinel'],['burrower','slime','hexer'],
+ ['wraith','scout','archer'],['sentinel','cultist','chanter'],['hexer','assassin','wraith']
+];
+export const enemyLabels=['Pilze · Brecher · Gräber','Schildwachen · Goblins · Wächter','Gräber · Schleime · Hexer','Geister · Späher · Bogenschützen','Wächter · Kultisten · Sänger','Hexer · Assassinen · Geister'];
+const types=['patrol','rescue','seal','guard','hunt'];
+export function legOf(a,i,step){
+ const n=i*3+step;
+ if(a.replay===n)return a.replayLeg||0;
+ return a.progress===i&&a.step===step?a.leg:5;
+}
+export function expedition(i,step,leg,mode=1){
+ const last=leg===5,first=!i&&!step&&!leg;
+ const kind=last?['rescue','warden','boss'][step]:types[(leg+step*2+i)%5];
+ const need=first?3:7+i+Math.floor((leg+step)/3);
+ const marks={patrol:0,rescue:3,seal:4,guard:3,hunt:4,warden:0,boss:0}[kind];
+ const task={patrol:'Freie Route · Kammern sichern',rescue:'Gefangene an den markierten Lagerfeuern retten',
+  seal:'Nach dem Kampf im Kreis bleiben, bis das Siegel leuchtet',guard:'Markierte Stellungen gegen drei Wellen halten',
+  hunt:'Markierte Hauptleute besiegen',warden:'Zwischenboss · '+acts[i].warden,boss:'Gebietsboss besiegen'}[kind];
+ return {kind,leg,mode,marks,task,place:acts[i].places[step][leg],need,size:Math.min(24,need+9),
+  gold:(first?15:last?18:7)+i+modes[mode].pay,region:i};
+}
+export function initChronicle(t){
+ const a=t.atlas;
+ a.leg??=0;a.replayLeg??=0;a.choices??=Array(6).fill(null);a.errands??=Array(6).fill(0);
+ t.patrons??=[0,0,0];t.voyage??=null;
+ const ok=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
+ if(!ok(a.leg,5)||!ok(a.replayLeg,5)||!Array.isArray(a.choices)||a.choices.length!==6||!a.choices.every(x=>x===null||ok(x,1))||
+ !Array.isArray(a.errands)||a.errands.length!==6||!a.errands.every(x=>ok(x,3))||
+ !Array.isArray(t.patrons)||t.patrons.length!==3||!t.patrons.every(x=>ok(x,6)))throw Error('Ungültige Chronik');
+}
+export function checkpoint(t,e){
+ const a=t.atlas,i=a.region,n=i*3+t.mission;
+ if(a.errands[i]===1&&e.side)a.errands[i]=2;
+ if(a.choices[i]===1)t.iron+=2;
+ if(t.voyage.leg<5){
+  if(a.replay===n)a.replayLeg++;
+  if(i===a.progress)a.leg++;
+  return false;
+ }
+ if(a.replay===n)a.replayLeg=0;
+ if(i===a.progress)a.leg=0;
+ return true;
+}
+export function prepareRoute(g){
+ const m=g.journey,rooms=g.dungeon.rooms;
+ const fights=rooms.filter(x=>x.type==='combat').sort((a,b)=>a.encounterTier-b.encounterTier||a.id-b.id);
+ for(let j=0;j<m.marks;j++){
+  const room=fights[Math.floor((j+.5)*fights.length/m.marks)];
+  room.task=m.kind;room.roomLabel={guard:'BASTION',rescue:'GEFANGENE',seal:'SIEGEL',hunt:'HAUPTMANN'}[m.kind];
+ }
+ for(const room of rooms){
+  room.discovered=true;
+  if(room.type==='elite'&&m.kind==='warden')room.champion=acts[m.region].warden;
+  if(room.type==='combat'&&room.encounterTier>1&&room.id%3===0)room.encounterStyle=['ambush','fortified','mixed','ranged','arcane','ambush'][m.region];
+ }
+}
+export function tuneRoute(g,e,room){
+ const m=g.journey;if(!m)return;
+ const mode=modes[m.mode],champion=room.champion&&e.elite;
+ e.hp=e.maxHp=Math.ceil(e.maxHp*mode.hp*(1+m.region*.045)*(champion?1.9:1));
+ e.damage*=mode.damage*(1+m.region*.035)*(g.player.kind==='warrior'?.88:1);
+ if(champion){
+  e.champion=room.champion;e.ringTimer=2;
+  g.createEffect('text',e.x,e.y-74,e.champion,g.region.color,3);
+ }
+}
+export function hazards(g,dt){
+ for(const e of g.enemies)if(e.hp>0&&e.champion){
+  e.ringTimer-=dt;
+  if(e.ringTimer>0)continue;
+  e.ringTimer=e.hp<e.maxHp/2?2.7:4;
+  for(let j=0;j<=g.region.id+2;j++){
+   const a=j*2.4+g.time,x=g.player.x+Math.cos(a)*j*22,y=g.player.y+Math.sin(a)*j*22;
+   if(g.dungeon.canMove(x,y,6))g.hazards.push({x,y,radius:36,time:1.5,maxTime:1.5,damage:10+g.region.id,color:g.region.color,regional:true});
+  }
+ }
+}
+// A task keeps the doors sealed until all waves or the interaction have finished.
+export function taskPending(g,r,dt){
+ if(r.task==='guard'&&(r.round||0)<2){
+  r.round=(r.round||0)+1;r.reinforcements=3+r.round;r.waveTimer=1;r.waveWarned=false;
+  g.createEffect('text',r.cx,r.cy-95,'Welle '+(r.round+1)+' / 3','#ffdf85',2);return true;
+ }
+ if(r.task!=='seal'&&r.task!=='rescue')return false;
+ const inside=Math.hypot(g.player.x-r.cx,g.player.y-r.cy)<58;
+ r.channel=(r.channel||0)+(inside?dt:0);
+ if(!r.called){g.createEffect('text',r.cx,r.cy-90,'In den Kreis treten',g.region.color,3);r.called=true}
+ return r.channel<(r.task==='seal'?2.4:.5);
+}
+export function objectiveArt(c,g){
+ const r=g.dungeon.roomAt(g.player.x,g.player.y);
+ if(!r?.task||r.cleared)return;
+ c.save();c.translate(r.cx,r.cy);c.lineWidth=4;c.strokeStyle=g.region.color;
+ c.beginPath();c.arc(0,0,58,0,Math.PI*2);c.stroke();
+ if(r.channel){c.strokeStyle='#fff';c.beginPath();c.arc(0,0,50,0,Math.PI*2*r.channel/(r.task==='seal'?2.4:.5));c.stroke()}
+ c.font='bold 14px system-ui';c.fillStyle='#ffecb3';c.textAlign='center';c.fillText(r.called?'Im Kreis bleiben':r.roomLabel,0,-68);
+ if(r.task==='rescue'){
+  c.fillStyle='#d5975e';c.fillRect(-8,-18,16,19);c.fillStyle='#ffddae';c.fillRect(-6,-30,12,12);
+  for(let j=-15;j<=15;j+=6){c.fillStyle='#767888';c.fillRect(j,-34,3,36)}
+ }
+ c.restore();
+}

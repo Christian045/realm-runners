@@ -1,4 +1,4 @@
-import {RARITIES,generateItem,itemValue} from './loot.js?v=0.104.0';
+import {RARITIES,generateItem,itemValue} from './loot.js?v=0.120.0';
 import {AFFIXES} from './affixes.js';
 import {ITEM_SETS} from './buildcraft.js';
 
@@ -18,6 +18,8 @@ export const maxRank=i=>Math.min(3,1+Math.floor(i.level/4));
 export const format=(k,v)=>['crit','guard','leech'].includes(k)?+(v*100).toFixed(2)+' %':String(+v.toFixed(2));
 export function validateGear(i){
  const mods=i.mods??[],sockets=i.sockets??[];
+ for(const k of ['origin','relic'])requireRule(i[k]===undefined||Number.isInteger(i[k])&&i[k]>=0&&i[k]<6);
+ requireRule(i.relic===undefined||i.slot==='weapon'&&i.origin===i.relic);
  requireRule(Array.isArray(mods)&&mods.length<=maxMods(i)&&new Set(mods.map(m=>m.key)).size===mods.length);
  for(const m of mods)requireRule(keys.includes(m.key)&&Number.isInteger(m.rank)&&m.rank>=1&&m.rank<=maxRank(i));
  requireRule(Array.isArray(sockets)&&sockets.length<=maxSockets(i)&&sockets.every(s=>s===null||typeof s==='string'&&Object.hasOwn(gems,s)));

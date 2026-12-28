@@ -1,6 +1,7 @@
-import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.104.0';
-import {slots,tiers,traits,recipes,extras,format} from './workshop.js';
-import {stages} from './economy.js';
+import {lore} from './relics.js';
+import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.120.0';
+import {slots,tiers,traits,recipes,extras,format} from './workshop.js?v=0.120.0';
+import {stages} from './economy.js?v=0.120.0';
 
 export function armory(book,finish){
  const dialog=document.createElement('dialog');
@@ -60,8 +61,11 @@ export function armory(book,finish){
   add(detail,'h3',i.name).style.color=RARITIES[i.rarity].color;
   add(detail,'small',slots[i.slot]+' · '+rarity[i.rarity]+' · Stufe '+i.level+' · Qualität '+(i.quality||0));
   add(detail,'p',describeStats(i));if(extras(i))add(detail,'p',extras(i));
+  const kit=Object.fromEntries(Object.entries(h.equipped).map(([k,id])=>[k,h.bag.find(v=>v.id===id)]));
+  if(lore(i,kit))add(detail,'p',lore(i,kit));
   const worn=equipped(i),old=h.bag.find(x=>x.id===h.equipped[i.slot]);
   if(!worn){
+   if(old)add(detail,'p','Angelegt · '+old.name+' · '+describeStats(old)+' · '+lore(old,kit));
    const before=itemStats(old);
    const diff=Object.entries(itemStats(i)).filter(([k,v])=>v!==before[k]).map(([k,v])=>
     (v>before[k]?'+':'')+format(k,v-before[k])+' '+traits[k][0]);

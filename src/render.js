@@ -1,6 +1,7 @@
-import {tiers} from './workshop.js';
+import {objectiveArt} from './odyssey.js';
+import {tiers} from './workshop.js?v=0.120.0';
 import {dress} from './atelier.js';
-import {ITEM_BASES,RARITIES} from './loot.js?v=0.90.0';
+import {ITEM_BASES,RARITIES} from './loot.js?v=0.120.0';
 let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
@@ -92,6 +93,7 @@ export class Renderer {
     c.restore();
    }c.restore();
   }
+  if(game.journey)objectiveArt(c,game);
   drawBossWarnings(c,game);
   if(game.exitPortal){
    const p=game.exitPortal,t=game.time;
@@ -551,6 +553,9 @@ export class Renderer {
       x+px*sw,y+py*sw,sw+.35*dp,sw+.35*dp);
    const flags={shop:'#ffda58',boss:'#ed788a',treasure:'#f1ce84',shrine:'#93e4c6',elite:'#eab36f',
     event:'#b6a3ea',library:'#a9b0e9',trap:'#e7977e',camp:'#9edbb7',vault:'#ffd38c',secret:'#efcda1'};
+   if(room.task&&!room.cleared){
+    c.strokeStyle='#ffe271';c.lineWidth=2*dp;c.strokeRect(x,y,size,size);
+   }
    if(game.journey&&!room.cleared&&room.type==='combat')fill(c,'#faca75',x+2*sw,y+2*sw,sw,sw);
    if(game.journey&&game.exitPortal?.x===room.cx&&game.exitPortal.y===room.cy){
     c.strokeStyle='#cfa6ff';c.lineWidth=2*dp;c.beginPath();c.arc(x+size/2,y+size/2,size*.37,0,Math.PI*2);c.stroke();

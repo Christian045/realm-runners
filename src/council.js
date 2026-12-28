@@ -1,4 +1,4 @@
-import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.110.0';
+import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.120.0';
 export function council(card,t,command,refresh,tab){
  const element=(parent,tag,text)=>{
   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;

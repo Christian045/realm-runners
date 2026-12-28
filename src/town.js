@@ -1,16 +1,19 @@
-import {innArt} from './inn.js';
+import {journal} from './journal.js';
+import {camera,origin,exterior,districtAt,landscape,links,weather,worldPoint} from './districts.js';
+import {outside} from './quarter.js?v=0.120.0';
+import {innArt} from './inn.js?v=0.120.0';
 import {regions} from './campaign.js';
-import {places,gates,free,districts,bridge} from './quarter.js?v=0.110.0';
+import {places,gates,free,districts,bridge} from './quarter.js?v=0.120.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js';
-import {daylight,residents,life,tavern} from './living.js';
-import {portal} from './portal.js';
-import {armory} from './armory.js?v=0.110.0';
-import {council} from './council.js?v=0.110.0';
-import {stages} from './economy.js?v=0.110.0';
+import {daylight,residents,life,tavern} from './living.js?v=0.120.0';
+import {portal} from './portal.js?v=0.120.0';
+import {armory} from './armory.js?v=0.120.0';
+import {council} from './council.js?v=0.120.0';
+import {stages} from './economy.js?v=0.120.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.110.0';
+import {townArt,labels} from './town-art.js?v=0.120.0';
 
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -20,7 +23,7 @@ export function route(p,x,y,area=0){
   if(dist<d){best=n;d=dist}
   if(d<6)break;
   for(const [dx,dy] of [[8,0],[-8,0],[0,8],[0,-8]]){
-   const a=n.x+dx,b=n.y+dy,k=a+720*b;
+   const a=n.x+dx,b=n.y+dy,k=a+1500*b;
    if(!seen.has(k)&&free(a,b,area)){seen.add(k);queue.push({x:a,y:b,parent:n})}
   }
  }
@@ -30,22 +33,28 @@ export function route(p,x,y,area=0){
 export function settlement(heroes,game,renderer,input){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
- ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
+ ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="quests">Aufträge</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
  document.body.append(ui);
  const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
  const painter=Object.create(renderer);painter.ctx=ctx;
  const maps=[];let area=0,services;
+ let view={x:0,y:0};
+ const inside=()=>area===2||area===5;
  let folk=[],t,player,near,path=[],destination,keys=new Set();
  const update=()=>{
   t=book.state.town;progress.gold=t.gold;
   ui.querySelector('strong').textContent='Aschenwacht · '+districts[area]+' · '+stages[t.stage];
-  ui.querySelector('#crossing').textContent=area===2?'‹ Zur Gilde':area?'‹ Marktplatz':'Gildenviertel ›';
+  ui.querySelector('#crossing').textContent=['Gildenviertel ›','Zum Hafen ↓','‹ Zur Gilde','↑ Zum Markt','‹ Wohnviertel','‹ Zum Markt'][area];
   ui.querySelector('#stock').replaceChildren(...['Holz','Stein','Eisen','Gold'].map((name,i)=>{
    const el=document.createElement('span');el.textContent=name+' ';
+   const sym=document.createElement('i');sym.setAttribute('aria-hidden','true');sym.className='material mat'+i;el.prepend(sym);
    const val=document.createElement('b');val.textContent=t[['wood','stone','iron','gold'][i]].toLocaleString('de-DE');el.append(val);return el;
   }));
-  ui.querySelector('p').textContent=area===2?'Zur goldenen Laterne · Hol dir Proviant am Tresen oder triff deine Helden am Stammtisch.':area?'Taverne im Südosten · Sprich mit den Leuten über die Sprechblasen.':
-   !t.smith?'Reise durch die Portalhalle und finde Borin. Tippe auf Bewohner, um mit ihnen zu sprechen.':
+  ui.querySelector('p').textContent=area===5?'Berühre ein Tor für Welt, Gegner und Beute. Graue Siegel zeigen gesperrte Wege.':
+   area===3?'Wohnhof · Am Auftragsbrett findest du Nebenquests. Im Osten liegt der Hafen.':
+   area===4?'Hafen · Das Kontor handelt mit Rohstoffen. Die Fähre bringt dich zurück.':
+   area===2?'Zur goldenen Laterne · Hol dir Proviant am Tresen oder triff deine Helden am Stammtisch.':area?'Taverne im Südosten · Sprich mit den Leuten über die Sprechblasen.':
+   !t.smith?'Portalhalle im Norden · Zum Wohnhof über die Südbrücke, zur Gilde nach Osten.':
    !t.forge?'Borin ist zurück. Baue seine Schmiede im Südosten.':t.atlas.progress===6?'Portalhalle · Alle Regionen und Rangaufträge offen.':'Portalhalle · Kapitel '+(1+t.atlas.progress*3+t.atlas.step)+'/18 · Im Rathaus baust du die Stadt aus.';
  };
  function command(action,id){
@@ -59,11 +68,12 @@ export function settlement(heroes,game,renderer,input){
  }
  function moveTo(i,x,y){
   area=i;path=[];keys.clear();destination=near=null;card.hidden=true;
-  Object.assign(player,{x,y,moving:false,walkCycle:0,walkDistance:0});
-  update();
+  Object.assign(player,{...worldPoint(i,{x,y}),moving:false,walkCycle:0,walkDistance:0});
+  view=camera(player,inside());update();
  }
- function cross(){if(area===2)return moveTo(1,556,384);moveTo(1-area,area?570:150,243)}
+ function cross(){moveTo(...[[1,150,243],[4,240,217],[1,556,384],[0,240,380],[3,605,240],[0,360,182]][area])}
  ui.querySelector('#crossing').onclick=cross;
+ ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Reisetagebuch'});
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
  function leave(){ui.close();input.resetTransient()}
  ui.querySelector('header button').onclick=leave;
@@ -82,15 +92,23 @@ export function settlement(heroes,game,renderer,input){
   button('Zurück',()=>card.hidden=true).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
   if(s===gates[area]){cross();return}
-  if(s.id==='person'){
+  if(s.id==='portal'){moveTo(5,360,233);return}
+  if(s.id==='boat'){moveTo(0,360,223);return}
+
+  if(s.id.startsWith('arch')){show({name:'Weltentor',id:'atlas'},{region:s.region});return}
+  if(['board','captain','homes','workshop','cargo','beacon','gardens','fountain'].includes(s.id)){
+   journal(s,t,line,button,command,show,h);
+  }else if(s.id==='person'){
    line(s.role+' · '+(daylight(Date.now()).dark>.6?'Nachtwache':'Auf dem Weg durchs Dorf'),'h3');
    line('„'+s.say+'“');
    const reply=line('');
    button(s.ask,()=>reply.textContent='„'+s.answer+'“');
+   button('Aufträge im Dorf',()=>show({id:'board',name:'Reisetagebuch'}));
    button('Zur Taverne',()=>{moveTo(1,556,384);show(places[1].find(v=>v.id==='inn'))});
   }else if(s.id==='travel'){
    button('Mit Bewohnern sprechen',()=>show({id:'people',name:'Begegnungen'}));
 
+   button('Weltübersicht',()=>{moveTo(5,360,233);show({id:'atlas',name:'Weltentor'})}).dataset.site='atlas';
    for(const [i,group] of places.entries()){
     line(districts[i],'h3');
     const links=line('','div');links.className='waypoints';
@@ -130,7 +148,7 @@ export function settlement(heroes,game,renderer,input){
    button('Zur Portalhalle',()=>{moveTo(0,360,182);show(places[0].find(v=>v.id==='portal'))});
   }else if(s.id==='bar'){
    tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});
-  }else if(s.id==='portal'&&t.atlas.progress===6&&tab==='Rang'){
+  }else if(s.id==='atlas'&&t.atlas.progress===6&&tab==='Rang'){
    button('Zur Kampagne',()=>show(s));
    riftMenu({t,h,line,button,construct:i=>{command('monument',i);show(s,'Rang')},start:q=>{
     command('rift',q);leave();game.tower=false;game.endless=false;game.runMode='normal';
@@ -138,18 +156,22 @@ export function settlement(heroes,game,renderer,input){
    }});
   }else if(s.id==='hall'){
    council(card,t,command,next=>show(s,next),tab);
-  }else if(s.id==='portal'){
+  }else if(s.id==='atlas'){
    portal({card,t,h,line,button,tab,select:v=>show(s,v),rank:()=>show(s,'Rang'),
     replay:()=>{command('replay');show(s)},
-    build:i=>{command('plan',i);show(s,{region:i})},start:(region,step)=>{
+    build:i=>{command('plan',i);show(s,{region:i})},start:(region,step,leg,mode,choice)=>{
      const meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
-     command('depart',{region,step});leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal,stock});
+     command('depart',{region,step,mode,leg,choice});leave();game.tower=false;game.endless=false;game.runMode='normal';
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal,stock,leg,mode,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
     }});
   }else if(s.id==='market'){
-   line('Baustoffe · je 10 Gold');
+   line('Baustoffe · Holz oder Stein für 10 Gold · Eisen für 14 Gold');
    buy((5+t.levels.market)+' Holz','wood');buy((5+t.levels.market)+' Stein','stone');buy((2+t.levels.market)+' Eisen','iron');
   }else if(s.id==='chest'){
+   line('Automatisch zerlegen · Kampagne · Regionales und Gesperrtes bleiben erhalten');
+   for(const [n,txt] of [[0,'Aus'],[2,'Bis Ungewöhnlich'],[3,'Bis Selten']]){
+    const b=button(txt,()=>{command('recycle',n);show(s)});b.setAttribute('aria-pressed',n===(h.recycle??0));
+   }
    line('Gemeinsames Lager · '+book.state.stash.length+'/60');
    for(const [items,take] of [[h.bag,false],[book.state.stash,true]])for(const item of items){
     if(!take&&Object.values(h.equipped).includes(item.id))continue;
@@ -183,12 +205,16 @@ export function settlement(heroes,game,renderer,input){
  canvas.onpointerdown=e=>{
   if(!card.hidden||!e.isPrimary)return;
   e.preventDefault();
-  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*460/r.height;
-  const gate=gates[area];
-  destination=Math.abs(x-gate.x)<64&&(area===2?Math.abs(y-gate.y)<23:Math.abs(y-gate.y+16)<52)?gate:places[area].find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
-  const person=folk.find(v=>Math.abs(x-v.x)<16&&y>v.y-66&&y<v.y+2);
+  let r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*720/r.width,y=view.y+(e.clientY-r.top)*460/r.height;
+  const gate=inside()?gates[area]:null;
+  destination=gate&&Math.abs(x-gate.x)<64&&Math.abs(y-gate.y)<22?gate:(inside()?places[area]:outside).find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
+  if(!inside()&&!destination){
+   if(Math.abs(x-720)<82&&Math.abs(y%460-246)<30)x=player.x<720?805:635;
+   if(Math.abs(x%720-240)<32&&y>397&&y<590)y=player.y<460?615:376;
+  }
+  const person=folk.find(v=>Math.abs(x-v.wx)<16&&y>v.wy-66&&y<v.wy+2);
   if(person&&!destination){show(person);return}
-  path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,area);
+  path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,inside()?area:-1);
   if(!path.length&&destination)show(destination);
  };
  ui.onkeydown=e=>{
@@ -218,23 +244,44 @@ export function settlement(heroes,game,renderer,input){
   }else if(length&&card.hidden){
    p.direction={x:dx/length,y:dy/length};
    const x=p.x+p.direction.x*step,y=p.y+p.direction.y*step;
-   if(free(x,p.y,area))p.x=x;
-   if(free(p.x,y,area))p.y=y;
+   if(free(x,p.y,inside()?area:-1))p.x=x;
+   if(free(p.x,y,inside()?area:-1))p.y=y;
 
   }
   advanceLocomotion(p,fromX,fromY,false,dt);
-  const gate=gates[area];
-  if(!path.length&&!destination&&Math.abs(p.y-gate.y)<32&&((area===0&&dx>0&&p.x>=666)||(area===1&&dx<0&&p.x<=54)))cross();
-  near=Math.hypot(p.x-gate.x,p.y-gate.y)<52?gate:places[area].find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
+  if(!inside()&&area!==districtAt(p.x,p.y)){area=districtAt(p.x,p.y);update()}
+  const gate=inside()?gates[area]:null;
+  near=gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<42?gate:(inside()?places[area]:outside).find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
   const sun=daylight(Date.now());
   const clock=ui.querySelector('time'),stamp=(sun.dark>.6?'☾ ':'☀ ')+String(sun.hour).padStart(2,'0')+' Uhr';
   if(clock.textContent!==stamp)clock.textContent=stamp;
-  folk=residents(t,area,time);
-  if(!destination&&!near)near=folk.find(v=>Math.hypot(p.x-v.x,p.y-v.y)<36);
   if(!path.length&&destination&&destination===near)show(near);
-  act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Gebäude gehen';
-  maps[area]??=area===2?innArt():townArt(area);
-  maps[area](ctx,t,time);bridge(ctx,area,near);life(ctx,folk,area===2?0:sun.dark,time,near);painter.player(p,time);labels(ctx,t,near,area);
+  view=camera(p,inside());
+  const visible=(inside()?[area]:exterior).filter(i=>{
+   const o=origin(i);return Math.abs(o.x-view.x)<720&&Math.abs(o.y-view.y)<460;
+  });
+  folk=[];ctx.save();ctx.translate(-view.x,-view.y);
+  for(const i of visible){
+   const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
+   if(i<3){maps[i]??=i===2?innArt():townArt(i);maps[i](ctx,t,time)}
+   else landscape(i,ctx,t,time);
+   ctx.restore();
+  }
+  if(!inside())links(ctx);else bridge(ctx,area,near);
+  for(const i of visible){
+   const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
+   const group=residents(t,i,time,sun.hour);
+   for(const v of group)folk.push(Object.assign(v,{wx:v.x+x,wy:v.y+y}));
+   const npc=group.find(v=>Math.hypot(v.wx-p.x,v.wy-p.y)<35);
+   if(!near&&!destination&&npc)near=npc;
+   if(i!==5)life(ctx,group,inside()?0:sun.dark,time,npc);
+   if(!inside())weather(ctx,time,Math.floor(Date.now()/90000)%4===1);
+   labels(ctx,t,places[i].find(v=>v.id===near?.id),i);
+   ctx.restore();
+  }
+  painter.player(p,time);ctx.restore();
+  act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Ziel gehen';
+  canvas.dataset.view=view.x+','+view.y;canvas.dataset.walking=String(!!path.length);
  }
  function enter(){
   if(!hero)return;

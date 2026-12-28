@@ -1,11 +1,11 @@
 import {editSet,validateSets} from './loadouts.js';
-import {validateGear,work,slots,tiers} from './workshop.js';
+import {validateGear,work,slots,tiers} from './workshop.js?v=0.120.0';
 import {validateBuild,attach,blank} from './discipline.js';
-import {produce} from './economy.js?v=0.110.0';
-import {normalizeTown,townAction,award} from './settlement.js?v=0.110.0';
+import {produce} from './economy.js?v=0.120.0';
+import {normalizeTown,townAction,award} from './settlement.js?v=0.120.0';
 import {CLASSES} from './data.js';
 import {defaultProgress,normalizeProgress} from './progression.js';
-import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.104.0';
+import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.120.0';
 import {AFFIXES} from './affixes.js';
 import {ITEM_SETS} from './buildcraft.js';
 
@@ -42,6 +42,7 @@ function validate(p){
  for(const h of p.heroes){
   check(typeof h.id==='string'&&/^[a-z0-9-]{1,64}$/.test(h.id)&&!ids.has(h.id));ids.add(h.id);
   check(validName(h.name)===h.name&&Object.hasOwn(CLASSES,h.kind)&&h.progress.selectedClass===h.kind);
+  check([0,2,3].includes(h.recycle??0));
   check(number(h.xp)&&number(h.shards)&&Array.isArray(h.bag)&&h.bag.length<=18);
   validateBuild(h);validateSets(h);h.progress=normalizeProgress(h.progress);
   check((h.target===undefined||h.target===''||Object.hasOwn(slots,h.target))&&tiers.includes(h.threshold??'common'));
