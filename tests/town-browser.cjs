@@ -1,14 +1,11 @@
+const checkBrowser=require('./check-browser.cjs');
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const key='realm-runners-campaign-v2';
 (async()=>{
  // Each class loads all 18 chapter checkpoints. Release decoded sprite sheets between runs.
  for(const engine of [chromium,webkit])for(let i=0;i<6;i++){
-  const browser=await engine.launch();
-  try{
-    const p=await browser.newPage(engine===webkit?{viewport:{width:390,height:844},hasTouch:true}:{});
-    const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
-    p.setDefaultTimeout(30000);
+  await checkBrowser(engine,async(p,errors,press)=>{
     // Only the intercepted test response exposes the instance. No production debug hook.
     await p.route('**/src/main.js*',async route=>{
      const response=await route.fetch();
@@ -18,8 +15,8 @@ const key='realm-runners-campaign-v2';
     await p.click('#heroSlots');await p.locator('#archetypes button').nth(i).click();
     await p.fill('#heroBook form input','Scout');
     await p.click('#heroBook button[type=submit]');
-    const travel=async id=>{if(await p.locator('#town .backTown').isVisible())await p.click('#town .backTown');await p.click('#travel');await p.click('#town [data-site="'+id+'"]')};
-    await p.click('[data-action=town]');
+    const travel=async id=>{if(await p.locator('#town .backTown').isVisible())await p.click('#town .backTown');await press('#travel');await press('#town [data-site="'+id+'"]')};
+    await press('[data-action=town]');
     await travel('tailor');await p.click('#editBuild');
     await p.selectOption('#atelier [name=color]',String(i%5+1));
     await p.selectOption('#atelier [name=seal]',String(i%3+1));
@@ -35,7 +32,7 @@ const key='realm-runners-campaign-v2';
     }
     await p.locator('#atelier footer button').last().click();
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).heroes[0].build.seal>0,key);
-    const enter=()=>p.click('[data-action=town]');
+    const enter=()=>press('[data-action=town]');
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
     async function go(x,y,bridge=false){
      const map=p.locator('#town > canvas');await map.waitFor();
@@ -48,7 +45,7 @@ const key='realm-runners-campaign-v2';
      if(!bridge)await p.waitForSelector('#town section:not([hidden])');
      if(i===0&&x===360&&y===139)await p.screenshot({path:'test-output/tresen-'+engine.name()+'.png'});
     }
-    await travel('fire');await p.click('#town .backTown');await p.click('#travel');await click('Mit Bewohnern');
+    await travel('fire');await p.click('#town .backTown');await press('#travel');await click('Mit Bewohnern');
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
     if(i===0)await p.screenshot({path:'test-output/taverne-'+engine.name()+'.png'});
     await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
@@ -142,11 +139,11 @@ const key='realm-runners-campaign-v2';
       // decoding every sprite again on each of the 18 fixture changes.
       window.testRoster.restore(JSON.stringify(profile));
      },key);
-     await p.click('#town header button');
+     await press('#town header button');
      if(n===9)await p.reload();
      await enter();await travel('atlas');
-     if(n%3===2)await p.click('#town [data-choice="'+i%2+'"]');
-     await p.click('#town .embark');
+     if(n%3===2)await press('#town [data-choice="'+i%2+'"]');
+     await press('#town .embark');
      await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',Math.floor(n/3));
      await complete();await enter();
      const atlas=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas,key);
@@ -222,6 +219,6 @@ const key='realm-runners-campaign-v2';
     await p.click('#pauseBtn');await options();await useOption('Laufbericht');
     await p.waitForSelector('#comfort section h3:text("DPS")');
     assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
-  }finally{await browser.close()}
+  });
  }
 })().catch(e=>{console.error(e);process.exitCode=1});
