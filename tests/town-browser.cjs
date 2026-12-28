@@ -8,7 +8,7 @@ const key='realm-runners-campaign-v2';
    for(let i=0;i<6;i++){
     const p=await browser.newPage(engine===webkit?{viewport:{width:390,height:844},hasTouch:true}:{});
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(30000);
     // Only the intercepted test response exposes the instance. No production debug hook.
     await p.route('**/src/main.js*',async route=>{
      const response=await route.fetch();

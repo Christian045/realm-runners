@@ -96,7 +96,7 @@ export function settlement(heroes,game,renderer,input){
   if(s.id==='portal'){moveTo(5,360,233);return}
   if(s.id==='boat'){moveTo(0,360,223);return}
 
-  if(s.id.startsWith('arch')){show({name:'Weltentor',id:'atlas'},{region:s.region});return}
+  if(Number.isInteger(s.region)){show({name:'Weltentor',id:'atlas'},{region:s.region});return}
   if(['board','captain','homes','workshop','cargo','beacon','gardens','fountain'].includes(s.id)){
    journal(s,t,line,button,command,show,h);
   }else if(s.id==='person'){
