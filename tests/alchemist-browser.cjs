@@ -65,7 +65,7 @@ async function openGame(browser,mobile) {
  await page.waitForFunction(()=>window.alchemistQA.atlas.ready&&document.querySelectorAll('#model90[data-kind="alchemist"]').length===1&&
   [...document.querySelectorAll('#model90[data-kind="alchemist"]')].every(c=>
    c.width===128&&c.height===112&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>150)));
- assert.equal(await page.locator('.hallGrid section:last-child h2').textContent(),'Alchemist');
+ assert.equal(await page.locator('.caption108 strong').textContent(),'Alchemist');
  return {page,errors};
 }
 

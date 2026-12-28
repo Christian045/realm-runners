@@ -114,7 +114,7 @@ async function choose(page, kind, mobile) {
    [...document.querySelectorAll('canvas[data-companion]')].every(c =>
     c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 100));
  }, kind);
- assert.equal(await page.locator('.hallGrid section:last-child h2').textContent(), 'Beschwörer');
+ assert.equal(await page.locator('.caption108 strong').textContent(), 'Beschwörer');
 }
 
 async function training(page) {

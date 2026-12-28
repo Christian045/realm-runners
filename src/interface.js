@@ -25,6 +25,7 @@ export function hall(panel,k,heroes,classic,servants,debug){
   panel.innerHTML=`<div class="classic108">
    ${button('home','‹ Zurück zum Hauptmenü','back108')}
    <h2>Weitere Spielmodi</h2><p>${name(k)} · ${h?'Aktiver Held':'Klassischer Spielstand'}</p>
+   ${h?'':'<div class="quick108">'+kinds.map(id=>button('class:'+id,name(id),k===id?'chosen':'')).join('')+'</div>'}
    ${take('.castle-mode-list')}${take('[data-action=start]')}
    <div class="options90">${sections.map(el=>el.outerHTML).join('')}</div>
   </div>`;

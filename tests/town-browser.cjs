@@ -39,7 +39,7 @@ const key='realm-runners-campaign-v2';
      const map=p.locator('#town canvas');await map.waitFor();
      const b=await map.boundingBox();
      const pos={x:x*b.width/720,y:y*b.height/460};
-     if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
+     if(engine===webkit)await p.touchscreen.tap(b.x+pos.x,b.y+pos.y);else await map.click({position:pos});
      await p.waitForSelector('#town section:not([hidden])');
     }
     await enter();await go(360,102);await click('Wald betreten');

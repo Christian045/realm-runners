@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   await page.goto('http://127.0.0.1:8000/',{waitUntil:'load'});
   assert.equal(await page.locator('[data-action="animationLab"]').count(),0,'debug laboratory must not appear in the regular menu');
   await page.locator('[data-action="start"]').waitFor({timeout:10000});
-  assert.match(await page.title(),/Realm Runners/);
+  assert.match(await page.title(),/Dungeon Reborn/);
   assert.ok(await page.locator('#bossHud').count(),'boss HUD structure must exist');
   assert.equal(await page.locator('#biomeText').count(),0,
    'old biome/location banner must not exist');
@@ -19,10 +19,12 @@ const assert=require('node:assert/strict');
    'attack, dash and ability status belong in the cooldown HUD');
 
   assert.ok(await page.locator('#bossPhase').count(),'second-phase label must exist');
+  await page.click('[data-action=classic]');
   assert.ok(await page.locator('[data-action="specialization:standard"]').count());
   assert.ok(await page.locator('[data-action="challenge:normal"]').count());
   assert.ok(await page.locator('[data-action="endless"]').count());
   assert.ok(await page.locator('[data-action="tower"]').count());
+  await page.click('[data-action=home]');
   // The new statistics tab must be reachable without changing game mode.
   await page.locator('[data-action="menuTab:stats"]').click();
   assert.ok(await page.locator('.stats-dashboard').isVisible());
@@ -83,6 +85,7 @@ const assert=require('node:assert/strict');
    }finally{await preview.close()}
   }
   // Preserve open panels and viewport position across menu rerenders.
+  await page.click('[data-action=classic]');
   const specializationPanel=page.locator('.castle-advanced').first();
   await specializationPanel.locator('summary').click();
   assert.ok(await specializationPanel.evaluate(n=>n.open),'specializations must expand');
@@ -242,10 +245,10 @@ const assert=require('node:assert/strict');
    const overlay=document.querySelector('#overlay'),panel=overlay.querySelector('.panel');
    return {horizontal:overlay.scrollWidth>overlay.clientWidth+2||panel.scrollWidth>panel.clientWidth+2,
     modes:document.querySelectorAll('.castle-mode-list .mode-toggle').length,
-    hero:!!document.querySelector('.hallGrid canvas#model90')};
+    hero:!!document.querySelector('.hero108 canvas#model90')};
   });
-  assert.deepEqual(mobileMenu,{horizontal:false,modes:3,hero:true},
-   'portrait menu should show hero and all three game modes without lateral overflow');
+  assert.deepEqual(mobileMenu,{horizontal:false,modes:0,hero:true},
+   'portrait menu should show the hero without the classic controls without lateral overflow');
   await mobile.locator('[data-action="menuTab:stats"]').tap();
   assert.ok(await mobile.locator('.stats-dashboard').isVisible());
   const mobileStats=await mobile.evaluate(()=>{
@@ -257,6 +260,8 @@ const assert=require('node:assert/strict');
   });
   assert.deepEqual(mobileStats,{horizontal:false,cards:8},'statistics must fit portrait screens');
   await mobile.locator('[data-action="menuTab:play"]').tap();
+  await mobile.locator('[data-action=classic]').tap();
+  assert.equal(await mobile.locator('.castle-mode-list .mode-toggle').count(),3);
   assert.ok(await mobile.locator('.challenge-grid').count(),'mobile challenge selection exists');
   await mobile.locator('[data-action="tower"]').tap();
   const recordUI=await mobile.locator('[data-action="tower"]').innerText();
@@ -302,6 +307,7 @@ const assert=require('node:assert/strict');
    ios.on('pageerror',e=>errors.push('WebKit: '+e.message));
    await ios.goto('http://127.0.0.1:8000/',{waitUntil:'load'});
    await ios.locator('[data-action="class:mage"]').tap();
+   await ios.locator('[data-action=classic]').tap();
    await ios.locator('[data-action="tower"]').tap();
    await ios.locator('[data-action="start"]').tap();
    await ios.locator('#overlay').waitFor({state:'hidden'});

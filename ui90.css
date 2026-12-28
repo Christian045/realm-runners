@@ -265,3 +265,5 @@
  .home108 .servant-card canvas{width:36px;height:32px}
  .home108 .servant-card small{display:none}
 }
+.quick108{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+@media(max-width:440px){.quick108{grid-template-columns:1fr 1fr}}
