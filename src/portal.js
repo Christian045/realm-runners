@@ -2,20 +2,22 @@ import {regions,costs} from './campaign.js';
 import {chapter} from './chapters.js';
 import {slots} from './workshop.js';
 
-export function portal({card,t,h,line,button,select,start,build,rank,tab}){
- const a=t.atlas, i=tab.region??Math.min(5,a.progress),r=regions[i];
+export function portal({card,t,h,line,button,select,start,build,rank,replay,tab}){
+ const a=t.atlas,guide=a.replay==null?null:Math.floor(a.replay/3);
+ const i=tab.region??guide??Math.min(5,a.progress),r=regions[i];
  const cleared=i<a.progress,locked=i>a.progress;
- const step=tab.step??(cleared?2:locked?0:a.step),m=chapter(i,step);
+ const step=tab.step??(i===guide?a.replay%3:cleared?2:locked?0:a.step),m=chapter(i,step);
  card.className='atlas';
  card.style.setProperty('--tint',r.color);
- line('Chronik des Bruchs  ·  '+(3*a.progress+a.step)+' / 18 Kapitel  ·  '+a.progress+' / 6 Fragmente');
+ if(guide!==null)line('Neue Reise · Kapitel '+(a.replay+1)+'/18 · '+regions[guide].name+' · '+chapter(guide,a.replay%3).title,'b');
+ else line('Chronik des Bruchs  ·  '+(3*a.progress+a.step)+' / 18 Kapitel  ·  '+a.progress+' / 6 Fragmente');
  const grid=line('','div');grid.className='worlds';
  for(const world of regions){
   const j=world.id;
   const b=button(world.name,()=>select({region:j}));grid.append(b);
   b.style.setProperty('--world',world.color);b.setAttribute('aria-pressed',j===i);
   const mark=document.createElement('small');
-  mark.textContent=j<a.progress?'✓ Befreit':j===a.progress?'Kapitel '+(a.step+1)+'/3':'Gesperrt';
+  mark.textContent=j===guide?'◆ Reiseziel':j<a.progress?'✓ Befreit':j===a.progress?'Kapitel '+(a.step+1)+'/3':'Gesperrt';
   b.append(mark);
  }
  const tabs=line('','nav');
@@ -25,7 +27,7 @@ export function portal({card,t,h,line,button,select,start,build,rank,tab}){
  }
  line(m.story);
  line(m.goal+' · '+m.size+' Räume','b');
- line('Rückportal · '+m.gold+' Gold + bis zu 45 Münzgold · '+(step===2?2:1)+' × '+r.material);
+ line('Rückportal · '+m.gold+' Gold + bis zu 45 gesammelte Goldmünzen · '+(step===2?2:1)+' × '+r.material);
  line(step===2?'Bossbeute · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch':
   'Am Rückportal · Ausrüstung ab Selten'+(step===1?' · '+r.quest+' für den Abschluss':''));
  if(i===0&&step===0&&!t.smith)line('Rette Borin · 20 Holz, 12 Stein und 9 Eisen für die Schmiede.');
@@ -35,7 +37,10 @@ export function portal({card,t,h,line,button,select,start,build,rank,tab}){
   const b=button((i?r.name:'Wald')+' betreten',()=>start(i,step));b.className='embark';
   if(t.meal)line('Eintopf eingepackt · +15 LP');
  }
- if(a.progress===6)button('Dimensionsportal & Ruhmeshalle',rank);
+ if(a.progress===6){
+  button('Dimensionsportal & Ruhmeshalle',rank);
+  if(guide===null)button('Chronik neu spielen · Fortschritt behalten',replay);
+ }
  line(r.boss+' · '+(cleared?r.story:'Rettung · '+r.npc));
  line((a.built.includes(i)?'✓ ':'')+r.plan+' · '+r.bonus+' auf Portalreisen','b');
  if(!a.built.includes(i)){

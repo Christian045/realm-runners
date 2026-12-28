@@ -10,9 +10,9 @@ import {objective} from '../src/chapters.js';
 
 test('day, night and resident routes',()=>{
  assert.equal(daylight(120000).dark,0);assert.equal(daylight(480000).dark,1);
- for(const area of [0,1])for(let n=0;n<120;n++){
+ for(const area of [0,1,2])for(let n=0;n<120;n++){
   const folk=residents({jobs:Array(12).fill(null),smith:true},area,n);
-  assert.equal(folk.length,9);assert.ok(folk.every(p=>free(p.x,p.y,area)&&p.ask&&p.say));
+  assert.equal(folk.length,area===2?2:9);assert.ok(folk.every(p=>free(p.x,p.y,area)&&p.ask&&p.say));
  }
 });
 for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, early boss, meals, checkpoint reload',()=>{
@@ -62,4 +62,22 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, ear
   if(step===2)assert.equal(a.stock[region],5);
  }
  assert.ok(book.state.town.gold<1800);
+});
+test('legacy city with six fragments can replay without losing rank access or funds',()=>{
+ const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
+ const book=roster(storage);book.create('Scout','hunter');book.town('visit');
+ const save=book.state;
+ Object.assign(save.town,{smith:true,gold:3420,wood:219,stone:138,iron:107});
+ Object.assign(save.town.atlas,{progress:6,built:[0,1]});delete save.town.atlas.step;
+ book.restore(JSON.stringify(save));book.town('replay');
+ assert.throws(()=>book.town('replay'));
+ const t=roster(storage).state.town;
+ assert.equal(t.atlas.replay,0);assert.equal(t.atlas.progress,6);
+ assert.deepEqual(t.atlas.built,[0,1]);
+ assert.equal(t.gold,3420);assert.equal(t.wood,219);
+ book.town('depart',{region:0,step:0});
+ const event={id:book.state.town.expedition,step:0,rooms:3,returned:false};
+ const progress=book.active.progress;progress.gold=t.gold;
+ book.save(progress,null,event);assert.equal(book.state.town.atlas.replay,0);
+ book.save(progress,null,{...event,returned:true});assert.equal(roster(storage).state.town.atlas.replay,1);
 });

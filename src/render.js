@@ -411,6 +411,12 @@ export class Renderer {
     c.fillStyle='#111427';c.fillRect(-13,-13,26,26);
     c.strokeStyle=c.shadowColor;c.lineWidth=1.5;c.strokeRect(-13,-13,26,26);
     c.drawImage(lootSheet,i%6*96,Math.floor(i/6)*96,96,96,-12,-12,24,24);
+    if(['epic','legendary','mythic'].includes(d.item.rarity)){
+     c.shadowBlur=0;c.font='bold 11px system-ui';c.textAlign='center';
+     const text=RARITIES[d.item.rarity].name+' · '+d.item.level;
+     const w=c.measureText(text).width+8;
+     c.fillStyle='#091421ed';c.fillRect(-w/2,-33,w,15);c.fillStyle=RARITIES[d.item.rarity].color;c.fillText(text,0,-22);
+    }
     c.restore();return;
    }
   }
@@ -545,7 +551,11 @@ export class Renderer {
       x+px*sw,y+py*sw,sw+.35*dp,sw+.35*dp);
    const flags={shop:'#ffda58',boss:'#ed788a',treasure:'#f1ce84',shrine:'#93e4c6',elite:'#eab36f',
     event:'#b6a3ea',library:'#a9b0e9',trap:'#e7977e',camp:'#9edbb7',vault:'#ffd38c',secret:'#efcda1'};
-   if(room.visited&&flags[room.type]){
+   if(game.journey&&!room.cleared&&room.type==='combat')fill(c,'#faca75',x+2*sw,y+2*sw,sw,sw);
+   if(game.journey&&game.exitPortal?.x===room.cx&&game.exitPortal.y===room.cy){
+    c.strokeStyle='#cfa6ff';c.lineWidth=2*dp;c.beginPath();c.arc(x+size/2,y+size/2,size*.37,0,Math.PI*2);c.stroke();
+   }
+   if((room.visited||game.journey&&!room.cleared)&&flags[room.type]){
     const glyph=({shop:[7,2,7],boss:[5,7,7],shrine:[2,7,2],treasure:[7,5,7],trap:[5,2,5],elite:[2,5,2],camp:[2,3,7]})[room.type]||[2,7,2];
     const u=size/5;
     glyph.forEach((row,j)=>{for(let n=0;n<3;n++)if(row&(1<<n))fill(c,flags[room.type],x+(1+n)*u,y+(1+j)*u,u+.2,u+.2)});

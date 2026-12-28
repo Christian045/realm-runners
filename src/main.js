@@ -260,7 +260,7 @@ function refreshPanel(){
    panel.innerHTML='<p>Ein warmes Feuer, alte Vorräte und eine Karte auf einem Tisch.</p><div class="upgrade-grid">'+
     btn('event:rest','AUSRUHEN · 38 % LP HEILEN','secondary')+
     btn('event:scout','KARTE LESEN · UMGEBUNG AUFDECKEN','secondary')+
-    btn('event:trade','HANDEL · 35 GOLD FÜR SELTENE BEUTE','secondary',game.runCoins<35?'disabled':'')+
+    btn('event:trade','HANDEL · '+(game.journey?12:35)+' GOLD FÜR SELTENE BEUTE','secondary',game.runCoins<(game.journey?12:35)?'disabled':'')+
     '</div>';
   }else if(kind==='vault'){
    title.textContent='VERSIEGELTES GEWÖLBE';chapter.textContent='DER GOLDENE SCHLÜSSEL';
@@ -318,18 +318,20 @@ function refreshPanel(){
       (game.runMode==='nohit'?'<span>'+(won?'NO-HIT SIEG ✓':'NO-HIT VERSUCH BEENDET')+'</span>':'')+'</div>';
     })():'')+
    (game.achievementsEarned?.length?'<p class="earned-achievements">NEUE ERFOLGE: '+game.achievementsEarned.map(a=>a.name+' (+'+a.reward+' ◆)').join(' · ')+'</p>':'')+
-   btn('restart','NOCH EIN RUN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
+   (game.forestId?'':btn('restart','NOCH EIN RUN','primary'))+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }
  if(game.forestId&&['paused','dead','victory'].includes(game.mode)){
   const q=game.rift;
   const m=game.journey;
   const report=m?'<p>'+game.region.name+' · '+m.title+' · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
    (game.mode==='victory'?'<p>'+(m.step===2?game.region.story:m.step===1?game.region.quest+' gesichert. Der Weg zum Boss ist frei.':'Vorposten gesichert. Suche jetzt die Elitekammer.')+'</p>':'')+
-   '<p>Beute · '+(game.lootLog.map(v=>'<span style="color:'+RARITIES[v.rarity].color+'">'+v.name+' ('+v.where+')</span>').join(' · ')||'Noch nichts aufgenommen')+'</p>':q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
+   '<p>Beute · '+(game.lootLog.map(v=>'<span style="color:'+RARITIES[v.rarity].color+'">'+v.name+' · St. '+v.level+' · '+RARITIES[v.rarity].name+' ('+v.where+')</span>').join(' · ')||'Noch nichts aufgenommen')+'</p>':q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
    (game.mode==='victory'?rewardText(q,q.works):game.mode==='dead'?'Stadt und Rang bleiben erhalten.':q.done?'Rückportal betreten':tasks[q.goal])+'</p>':null;
-  if(m&&game.mode==='victory'){
+  if(m?.stock&&game.mode==='victory'){
    chapter.textContent=m.title;
-   panel.querySelector('p').textContent='Kapitel abgeschlossen · '+(m.step===2?2:1)+' × '+game.region.material+' · '+game.clearCount*3+' Holz, '+game.clearCount*2+' Stein, '+game.clearCount+' Eisen aus Räumen';
+   const t=heroes.book.state.town;
+   const gains=[t.wood,t.stone,t.iron,t.atlas.stock[game.region.id]].map((v,i)=>'+'+(v-m.stock[i])+' '+['Holz','Stein','Eisen',game.region.material][i]);
+   panel.querySelector('p').textContent='Kapitel abgeschlossen · '+gains.join(' · ');
   }
   panel.insertAdjacentHTML('afterbegin',(report??(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':''))+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
   panel.querySelector('[data-action="restart"]')?.remove();

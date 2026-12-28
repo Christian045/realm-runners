@@ -46,7 +46,7 @@ const key='realm-runners-campaign-v2';
     }
     await travel('fire');await p.click('#town .backTown');await p.click('#travel');await click('Mit Bewohnern');
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
-    await click('Gerüchte');await p.waitForSelector('#town .taproom');
+    await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
     await travel('portal');
     assert.equal(await p.locator('#town .worlds button').count(),6);
     await click('Abgrund');assert.equal(await p.locator('.embark').count(),0);
@@ -80,7 +80,7 @@ const key='realm-runners-campaign-v2';
     await enter();await go(587,325);await click('errichten');await click('Schärfen');
     await p.evaluate(k=>{
      const profile=JSON.parse(localStorage.getItem(k));
-     profile.heroes[0].shards=10;profile.town.iron+=10;profile.town.gold+=80;
+     profile.heroes[0].shards=10;profile.town.iron+=10;profile.town.gold+=120;
      localStorage.setItem(k,JSON.stringify(profile));
     },key);
     await p.reload();await enter();await go(587,325);await click('Werkbank');
@@ -117,7 +117,7 @@ const key='realm-runners-campaign-v2';
     await p.reload();await enter();await go(125,330);await click('Bewohner');
     assert.equal(await p.locator('#town select').first().inputValue(),'wood');
     await p.reload();await enter();
-    await travel('inn');await click('Eintopf');await click('Zurück');
+    await travel('inn');await go(360,139);await click('Eintopf');await click('Zurück');
     for(let n=1;n<18;n++){
      await travel('portal');await p.click('#town .embark');
      await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',Math.floor(n/3));
@@ -125,7 +125,7 @@ const key='realm-runners-campaign-v2';
      const atlas=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas,key);
      assert.equal(atlas.progress*3+atlas.step,n+1);
     }
-    await go(360,102);await click('Verfluchter Wald');await click('Palisade bauen');
+    await go(360,102);await click('Chronik neu spielen');await click('Palisade bauen');
     assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.built,key),[0]);
     await click('Dimensionsportal');
     const config=p.locator('#town section select');

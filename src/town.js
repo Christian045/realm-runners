@@ -1,9 +1,11 @@
+import {innArt} from './inn.js';
+import {regions} from './campaign.js';
 import {places,gates,free,districts,bridge} from './quarter.js?v=0.110.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js';
 import {daylight,residents,life,tavern} from './living.js';
 import {portal} from './portal.js';
-import {armory} from './armory.js';
+import {armory} from './armory.js?v=0.110.0';
 import {council} from './council.js?v=0.110.0';
 import {stages} from './economy.js?v=0.110.0';
 
@@ -37,12 +39,12 @@ export function settlement(heroes,game,renderer,input){
  const update=()=>{
   t=book.state.town;progress.gold=t.gold;
   ui.querySelector('strong').textContent='Aschenwacht · '+districts[area]+' · '+stages[t.stage];
-  ui.querySelector('#crossing').textContent=area?'‹ Marktplatz':'Gildenviertel ›';
+  ui.querySelector('#crossing').textContent=area===2?'‹ Zur Gilde':area?'‹ Marktplatz':'Gildenviertel ›';
   ui.querySelector('#stock').replaceChildren(...['Holz','Stein','Eisen','Gold'].map((name,i)=>{
    const el=document.createElement('span');el.textContent=name+' ';
    const val=document.createElement('b');val.textContent=t[['wood','stone','iron','gold'][i]].toLocaleString('de-DE');el.append(val);return el;
   }));
-  ui.querySelector('p').textContent=area?'Taverne im Südosten · Sprich mit den Leuten über die Sprechblasen.':
+  ui.querySelector('p').textContent=area===2?'Zur goldenen Laterne · Hol dir Proviant am Tresen oder triff deine Helden am Stammtisch.':area?'Taverne im Südosten · Sprich mit den Leuten über die Sprechblasen.':
    !t.smith?'Reise durch die Portalhalle und finde Borin. Tippe auf Bewohner, um mit ihnen zu sprechen.':
    !t.forge?'Borin ist zurück. Baue seine Schmiede im Südosten.':t.atlas.progress===6?'Portalhalle · Alle Regionen und Rangaufträge offen.':'Portalhalle · Kapitel '+(1+t.atlas.progress*3+t.atlas.step)+'/18 · Im Rathaus baust du die Stadt aus.';
  };
@@ -60,7 +62,7 @@ export function settlement(heroes,game,renderer,input){
   Object.assign(player,{x,y,moving:false,walkCycle:0,walkDistance:0});
   update();
  }
- function cross(){moveTo(1-area,area?570:150,243)}
+ function cross(){if(area===2)return moveTo(1,556,384);moveTo(1-area,area?570:150,243)}
  ui.querySelector('#crossing').onclick=cross;
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
  function leave(){ui.close();input.resetTransient()}
@@ -114,6 +116,19 @@ export function settlement(heroes,game,renderer,input){
    line('Ausbilder Jaro · Teste deinen aktuellen Build an der Trainingspuppe.');
    button('Training starten',()=>services('Training'));
   }else if(s.id==='inn'){
+   moveTo(2,360,310);return;
+  }else if(s.id==='company'){
+   for(const v of book.state.heroes)line(v.name+' · Stufe '+(Math.min(100,1+Math.floor(v.xp/100)))+' · '+v.progress.bossKills+' Bosse');
+   button('Charakterauswahl',()=>{leave();heroes.open(hero.kind)});
+  }else if(s.id==='hearth'){
+   line('Am Feuer trocknen die Mäntel der Reisenden. Wer sitzt heute hier?');
+   for(const v of residents(t,2,0))button(v.name+' · '+v.role,()=>show(v));
+  }else if(s.id==='notice'||s.id==='tales'){
+   line('Die Chronik des Bruchs · '+t.atlas.progress+' von sechs Regionen befreit');
+   for(const r of regions.slice(0,t.atlas.progress))line(r.name+' · „'+r.story+'“');
+   if(t.atlas.progress===0)line('Ein Hammer hallt aus dem Wald. Borin hat die Schmiede seit Tagen nicht mehr betreten.');
+   button('Zur Portalhalle',()=>{moveTo(0,360,182);show(places[0].find(v=>v.id==='portal'))});
+  }else if(s.id==='bar'){
    tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});
   }else if(s.id==='portal'&&t.atlas.progress===6&&tab==='Rang'){
    button('Zur Kampagne',()=>show(s));
@@ -125,10 +140,11 @@ export function settlement(heroes,game,renderer,input){
    council(card,t,command,next=>show(s,next),tab);
   }else if(s.id==='portal'){
    portal({card,t,h,line,button,tab,select:v=>show(s,v),rank:()=>show(s,'Rang'),
+    replay:()=>{command('replay');show(s)},
     build:i=>{command('plan',i);show(s,{region:i})},start:(region,step)=>{
-     const meal=t.meal;
+     const meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
      command('depart',{region,step});leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal});
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal,stock});
     }});
   }else if(s.id==='market'){
    line('Baustoffe · je 10 Gold');
@@ -167,7 +183,7 @@ export function settlement(heroes,game,renderer,input){
  canvas.onpointerdown=e=>{
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*460/r.height;
   const gate=gates[area];
-  destination=Math.abs(x-gate.x)<64&&Math.abs(y-gate.y+16)<52?gate:places[area].find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
+  destination=Math.abs(x-gate.x)<64&&(area===2?Math.abs(y-gate.y)<23:Math.abs(y-gate.y+16)<52)?gate:places[area].find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
   const person=folk.find(v=>Math.abs(x-v.x)<16&&y>v.y-66&&y<v.y+2);
   if(person&&!destination){show(person);return}
   path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,area);
@@ -207,11 +223,11 @@ export function settlement(heroes,game,renderer,input){
   const clock=ui.querySelector('time'),stamp=(sun.dark>.6?'☾ ':'☀ ')+String(sun.hour).padStart(2,'0')+' Uhr';
   if(clock.textContent!==stamp)clock.textContent=stamp;
   folk=residents(t,area,time);
-  if(!destination)near=folk.find(v=>Math.hypot(p.x-v.x,p.y-v.y)<36)||near;
+  if(!destination&&!near)near=folk.find(v=>Math.hypot(p.x-v.x,p.y-v.y)<36);
   if(!path.length&&destination&&destination===near)show(near);
   act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Gebäude gehen';
-  maps[area]??=townArt(area);
-  maps[area](ctx,t,time);bridge(ctx,area,near);life(ctx,folk,sun.dark,time,near);painter.player(p,time);labels(ctx,t,near,area);
+  maps[area]??=area===2?innArt():townArt(area);
+  maps[area](ctx,t,time);bridge(ctx,area,near);life(ctx,folk,area===2?0:sun.dark,time,near);painter.player(p,time);labels(ctx,t,near,area);
  }
  function enter(){
   if(!hero)return;

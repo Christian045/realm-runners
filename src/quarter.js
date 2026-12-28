@@ -1,3 +1,4 @@
+import {tables} from './inn.js';
 import {sites} from './settlement.js?v=0.110.0';
 export const guild=[
  {id:'tailor',name:'Heldenatelier',x:126,y:164},
@@ -6,15 +7,18 @@ export const guild=[
  {id:'range',name:'Übungsplatz',x:158,y:350},
  {id:'inn',name:'Taverne',x:556,y:350}
 ];
-export const districts=['Marktplatz','Gildenviertel'];
-export const places=[sites,guild];
-export const gates=[{id:'east',name:'Gildenviertel ›',x:654,y:249},{id:'west',name:'‹ Marktplatz',x:66,y:249}];
+export const districts=['Marktplatz','Gildenviertel','Goldene Laterne'];
+export const places=[sites,guild,tables];
+export const gates=[{id:'east',name:'Gildenviertel ›',x:654,y:249},{id:'west',name:'‹ Marktplatz',x:66,y:249},{id:'out',name:'‹ Zum Dorf',x:360,y:394}];
 export function free(x,y,area=0){
  return x>=48&&y>=125&&x<=672&&y<=415&&!places[area].some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);
 }
 export function bridge(c,area,near){
  const gate=gates[area];
  c.save();c.translate(gate.x,gate.y);
+ if(area===2){
+  c.fillStyle='#201825';c.fillRect(-60,-14,120,28);c.fillStyle='#ffde9e';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(gate.name,0,5);c.restore();return;
+ }
  c.fillStyle='#153e53';c.fillRect(-28,-39,56,89);
  for(let i=0;i<11;i++){
   c.fillStyle=i%2?'#845534':'#a97545';c.fillRect(i*9-49,-25,8,56);

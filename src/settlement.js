@@ -25,6 +25,7 @@ export function normalizeTown(t){
  }
  economy(t);campaign(t);normalizeRifts(t);
  t.atlas.step??=0;t.meal??=false;
+ if(t.atlas.replay!=null&&(t.atlas.progress!==6||!Number.isInteger(t.atlas.replay)||t.atlas.replay<0||t.atlas.replay>=18))throw Error('Ungültige Chronik');
  if(![0,1,2].includes(t.atlas.step)||typeof t.meal!=='boolean')throw Error('Ungültiger Reiseplan');
  if(t.forge&&!t.smith)throw Error('Schmied fehlt');
 }
@@ -40,6 +41,10 @@ export function award(t,event){
   if((final&&!boss)||(t.mission===1&&!elite))return;
   t.cleared=true;t.wins++;
   if(!t.smith){t.smith=true;t.wood+=20;t.stone+=12;t.iron+=9}
+  if(a.replay===3*a.region+t.mission){
+   if(a.replay===17)delete a.replay;
+   else a.replay++;
+  }
   if(a.region===a.progress)a.step=final?0:t.mission+1;
   if(final){
    rescue(t,elite||a.traced===a.region);
@@ -80,6 +85,9 @@ export function townAction(profile,action,id,now=Date.now()){
  case 'plan':constructPlan(t,id);return;
  case 'rift':return launch(t,id);
  case 'monument':return build(t,id);
+ case 'replay':
+  if(t.atlas.progress!==6||t.atlas.replay!=null)throw Error('Chronik bereits aktiv.');
+  t.atlas.replay=0;return;
  case 'meal':
   if(t.meal)throw Error('Proviant bereits gepackt.');
   pay(0,0,0,8);t.meal=true;return;
@@ -89,7 +97,8 @@ export function townAction(profile,action,id,now=Date.now()){
   if(mission&&(![0,1,2].includes(id.step)||(id.region===t.atlas.progress&&id.step!==t.atlas.step)))throw Error('Kapitel gesperrt.');
   t.mission=mission?id.step:null;
   if(mission)t.meal=false;
- }t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
+  t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
+ }
  case 'build':
   if(!t.smith||t.forge)throw Error('Bau nicht verfügbar.');
   pay(20,12,4,0);t.forge=true;return;

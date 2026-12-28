@@ -85,8 +85,8 @@ export function armory(book,finish){
   choice.onchange=()=>{
    recipe=choice.value;
    const r=options.find(x=>x.id===recipe);
-   preview.textContent=r.label+' · '+r.gold+' Gold · '+r.iron+' Eisen · '+r.shards+' Splitter';
-   const missing=t.stage<r.stage?'Ab '+stages[r.stage]:t.gold<r.gold||t.iron<r.iron||h.shards<r.shards?'Material fehlt':'';
+   preview.textContent=r.label+' · '+'Gold '+t.gold+'/'+r.gold+' · Eisen '+t.iron+'/'+r.iron+' · Splitter '+h.shards+'/'+r.shards;
+   const missing=t.stage<r.stage?'Ab '+stages[r.stage]:[[r.gold-t.gold,'Gold'],[r.iron-t.iron,'Eisen'],[r.shards-h.shards,'Splitter']].filter(([n])=>n>0).map(([n,k])=>n+' '+k+' fehlen').join(' · ');
    craft.disabled=!!missing;craft.textContent=missing||'Herstellen';
   };
   choice.onchange();

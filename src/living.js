@@ -21,6 +21,7 @@ export function residents(t,area,time){
   const [name,role,say,ask,answer]=person;
   list.push({id:'person',name,role,say,ask,answer,x,y,index,flip:cycle>560});
  }
+ if(area===2){walk(3,people[3],221,70);walk(1,people[1],240,315);return list}
  if(area){
   for(let i=3;i<6;i++)walk(i,people[i],i===4?401:215,(i-3)*232);
  }else{
@@ -35,7 +36,7 @@ export function residents(t,area,time){
  });
  return list;
 }
-function sprite(c,p,time){
+export function sprite(c,p,time){
  const x=Math.round(p.x),y=Math.round(p.y);
  c.save();c.translate(x,y);c.scale(p.flip?-2:2,2);
  const box=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};

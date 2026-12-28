@@ -102,7 +102,7 @@ export class Game {
   const offer=this.shopStock[id];
   if(!offer||offer.sold||this.runCoins<offer.price||this.player.inventory.length>=18)return false;
   this.runCoins-=offer.price;offer.sold=true;
-  this.player.inventory.push(offer.item);
+  this.player.inventory.push(offer.item);this.logLoot(offer.item,'Kauf');
   this.progress.itemsFound++;
   if(!this.player.equipment[offer.item.slot])equipItem(this.player,offer.item);
   this.playSound('loot');this.notify();return true;
@@ -141,8 +141,8 @@ export class Game {
     const adjacent=new Set([room.id,...room.links]);
     for(const id of [...adjacent])for(const to of this.dungeon.rooms[id].links)adjacent.add(to);
     for(const id of adjacent)if(this.dungeon.rooms[id].type!=='secret')this.dungeon.rooms[id].discovered=true;
-   }else if(choice==='trade'&&this.runCoins>=35){
-    this.runCoins-=35;this.dropGear(p.x,p.y+28,true);
+   }else if(choice==='trade'&&this.runCoins>=(this.journey?12:35)){
+    this.runCoins-=this.journey?12:35;this.dropGear(p.x,p.y+28,true);
    }else return false;
   }else if(kind==='vault'){
    if(choice==='key'&&this.libraryKey)this.libraryKey=false;
@@ -183,12 +183,12 @@ export class Game {
   this.mode='playing';this.notify();return true;
  }
  logLoot(item,where){
-  this.lootLog??=[];this.lootLog.unshift({name:item.name,rarity:item.rarity,where});
+  this.lootLog??=[];this.lootLog.unshift({name:item.name,rarity:item.rarity,level:item.level,where});
   if(this.lootLog.length>30)this.lootLog.pop();
  }
  dropGear(x,y,rare=false,bossLoot=false){
   const item=this.progress.persist?rollGear(this.random,this.journey?Math.min(10,this.region.id+this.journey.step+this.clearCount):this.clearCount,this.player.kind,rare,bossLoot,this.player.target||this.journey?.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
-  if(this.journey&&bossLoot)item.name=this.region.material+' · '+item.name;
+  if(this.journey&&bossLoot)item.name+=' · '+this.region.material;
   if(this.rift){
    this.rift.drops++;
    if(['legendary','mythic'].includes(item.rarity))this.rift.legendary++;
@@ -198,7 +198,7 @@ export class Game {
   return item;
  }
  start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null,mission=null){
-  this.journey=mission?chapter(regionId,mission.step):null;
+  this.journey=mission?{...chapter(regionId,mission.step),stock:mission.stock}:null;
   this.lootLog=[];this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
@@ -321,7 +321,7 @@ export class Game {
    room.cleared=true;this.clearCount++;
    this.shopStock=Array.from({length:3},(_,id)=>{
     const item=(this.progress.persist?rollGear:generateItem)(this.random,this.clearCount,this.player.kind,id===2,false);
-    return {id,item,price:35+Math.floor(this.clearCount*7)+(id===2?35:0),sold:false};
+    return {id,item,price:this.journey?[5,9,16][id]:35+Math.floor(this.clearCount*7)+(id===2?35:0),sold:false};
    });
    this.mode='shop';this.playSound('shop');this.notify();return;
   }
@@ -347,6 +347,12 @@ export class Game {
   const plan=this.tower?towerEncounterPlan(this.floorDepth,room.type,this.random()):null;
   const floorProfile=this.tower?towerFloorProfile(this.floorDepth):null;
   const normalPlan=!this.tower&&!boss?normalEncounterPlan(room,this.clearCount,this.random()):null;
+  if(this.journey&&normalPlan){
+   const roster=['mushroom','bulwark','burrower','wraith','sentinel','hexer'];
+   if(eliteRoom)normalPlan.lead=roster[this.region.id];
+   else if(this.journey.step===1)normalPlan.vanguard=roster[this.region.id];
+   else if(this.journey.step===2&&room.encounterTier>=2)normalPlan.reinforcements++;
+  }
   const amount=boss?1:this.tower?Math.min(8,plan.initial+enemyExtraCount(this)):
    Math.min(8,normalPlan.initial+enemyExtraCount(this));
   // An escalating second wave is reserved for later normal combat chambers.
@@ -1157,7 +1163,7 @@ export class Game {
    this.projectiles=this.projectiles.filter(p=>!p.hostile);
   }
   const reward=Math.round(ENEMY_DATA[e.type].reward*(e.elite?3:1)*(this.servant?.kind==='imp'?1.3:1));
-  this.loot.push({x:e.x,y:e.y,type:'coin',value:this.journey?(e.type==='boss'?8:e.elite?4:1):reward,picked:false});
+  this.loot.push({x:e.x,y:e.y,type:'coin',value:this.journey||this.rift?Math.round((e.type==='boss'?8:e.elite?4:1)*(this.servant?.kind==='imp'?1.3:1)):reward,picked:false});
   if(e.elite){
    this.progress.eliteKills=(this.progress.eliteKills||0)+1;
    this.dropGear(e.x+25,e.y,true);
@@ -1556,11 +1562,12 @@ export class Game {
   this.progress.deepestFloor=Math.max(this.progress.deepestFloor||1,this.floorDepth);
   const reward=this.tower&&won?550:won?120:0;
   const earned=this.journey?(won?this.journey.gold:0)+Math.floor(Math.min(45,this.runCoins)*(won?1:.4)):
+   this.rift?(won?30+this.rift.rank*2:0)+Math.floor(Math.min(45,this.runCoins)*(won?1:.4)):
    challengeReward(won?this.runCoins+reward:Math.floor(this.runCoins*.65),this.runMode);
   this.progress.gold+=earned;
   this.progress.bestRooms=Math.max(this.progress.bestRooms,this.clearCount);
   this.achievementsEarned=awardAchievements(this.progress);
-  if(this.journey)this.achievementsEarned=this.achievementsEarned.map(a=>{
+  if(this.journey||this.rift)this.achievementsEarned=this.achievementsEarned.map(a=>{
    const reward=Math.ceil(a.reward/4);this.progress.gold-=a.reward-reward;return {...a,reward};
   });
   this.earnedGold=earned+this.achievementsEarned.reduce((n,a)=>n+a.reward,0);
