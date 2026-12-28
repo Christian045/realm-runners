@@ -4,7 +4,7 @@ import {runes,trees} from './discipline.js';
 import {slots} from './workshop.js';
 import {ENEMY_NAMES} from './statistics.js';
 import {RARITIES} from './loot.js?v=0.104.0';
-import {sites} from './settlement.js?v=0.107.0';
+
 
 const key='dungeon-reborn-options-1';
 export function comfort({game,input,audio,renderer,heroes,town}){
@@ -17,9 +17,9 @@ export function comfort({game,input,audio,renderer,heroes,town}){
  let prefs=defaults();
  try{prefs=validate(JSON.parse(localStorage.getItem(key)))}catch{}
  apply(prefs);
- return function open(){
+ return function open(service=null,refresh){
   input.resetTransient();
-  const d=document.createElement('dialog');d.id='comfort';d.setAttribute('aria-label','Spieloptionen');
+  const d=document.createElement('dialog');d.id='comfort';d.setAttribute('aria-label',service||'Spieloptionen');
   document.body.append(d);
   d.onkeydown=e=>e.stopPropagation();
   d.onclose=()=>{input.resetTransient();d.remove()};
@@ -31,7 +31,7 @@ export function comfort({game,input,audio,renderer,heroes,town}){
    b.onclick=async()=>{try{await fn(b)}catch(e){message.textContent=e.message}};
    return b;
   }
-  add(head,'strong','Dungeon Reborn');button(head,'Schließen',()=>d.close());
+  add(head,'strong',service||'Dungeon Reborn');button(head,'Schließen',()=>d.close());
   function tab(name,draw){
    return button(nav,name,b=>{
     for(const n of nav.children)n.setAttribute('aria-pressed',String(n===b));
@@ -58,13 +58,9 @@ export function comfort({game,input,audio,renderer,heroes,town}){
    button(page,'Standardwerte',()=>options(defaults()));
    add(page,'p','Controller · Linker Stick bewegt, rechter zielt. RT greift an, B weicht aus, RB startet Spezial, X die Technik, Y öffnet das Inventar. Start pausiert. Im Menü mit Steuerkreuz und A wählen, mit B zurück.');
   }
-  const first=tab('Einstellungen',()=>options(prefs));
+  if(!service)tab('Einstellungen',()=>options(prefs));
   const h=heroes.book?.active;
-  if(h&&game.mode==='menu'){
-   tab('Schnellreise',()=>{
-    add(page,'h3','Aschenwacht');
-    for(const s of sites)button(page,s.name,()=>{d.close();town.travel(s.id)});
-   });
+  if(service==='Builds'&&h){
    tab('Builds',()=>{
     const draw=()=>{
      page.replaceChildren();
@@ -77,7 +73,7 @@ export function comfort({game,input,audio,renderer,heroes,town}){
        const absent=missing(current,s);
        add(card,'p',Object.entries(s.gear).map(([k,v])=>slots[k]+' · '+v.name).join(' / ')||'Ohne Ausrüstung');
        if(absent.length)add(card,'output','Im Rucksack fehlt · '+absent.join(', '));
-       button(card,'Laden',()=>{heroes.book.loadout(i,'load');location.reload()}).disabled=!!absent.length;
+       button(card,'Laden',()=>{heroes.book.loadout(i,'load');refresh();draw();message.textContent='Build geladen.'}).disabled=!!absent.length;
       }
       button(card,s?'Überschreiben':'Build speichern',()=>{
        if(s&&!confirm('Gespeicherten Build ersetzen?'))return;
@@ -86,6 +82,8 @@ export function comfort({game,input,audio,renderer,heroes,town}){
      });
     };draw();
    });
+  }
+  if(service==='Training'&&h){
    tab('Training',()=>{
     add(page,'h3','Trainingspuppe · 15 Sekunden');
     add(page,'p','Automatische Angriffe, Spezial und erlernte Technik auf ein festes Ziel in Nahdistanz. Ausrüstung und Talente des aktiven Helden gelten. Keine Beute oder Erfahrung.');
@@ -100,7 +98,7 @@ export function comfort({game,input,audio,renderer,heroes,town}){
     });
    });
   }
-  tab('Bestiarium',()=>{
+  if(service==='Bestiarium')tab('Bestiarium',()=>{
    const stats=game.progress.statistics,query=add(page,'input'),list=add(page,'div');
    query.type='search';query.placeholder='Gegner suchen';
    const render=()=>{
@@ -122,6 +120,6 @@ export function comfort({game,input,audio,renderer,heroes,town}){
     for(const v of game.lootLog||[])add(page,'p',RARITIES[v.rarity].name+' · '+v.name+' · '+v.where);
    });
   }
-  first.click();d.showModal();
+  nav.firstElementChild.click();if(nav.children.length===1)nav.remove();d.showModal();
  };
 }

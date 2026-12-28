@@ -53,7 +53,7 @@ export function hall(panel,k,heroes,classic,servants,debug){
     ${button('classic','Weitere Spielmodi  ›','more108')}
    </div>
   </div>
-  <nav aria-label="Hauptmenü">${button('comfort',h?'Optionen & Builds':'Optionen')}${button('menuTab:stats','Statistik')}${button('sound','Ton')}${debug?button('animationLab','Animationen'):''}</nav>
+  <nav aria-label="Hauptmenü">${button('comfort','Optionen')}${button('menuTab:stats','Statistik')}${button('sound','Ton')}${debug?button('animationLab','Animationen'):''}</nav>
  </div>`;
  panel.querySelector('.caption108 strong').textContent=h?.name||name(k);
 }

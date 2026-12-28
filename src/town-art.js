@@ -1,7 +1,8 @@
-import {sites} from './settlement.js?v=0.102.0';
+import {guildArt,guildLife,places} from './quarter.js';
+
 import {seeded} from './dungeon.js?v=0.101.0';
 
-export function townArt(){
+export function townArt(area=0){
  const layer=document.createElement('canvas');
  layer.width=360;layer.height=230;
  const c=layer.getContext('2d'),rand=seeded(717);
@@ -56,6 +57,14 @@ export function townArt(){
    box(x-w+1,y-42+j,w*2-2,1,(red?['#bc6241','#93432d','#72332a','#52292a']:['#718090','#475469','#36425b','#243246'])[j%4]);
   }
   box(x-12,y-44,24,3,'#b68b5c');box(x-29,y-22,60,2,'#b57c44');
+ }
+ if(area){
+  guildArt({box,oval,hut,lantern});
+  const court=c.getImageData(0,0,360,230);
+  return (ctx,t,time)=>{
+   c.putImageData(court,0,0);guildLife(time,{box,oval});
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,720,460);
+  };
  }
  hut(59,79,false);hut(299,79,true);
  for(let i=0;i<9;i++)box(273+i*6,65,6,7+i%2*2,i%2?'#e1c68a':'#963534');
@@ -131,9 +140,9 @@ export function townArt(){
   ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,720,460);
  };
 }
-export function labels(c,t,near){
+export function labels(c,t,near,area=0){
  c.textAlign='center';c.font='bold 14px system-ui';
- for(const s of sites){
+ for(const s of places[area]){
   const name=s.id==='forge'&&!t.forge?'Schmiede bauen':s.name;
   const w=Math.ceil(c.measureText(name).width)+20;
   const y=s.y-(s.id==='fire'?64:100);

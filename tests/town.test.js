@@ -54,3 +54,16 @@ for(const k of Object.keys(CLASSES))test(k+' · rescue, craft, reload, defeat, s
  const before=book.state;assert.throws(()=>book.town('sharpen','bad'));assert.deepEqual(book.state,before);
  book.create('Other','mage');assert.equal(book.state.town.forge,true);assert.equal(book.active.bag.length,0);
 });
+
+import {places,gates,free} from '../src/quarter.js';
+test('both districts connect every destination to the bridge and all other doors',()=>{
+ for(const [area,group] of places.entries()){
+  const targets=[...group.map(s=>({x:s.x,y:s.y+34})),gates[area]];
+  for(const start of targets)for(const end of targets){
+   const path=route(start,end.x,end.y,area),last=path.at(-1)||start;
+   assert.ok(free(start.x,start.y,area));
+   assert.ok(path.every(n=>free(n.x,n.y,area)));
+   assert.ok(Math.hypot(last.x-end.x,last.y-end.y)<7);
+  }
+ }
+});

@@ -267,3 +267,43 @@
 }
 .quick108{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 @media(max-width:440px){.quick108{grid-template-columns:1fr 1fr}}
+
+/* Character selection and the guild district */
+#heroBook{width:min(920px,95vw);padding:clamp(12px,2.4vw,25px);background:linear-gradient(115deg,#101c30ef,#09101ff7),url(assets/hall90.webp) center/cover;border-radius:12px}
+#heroBook [hidden]{display:none!important}
+#heroBook .select109{display:grid;grid-template-columns:1fr minmax(0,49%);gap:20px;align-items:center}
+#heroBook header{border-bottom:1px solid #aa875866;padding-bottom:8px}
+.look109{min-width:0;text-align:center;background:radial-gradient(ellipse at 50% 36%,#519ab24a,transparent 65%);overflow-wrap:anywhere}
+#heroBook .look109 h3{font:normal 28px Georgia;color:#ffe1a0}
+.look109 canvas{width:min(100%,340px);height:auto;aspect-ratio:160/132;margin:-12px auto -6px;image-rendering:pixelated}
+.bio109{color:#c0d0e5;line-height:1.55;font-size:14px}
+#heroBook #rotate109{margin:8px auto;background:transparent;color:#e5c28c;border-color:#887147}
+#heroBook #slots{display:grid;gap:6px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+#heroBook #slots button{display:flex;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere;font:bold 18px Georgia;min-width:0}
+#heroBook #slots button[aria-pressed=true],#heroBook #archetypes button[aria-pressed=true]{border-color:#f6c469;background:linear-gradient(110deg,#5b4025,#231e22);color:#ffe7b0}
+#heroBook #slots .face{width:50px;margin:0;flex:none}
+#slots small{display:block;color:#cad8e6;font:13px system-ui;margin-top:3px}
+#roster109>button{display:block;width:100%;margin-top:10px;overflow-wrap:anywhere}
+#heroBook #choose109,#heroBook button[type=submit]{background:linear-gradient(#ffdf9a,#ce9244);color:#2b1d10;font-weight:bold}
+#heroBook .outfit{margin:14px 0}
+#heroBook form input{width:130px}
+#heroBook summary{padding:9px;color:#b1c2d9}
+#town .waypoints{display:grid;grid-template-columns:1fr 1fr}
+#town .waypoints button{min-width:0;overflow-wrap:anywhere}
+#town footer{gap:4px}
+#town footer button{flex:1;min-height:42px}
+#town #travel{border-color:#8ecfcb;color:#b2f3e8}
+@media(max-width:670px){
+ #heroBook .select109{grid-template-columns:minmax(0,1fr);gap:6px}
+ #heroBook .look109{display:grid;grid-template-columns:37% 1fr;align-items:center}
+ #heroBook .look109 canvas{grid-row:1/3;align-self:center}
+ #heroBook #rotate109{grid-column:1;grid-row:3;padding:6px 12px}
+ #heroBook .look109 h3{font-size:21px;margin:4px}
+ .bio109{grid-row:2/4;grid-column:2;font-size:12px}
+ #heroBook #slots{max-height:30dvh}
+ #heroBook #slots .face,#heroBook #archetypes .face{width:38px}
+ #heroBook #slots button{padding:6px}
+ #heroBook .outfit{margin:6px 0}
+ #town footer button{font-size:12px;padding:5px 3px;overflow-wrap:anywhere}
+ #town .waypoints button{font-size:13px;padding:8px 2px}
+}

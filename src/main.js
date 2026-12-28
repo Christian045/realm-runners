@@ -1,10 +1,10 @@
-import {comfort} from './comfort.js';
+import {comfort} from './comfort.js?v=0.109.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.107.0';
-import {heroMenu} from './hero-menu.js?v=0.108.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.108.0';
+import {settlement} from './town.js?v=0.109.0';
+import {heroMenu} from './hero-menu.js?v=0.109.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.109.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
@@ -32,6 +32,7 @@ const game=new Game(progress,input,()=>refreshPanel());
 const town=settlement(heroes,game,renderer,input);
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
 const openOptions=comfort({game,input,audio,renderer,heroes,town});
+town.connect(openOptions);
 const pollPad=controller(input,game,()=>cast(game));
 let selected=progress.selectedClass,menuTab='play',classic=false;
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
@@ -529,7 +530,7 @@ function frame(now){
  }
  renderer.updateCamera(game);
  renderer.draw(game);
- if(game.mode==='menu'||game.mode==='inventory')paintModel(renderer,now);
+ if((game.mode==='menu'&&!document.getElementById('heroBook')?.open)||game.mode==='inventory')paintModel(renderer,now);
  animateMenuPreviews(now);
  if(now-hudTime>90){updateHud();hudTime=now}
  requestAnimationFrame(frame);

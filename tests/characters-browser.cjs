@@ -14,14 +14,20 @@ const assert=require('node:assert/strict');
    await p.screenshot({path:'test-output/welcome-'+engine.name()+'.png'});
    for(let i=0;i<6;i++){
     await p.click('#heroSlots');
+    if(i)await p.click('#new109');
     await p.locator('#archetypes button').nth(i).click();
     await p.fill('#heroBook form input','Held '+i);
     await p.click('#heroBook button[type=submit]');
     await p.waitForSelector('.caption108 strong:text("Held '+i+'")');
    }
    await p.reload();await p.click('#heroSlots');
-   assert.equal(await p.locator('#slots .nameRow').count(),6);
-   await p.locator('#slots .nameRow button').first().click();
+   assert.equal(await p.locator('#slots button').count(),6);
+   await p.locator('#slots button').first().click();
+   await p.waitForSelector('.look109 h3:text("Held 0")');
+   await p.click('#rotate109');
+   assert.ok(await p.locator('#heroBook').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await p.screenshot({path:'test-output/roster-'+engine.name()+'.png'});
+   await p.click('#choose109');
    await p.waitForSelector('.caption108 strong:text("Held 0")');
    assert.equal(await p.locator('.pick,.castle-mode-list,.castle-advanced').count(),0);
    assert.equal(await p.locator('.home108 .primary[data-action=town]').count(),1);
