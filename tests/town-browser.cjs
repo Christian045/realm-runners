@@ -2,10 +2,10 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 const key='realm-runners-campaign-v2';
 (async()=>{
- for(const engine of [chromium,webkit]){
+ // Each class loads all 18 chapter checkpoints. Release decoded sprite sheets between runs.
+ for(const engine of [chromium,webkit])for(let i=0;i<6;i++){
   const browser=await engine.launch();
   try{
-   for(let i=0;i<6;i++){
     const p=await browser.newPage(engine===webkit?{viewport:{width:390,height:844},hasTouch:true}:{});
     const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
     p.setDefaultTimeout(30000);
@@ -218,7 +218,6 @@ const key='realm-runners-campaign-v2';
     await p.click('#pauseBtn');await options();await useOption('Laufbericht');
     await p.waitForSelector('#comfort section h3:text("DPS")');
     assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
-   }
   }finally{await browser.close()}
  }
 })().catch(e=>{console.error(e);process.exitCode=1});

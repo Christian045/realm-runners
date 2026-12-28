@@ -226,12 +226,17 @@ export function settlement(heroes,game,renderer,input){
  };
  ui.onkeyup=e=>keys.delete(e.code);
  window.addEventListener('blur',()=>keys.clear());
- let nextTick=0;
+ let nextTick=0,nextBackdrop=0;
  function tick(dt,time){
   if(!ui.open)return;
   if(time>nextTick&&t.jobs.some(Boolean)){
    nextTick=time+30;
    try{command('tick')}catch(e){ui.querySelector('p').textContent=e.message}
+  }
+  // The dialog obscures most of the world. Keep the clock and production running.
+  if(!card.hidden){
+   if(time<nextBackdrop)return;
+   nextBackdrop=time+.1;
   }
   const p=player,fromX=p.x,fromY=p.y;
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
