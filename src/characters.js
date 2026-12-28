@@ -12,25 +12,31 @@ export function validName(name){
  check(typeof name==='string'&&/^[\p{L}\p{M}\d .’'_-]{1,24}$/u.test(name.trim()),'Name mit 1–24 Buchstaben oder Zahlen eingeben.');
  return name.trim();
 }
+function validateBag(bag,kind,allIds){
+  const items=new Map();
+  for(const item of bag){
+   const base=ITEM_BASES.find(b=>b.id===item.baseId);
+   check(base&&item.slot===base.slot&&(kind===null||!base.classes||base.classes.includes(kind)));
+   check(/^[\w-]{1,120}$/.test(item.id)&&typeof item.id==='string'&&!allIds.has(item.id));
+   check(typeof item.name==='string'&&item.name.length<120&&!/[<>&"]/.test(item.name)&&number(item.level));
+   check(Object.hasOwn(RARITIES,item.rarity)&&(!item.affix||Object.hasOwn(AFFIXES,item.affix))&&(!item.setId||Object.hasOwn(ITEM_SETS,item.setId)));
+   check(number(item.forges??0)&&Object.values(item.stats).every(Number.isFinite));
+   allIds.add(item.id);item.classes=base.classes;items.set(item.id,item);
+  }
+  return items;
+}
 function validate(p){
  check(p.version===2&&number(p.revision)&&number(p.town.gold)&&p.town.stage===1&&Array.isArray(p.heroes));
  check(Array.isArray(p.stash)&&p.stash.length<=60);
  const ids=new Set();
- for(const h of [...p.heroes,{id:"stash",name:"Lager",kind:"mage",progress:{selectedClass:"mage"},xp:0,shards:0,bag:p.stash,equipped:{}}]){
+ const allIds=new Set();
+ validateBag(p.stash,null,allIds);
+ for(const h of p.heroes){
   check(typeof h.id==='string'&&/^[a-z0-9-]{1,64}$/.test(h.id)&&!ids.has(h.id));ids.add(h.id);
   check(validName(h.name)===h.name&&Object.hasOwn(CLASSES,h.kind)&&h.progress.selectedClass===h.kind);
-  check(number(h.xp)&&number(h.shards)&&Array.isArray(h.bag)&&(h.id==="stash"||h.bag.length<=18));
+  check(number(h.xp)&&number(h.shards)&&Array.isArray(h.bag)&&h.bag.length<=18);
   h.progress=normalizeProgress(h.progress);
-  const items=new Map();
-  for(const item of h.bag){
-   const base=ITEM_BASES.find(b=>b.id===item.baseId);
-   check(base&&item.slot===base.slot&&(h.id==="stash"||!base.classes||base.classes.includes(h.kind)));
-   check(/^[\w-]{1,120}$/.test(item.id)&&typeof item.id==='string'&&!items.has(item.id));
-   check(typeof item.name==='string'&&item.name.length<120&&!/[<>&"]/.test(item.name)&&number(item.level));
-   check(Object.hasOwn(RARITIES,item.rarity)&&(!item.affix||Object.hasOwn(AFFIXES,item.affix))&&(!item.setId||Object.hasOwn(ITEM_SETS,item.setId)));
-   check(number(item.forges??0)&&Object.values(item.stats).every(Number.isFinite));
-   item.classes=base.classes;items.set(item.id,item);
-  }
+  const items=validateBag(h.bag,h.kind,allIds);
   for(const [slot,id] of Object.entries(h.equipped))check(items.get(id)?.slot===slot);
  }
  check(p.active===null||ids.has(p.active));
@@ -45,6 +51,7 @@ export function roster(storage){
   change(next);next.revision=state.revision+1;
   const data=JSON.stringify(validate(next));parse(data);
   check(storage.getItem(KEY)===raw,'Anderer Tab hat gespeichert. Bitte neu laden.');
+  if(raw&&JSON.stringify({...next,revision:state.revision})===raw)return;
   if(raw)storage.setItem(KEY+'.backup',raw);
   storage.setItem(KEY,data);raw=data;state=next;
  }

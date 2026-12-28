@@ -45,3 +45,12 @@ test('shared stash moves ownership once',()=>{
  r.transfer(item.id,false);r.create('B','mage');r.transfer(item.id,true);
  assert.equal(r.active.bag.length,1);assert.equal(r.state.stash.length,0);assert.throws(()=>r.transfer(item.id,true));
 });
+test('invalid active hero and double ownership cannot overwrite an existing profile',()=>{
+ const db=memory(),r=roster(db);r.create('A','hunter');
+ const before=db.getItem(KEY),p=r.state;
+ p.active='stash';assert.throws(()=>r.restore(JSON.stringify(p)));
+ p.active=r.active.id;
+ const item=generateItem(()=>0,1,'hunter');
+ p.stash.push(item);p.heroes[0].bag.push(item);
+ assert.throws(()=>r.restore(JSON.stringify(p)));assert.equal(db.getItem(KEY),before);
+});
