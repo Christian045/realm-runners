@@ -219,7 +219,7 @@ export class Renderer {
    }
   }
   // Carved archways and engraved thresholds; red seals only in combat.
-  const sealed=game.enemies.some(e=>e.hp>0);
+  const sealed=game.enemies.some(e=>e.hp>0)||game.journey&&game.dungeon.rooms.some(r=>r.task&&r.visited&&!r.cleared);
   for(const gate of d.gates){
    const x=gate.x,y=gate.y,v=gate.orientation==='vertical';
    if(x<cam.x-145||y<cam.y-145||x>cam.x+cam.w+145||y>cam.y+cam.h+145)continue;
@@ -553,6 +553,9 @@ export class Renderer {
       x+px*sw,y+py*sw,sw+.35*dp,sw+.35*dp);
    const flags={shop:'#ffda58',boss:'#ed788a',treasure:'#f1ce84',shrine:'#93e4c6',elite:'#eab36f',
     event:'#b6a3ea',library:'#a9b0e9',trap:'#e7977e',camp:'#9edbb7',vault:'#ffd38c',secret:'#efcda1'};
+   if(room.cache&&!room.cleared){
+    fill(c,'#fff',x+2*sw,y,sw,size);fill(c,'#fff',x,y+2*sw,size,sw);
+   }
    if(room.task&&!room.cleared){
     c.strokeStyle='#ffe271';c.lineWidth=2*dp;c.strokeRect(x,y,size,size);
    }

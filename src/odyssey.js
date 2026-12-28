@@ -36,6 +36,8 @@ export function expedition(i,step,leg,mode=1){
 }
 export function initChronicle(t){
  const a=t.atlas;
+ a.playSeconds??=0;
+ if(!Number.isFinite(a.playSeconds)||a.playSeconds<0)throw Error('Ungültige Spielzeit');
  a.leg??=0;a.replayLeg??=0;a.choices??=Array(6).fill(null);a.errands??=Array(6).fill(0);
  t.patrons??=[0,0,0];t.voyage??=null;
  const ok=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
@@ -59,6 +61,7 @@ export function checkpoint(t,e){
 export function prepareRoute(g){
  const m=g.journey,rooms=g.dungeon.rooms;
  const fights=rooms.filter(x=>x.type==='combat').sort((a,b)=>a.encounterTier-b.encounterTier||a.id-b.id);
+ if(m.region===1&&m.sideActive)for(let j=0;j<3;j++)fights[1+j*3].cache=true;
  for(let j=0;j<m.marks;j++){
   const room=fights[Math.floor((j+.5)*fights.length/m.marks)];
   room.task=m.kind;room.roomLabel={guard:'BASTION',rescue:'GEFANGENE',seal:'SIEGEL',hunt:'HAUPTMANN'}[m.kind];
@@ -73,7 +76,7 @@ export function tuneRoute(g,e,room){
  const m=g.journey;if(!m)return;
  const mode=modes[m.mode],champion=room.champion&&e.elite;
  e.hp=e.maxHp=Math.ceil(e.maxHp*mode.hp*(1+m.region*.045)*(champion?1.9:1));
- e.damage*=mode.damage*(1+m.region*.035)*(g.player.kind==='warrior'?.88:1);
+ e.damage*=mode.damage*(1+m.region*.035)*(g.player.kind==='warrior'?.84:1);
  if(champion){
   e.champion=room.champion;e.ringTimer=2;
   g.createEffect('text',e.x,e.y-74,e.champion,g.region.color,3);
@@ -104,7 +107,9 @@ export function taskPending(g,r,dt){
 }
 export function objectiveArt(c,g){
  const r=g.dungeon.roomAt(g.player.x,g.player.y);
- if(!r?.task||r.cleared)return;
+ if(!r||r.cleared)return;
+ if(r.cache){c.save();c.fillStyle='#ffdc80';c.font='bold 14px system-ui';c.fillText('Verschütteter Zug',r.cx-60,r.cy+85);c.restore()}
+ if(!r.task)return;
  c.save();c.translate(r.cx,r.cy);c.lineWidth=4;c.strokeStyle=g.region.color;
  c.beginPath();c.arc(0,0,58,0,Math.PI*2);c.stroke();
  if(r.channel){c.strokeStyle='#fff';c.beginPath();c.arc(0,0,50,0,Math.PI*2*r.channel/(r.task==='seal'?2.4:.5));c.stroke()}
@@ -114,4 +119,43 @@ export function objectiveArt(c,g){
   for(let j=-15;j<=15;j+=6){c.fillStyle='#767888';c.fillRect(j,-34,3,36)}
  }
  c.restore();
+}
+
+export const sideGoals=[
+ 'Besiege die Elite und öffne die Schatzkammer.',
+ 'Räume die drei mit einem weißen Kreuz markierten Stollen.',
+ 'Öffne die Schatzkammer und ruhe dich im Lager aus.',
+ 'Erreiche nach der Fallenhalle die Elitekammer und gewinne den Kampf.',
+ 'Löse das Rätsel in der Bibliothek und sichere die Schatzkammer.',
+ 'Überstehe die Prüfung im Ereignisraum und besiege die Elite.'
+];
+export function sideDone(g){
+ const rooms=g.dungeon.rooms;
+ const cleared=type=>rooms.some(r=>r.type===type&&r.cleared);
+ return [
+  g.questDone&&cleared('treasure'),
+  rooms.filter(r=>r.cache&&r.cleared).length===3,
+  cleared('treasure')&&g.journey.rested,
+  g.journey.snowPatrol,
+  g.libraryKey&&cleared('treasure'),
+  g.questDone&&rooms.some(r=>r.eventKind==='trial'&&r.type==='combat'&&r.cleared)
+ ][g.region.id]===true;
+}
+export function timeLabel(a){
+ const minutes=Math.floor((a.playSeconds||0)/60);
+ return Math.floor(minutes/60)+' h '+minutes%60+' min in Kampagnengebieten';
+}
+export const incidents=[
+ ['Borin hält dir seine leere Hand hin. „Meinen Hammer haben sie auf den letzten Wagen geladen.“','Im Griff stecken zwei Kerben. Borin kennt das Zeichen der Bergleute. Unter dem Herzbaum muss ein Schacht liegen.'],
+ ['Über den stillen Schienen hängt ein Vogelkäfig. Die Tür steht offen. Aus dem Schacht kommt der Ruf eines Kindes.','Urd trug die Grubenlampe bis zuletzt. Im Licht erkennst du eine Hand am Hebel des Fluttors.'],
+ ['Die Alchemistin hat weiße Fäden ins Schilf gespannt. Nur der Faden am Nordufer ist schwarz geworden.','Rika stellt die Probe auf den Herd. An der Außenseite der Flasche bildet sich Eis.'],
+ ['Eine Lawine legt eine Treppe frei. Auf jeder Stufe steht derselbe Name. Der Rat hat hier schon einmal gegraben.','Die letzte Zeile ist eine Warnung. „Wer alle Tore zugleich öffnet, trägt die Stadt ins Nichts.“'],
+ ['Auf der Orgelempore steht ein leerer Stuhl. In die Lehne ist das Zeichen der Hüterin geritzt.','Veit gibt dir den Schlüssel. „Sie wollten eine Stadt ohne Grenzen. Jetzt steht sie auf beiden Seiten des Bruchs.“'],
+ ['Du siehst den Markt durch das Wasser. Die Menschen am Ufer folgen deinen Bewegungen mit einer Sekunde Verspätung.','Dein Echo lässt den Anker fallen. Auf seiner Rückseite steht der Name eines Menschen, der zu Hause auf dich wartet.']
+];
+export function aftermath(m,r,choice){
+ if(m.leg!==5)return m.place+' gesichert. Nächster Halt · '+acts[r.id].places[m.step][m.leg+1]+'.';
+ if(m.step<2)return incidents[r.id][m.step];
+ const ally=choice===1?acts[r.id].yieldName:acts[r.id].shield;
+ return r.story+' Das Banner am Tor erinnert an deine Wahl · '+ally+'.';
 }

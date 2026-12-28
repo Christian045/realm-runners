@@ -63,6 +63,7 @@ function carveRoomApproaches(room,rooms,free){
 }
 
 export function generateDungeon(seed=1,options={}){
+ const regionalShapes=[['arc','L','terrace'],['long','tall','offset'],['zigzag','arc','offset'],['cross','hourglass','terrace'],['tall','cross','long'],['hourglass','L','zigzag']];
  const roomCount=options.forest?(options.chapterSize??8):options.tower?7:ROOM_COUNT;
  const random=seeded(seed),width=ROOM_W*ROOM_COLS,height=ROOM_H*ROOM_ROWS;
  const tiles=new Uint8Array(width*height).fill(1),doors=new Set(),gates=[];
@@ -164,6 +165,8 @@ export function generateDungeon(seed=1,options={}){
     stage===1?['long','tall','hourglass'][(seed+room.id)%3]:
     stage===2?['cross','L','offset','zigzag','arc','terrace'][(seed+room.id)%6]:
     'great';
+   const style=regionalShapes[options.act];
+   if(style&&stage>=3&&stage%3!==0)room.shape=style[(room.id+(seed>>>0))%3];
   }
   room.roomLabel=({start:'HEILIGTUM',combat:'KAMPFHALLE',elite:'ELITEKAMMER',
    boss:'THRON',treasure:'SCHATZKAMMER',shrine:'SCHREIN',secret:'GEHEIMNIS',

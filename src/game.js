@@ -1,6 +1,6 @@
 import {hitPower,dashPower,trophy,regional} from './relics.js';
 import {describeStats,itemValue} from './loot.js?v=0.120.0';
-import {foes,tuneRoute,taskPending,hazards} from './odyssey.js';
+import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js';
 import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.120.0';
 import {begin,tune,advance,result} from './endgame.js';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js';
@@ -21,7 +21,7 @@ import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
-import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.110.0';
+import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.120.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
@@ -71,7 +71,7 @@ export class Game {
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
  notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone,step:this.journey?.step,leg:this.journey?.leg,side:this.questDone&&this.dungeon?.rooms.some(r=>r.type==='treasure'&&r.cleared),returned:this.mode==='victory'&&!!this.journey&&objective(this).done,result:result(this)}:null):saveProgress(this.progress)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone,step:this.journey?.step,leg:this.journey?.leg,elapsed:this.time,side:!!this.journey&&sideDone(this),returned:this.mode==='victory'&&!!this.journey&&objective(this).done,result:result(this)}:null):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -139,7 +139,10 @@ export class Game {
     this.createEffect('text',p.x,p.y-60,'FALSCHE RUNE · -16 LP','#f9ab90',1.2);
    }
   }else if(kind==='camp'){
-   if(choice==='rest'&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.38));
+   if(choice==='rest'&&!(p.statuses?.rot>0)){
+    p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.38));
+    if(this.journey)this.journey.rested=true;
+   }
    else if(choice==='scout'){
     const adjacent=new Set([room.id,...room.links]);
     for(const id of [...adjacent])for(const to of this.dungeon.rooms[id].links)adjacent.add(to);
@@ -190,7 +193,7 @@ export class Game {
   if(this.lootLog.length>30)this.lootLog.pop();
  }
  dropGear(x,y,rare=false,bossLoot=false,prize=false){
-  const item=this.progress.persist?rollGear(this.random,this.journey?Math.min(10,this.region.id+this.journey.step+this.clearCount):this.clearCount,this.player.kind,rare,bossLoot,this.player.target||this.journey?.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
+  const item=this.progress.persist?rollGear(this.random,this.journey?Math.min(10,this.region.id+this.journey.step+Math.floor(this.clearCount/3)+(this.journey.mode===2?1:0)):this.clearCount,this.player.kind,rare,bossLoot,this.player.target||this.journey?.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
   if(this.journey&&(bossLoot||prize||rare&&this.random()<.25))regional(item,this.region.id);
   if(this.rift){
    this.rift.drops++;
@@ -201,7 +204,7 @@ export class Game {
   return item;
  }
  start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null,mission=null){
-  this.journey=mission?{...chapter(regionId,mission.step,mission.leg,mission.mode),stock:mission.stock,recycle:mission.recycle??0}:null;
+  this.journey=mission?{...chapter(regionId,mission.step,mission.leg,mission.mode),stock:mission.stock,sideActive:mission.sideActive,recycle:mission.recycle??0}:null;
   this.lootLog=[];this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
@@ -209,7 +212,7 @@ export class Game {
   this.progress.selectedClass=kind;saveProgress(this.progress);
   this.floorDepth=1;this.runSeed=seed;this.shake=0;this.hitstop=0;this.hazards=[];this.achievementsEarned=[];this.libraryKey=false;
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
-  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size});this.random=seeded(seed^0xa5b4c382);
+  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region});this.random=seeded(seed^0xa5b4c382);
   if(this.region)prepareRegion(this.dungeon,this.region);
   if(this.journey)prepareChapter(this);
   if(this.rift){
@@ -260,7 +263,7 @@ export class Game {
  }
  move(entity,dx,dy,r=entity.radius){
   const oldX=entity.x,oldY=entity.y;
-  const seal=!entity.friendly&&encounterLocked(this);
+  const seal=!entity.friendly&&(encounterLocked(this)||this.journey&&this.dungeon.rooms.some(r=>r.task&&r.visited&&!r.cleared));
   if(this.dungeon.canMove(entity.x+dx,entity.y,r,seal))entity.x+=dx;
   if(this.dungeon.canMove(entity.x,entity.y+dy,r,seal))entity.y+=dy;
   if(entity!==this.player){
@@ -765,6 +768,7 @@ export class Game {
     }
     this.notify();return;
    }
+   if(this.journey&&pending.type==='elite'&&this.dungeon.rooms.some(r=>r.type==='trap'&&r.cleared))this.journey.snowPatrol=true;
    if(this.journey){clearChapterRoom(this,pending);return}
    if(pending.type==='boss'){
     this.bossDefeated=true;

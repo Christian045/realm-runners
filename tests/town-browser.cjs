@@ -52,6 +52,7 @@ const key='realm-runners-campaign-v2';
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
     if(i===0)await p.screenshot({path:'test-output/taverne-'+engine.name()+'.png'});
     await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
+    await travel('mill');await p.waitForSelector('#town header strong:text("Handwerkerviertel")');await click('Ausbau');
     await travel('homes');await click('Zurück');
     await p.waitForSelector('#town header strong:text("Wohnviertel")');
     await travel('captain');await click('Auftrag annehmen');

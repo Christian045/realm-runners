@@ -1,4 +1,4 @@
-import {acts,modes,enemyLabels,legOf} from './odyssey.js';
+import {sideGoals,timeLabel,acts,modes,enemyLabels,legOf} from './odyssey.js';
 import {weaponName,relics} from './relics.js';
 import {regions,costs} from './campaign.js';
 import {chapter} from './chapters.js?v=0.120.0';
@@ -13,6 +13,7 @@ export function portal({card,t,h,line,button,select,start,build,rank,replay,tab}
  card.style.setProperty('--tint',r.color);
  if(guide!==null)line('Neue Reise · Kapitel '+(a.replay+1)+'/18 · '+regions[guide].name+' · '+chapter(guide,a.replay%3).title,'b');
  else line('Chronik des Bruchs  ·  '+(3*a.progress+a.step)+' / 18 Kapitel  ·  '+a.progress+' / 6 Fragmente');
+ line(timeLabel(a),'small');
  const grid=line('','div');grid.className='worlds';
  for(const world of regions){
   const j=world.id;
@@ -37,12 +38,13 @@ export function portal({card,t,h,line,button,select,start,build,rank,replay,tab}
   const b=button(v.name,()=>select({region:i,step,mode:j,choice:tab.choice}));
   b.setAttribute('aria-pressed',mode===j);choices.append(b);
  }
- line('Gegner · '+Math.round(modes[mode].hp*100)+' % LP · '+Math.round(modes[mode].damage*100)+' % Schaden');
+ line('Schwierigkeit · '+Math.round(modes[mode].hp*100)+' % LP · '+Math.round(modes[mode].damage*100)+' % Schaden'+(mode===2?' · +1 Beutestufe bis Stufe 11':''));
  line('Rückportal · '+m.gold+' Gold + bis zu 22 Münzen'+(leg===5?' · '+(step===2?2:1)+' × '+r.material:'')+' · 3 Holz, 2 Stein und 1 Eisen je Raum');
  if(m.kind!=='boss')line('Etappenbeute ab Selten · '+r.material+' · '+relics[i].bonus);
  line('Boss · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch');
  line('Zusätzlich beim Boss · '+weaponName(i,h.kind)+' · '+relics[i].power,'b').className='myth';
- if(a.errands[i]===1)line('Nebenquest · '+act.side+' · Elite und Schatzkammer sichern');
+ if(a.errands[i]===2)line('Belohnung im Reisetagebuch abholen.');
+ if(a.errands[i]===1)line('Nebenquest · '+act.side+' · '+sideGoals[i]);
  if(i===0&&step===0&&!t.smith)line('Borin bringt 20 Holz, 12 Stein und 9 Eisen für die Schmiede mit.');
  const choice=a.choices[i]??tab.choice;
  if(!locked&&step===2&&(cleared||a.step===2)&&a.choices[i]===null){

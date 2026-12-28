@@ -1,3 +1,4 @@
+import {aftermath,sideDone,sideGoals} from './odyssey.js';
 import {lore} from './relics.js';
 import {objective} from './chapters.js?v=0.120.0';
 import {comfort} from './comfort.js?v=0.110.0';
@@ -325,7 +326,8 @@ function refreshPanel(){
   const q=game.rift;
   const m=game.journey;
   const report=m?'<p>'+game.region.name+' · '+m.place+' · '+(m.leg+1)+'/6 · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
-   '<p>'+(game.mode!=='victory'?m.goal:m.kind==='boss'?game.region.story:m.kind==='warden'?game.region.quest+' gesichert. Im Portal wartet eine Entscheidung.':'Die nächste Etappe findest du in der Portalhalle.')+'</p>'+
+   '<p>'+(game.mode!=='victory'?m.goal:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
+   (m.sideActive?'<br>Auftrag · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':'✓ Rückportal nutzen':sideGoals[game.region.id]):'')+'</p>'+
    '<details class="haul"><summary>Funde ansehen · '+game.lootLog.length+'</summary>'+game.lootLog.map(v=>{
     const old=game.player.equipment[v.item.slot];
     return '<article><strong style="color:'+RARITIES[v.rarity].color+'">'+v.name+' · St. '+v.level+' · '+RARITIES[v.rarity].name+' ('+v.where+')</strong><p>'+v.stats+'</p><p>'+lore(v.item,game.player.equipment)+'</p>'+

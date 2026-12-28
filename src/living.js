@@ -50,10 +50,10 @@ export function residents(t,area,time,hour=daylight(Date.now()).hour){
  }
  t.jobs.forEach((job,i)=>{
   const working=hour>=7&&hour<18;
-  const location=hour>=18&&hour<22?2:working&&job?({wood:3,stone:4,iron:0})[job]:3;
+  const location=hour>=18&&hour<22?2:working&&job?6:3;
   if(area!==location)return;
   const duty=working&&job?'Schicht · '+plans[job][0]:area===2?'Feierabend bei Rika':hour<7||hour>=22?'Heimweg':'Im Wohnhof';
-  const base=area===2?93:working&&job?({wood:78,stone:271,iron:445})[job]:72+i%3*181;
+  const base=area===2?93:working&&job?({wood:502,stone:278,iron:65})[job]:72+i%3*181;
   walk(i+6,[names[i],duty,memories[i],'Was steht morgen an?',job?'Um sieben beginnt meine Schicht. Wir liefern '+plans[job][2]+'. Abends triffst du mich am Tresen.':'Ich suche noch Arbeit. Im Rathaus kannst du mir einen Platz zuweisen.'],i%2?231:196,i*71,base,area===2?517:155);
  });
  return list;

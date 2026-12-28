@@ -37,6 +37,10 @@ export function award(t,event){
  const count=rooms-t.rooms;
  t.rooms=rooms;t.wood+=count*3;t.stone+=count*2;t.iron+=count;
  if(t.mission!=null){
+  if(t.voyage&&Number.isFinite(event.elapsed)&&event.elapsed>(t.voyage.seconds||0)){
+   t.atlas.playSeconds+=event.elapsed-(t.voyage.seconds||0);
+   t.voyage.seconds=event.elapsed;
+  }
   if(!event.returned||event.step!==t.mission)return;
   const a=t.atlas,final=t.mission===2;
   if(!t.voyage||event.leg!==t.voyage.leg)return;
@@ -82,7 +86,7 @@ export function townAction(profile,action,id,now=Date.now()){
   if(weapon){h.equipped.weapon??=weapon.id;h.issued=true;return}
   if(h.bag.length>=18)return;
   const b=ITEM_BASES.find(i=>i.slot==='weapon'&&i.classes?.includes(h.kind));
-  const item={id:crypto.randomUUID(),baseId:b.id,kind:h.kind,slot:b.slot,name:b.name,rarity:'common',level:1,classes:b.classes,stats:{damage:3}};
+  const item={id:crypto.randomUUID(),baseId:b.id,kind:h.kind,slot:b.slot,name:b.name,rarity:'common',level:1,classes:b.classes,stats:{damage:3},mods:[],sockets:[],issued:true};
   h.bag.push(item);h.equipped.weapon=item.id;h.issued=true;return;
  }
  case 'plan':constructPlan(t,id);return;

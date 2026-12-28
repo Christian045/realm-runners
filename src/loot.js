@@ -169,7 +169,7 @@ export function applyTalents(player,progress){
 
 export function itemValue(item){
  const tier=Object.keys(RARITIES).indexOf(item.rarity)+1;
- return {gold:item.mods?[0,1,2,4,7,12,18][tier]:8+tier*4,shards:tier,cost:3+2*(item.forges||0)};
+ return {gold:item.issued?0:item.mods?[0,1,2,4,7,12,18][tier]:8+tier*4,shards:tier,cost:3+2*(item.forges||0)};
 }
 export function manageGear(game,id,action){
  if(game.mode!=='inventory')return false;

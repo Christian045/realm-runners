@@ -12,7 +12,7 @@ test('day, night and resident routes',()=>{
  assert.equal(daylight(120000).dark,0);assert.equal(daylight(480000).dark,1);
  for(const hour of [3,9,20])for(let n=0;n<40;n++){
   const all=[];
-  for(const area of [0,1,2,3,4,5]){
+  for(const area of [0,1,2,3,4,5,6]){
    const folk=residents({jobs:Array.from({length:12},(_,i)=>['wood','stone','iron',null][i%4]),smith:true},area,n,hour);
    assert.ok(folk.every(p=>free(p.x,p.y,area)&&p.ask&&p.say));
    all.push(...folk.map(v=>v.name));
@@ -42,7 +42,7 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   }
   book.town('depart',{region,step,leg,mode,choice:idx%2});const t=book.state.town;progress.gold=t.gold;
   assert.equal(t.meal,false);
-  g.start(k,9141+idx*121+n,t.expedition,region,[],null,{step,meal,leg,mode});
+  g.start(k,9141+idx*121+n,t.expedition,region,[],null,{step,meal,leg,mode,sideActive:!step&&!leg});
   assert.equal(g.dungeon.rooms.length,g.journey.size);
   assert.equal(g.dungeon.rooms.some(r=>r.type==='boss'),step===2&&leg===5);
   const rooms=g.dungeon.rooms.filter(r=>r.type==='combat');
@@ -50,7 +50,16 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   if(!step&&!leg){
    const chest=g.dungeon.rooms.find(r=>r.type==='treasure');
    Object.assign(g.player,{x:chest.cx,y:chest.cy});g.entrance(chest);g.selectUpgrade(g.upgradeChoices[0].id);
-   rooms.unshift(g.dungeon.rooms.find(r=>r.type==='elite'));
+   if(region>=2){
+    const special=g.dungeon.rooms.find(r=>r.type===[null,null,'camp','trap','library','event'][region]);
+    Object.assign(g.player,{x:special.cx,y:special.cy});g.entrance(special);
+    if(region===2)assert.ok(g.chooseEvent('rest'));
+    if(region===4)assert.ok(g.chooseEvent('rune'+special.runeAnswer));
+    if(region===5){assert.ok(g.chooseEvent('challenge'));rooms.unshift(special)}
+   }
+   if(region===1)rooms.sort((a,b)=>Number(!!b.cache)-Number(!!a.cache));
+   if(region===5)rooms.splice(1,0,g.dungeon.rooms.find(r=>r.type==='elite'));
+   else rooms.unshift(g.dungeon.rooms.find(r=>r.type==='elite'));
   }
   for(const room of rooms){
    Object.assign(g.player,{x:room.cx,y:room.cy});g.entrance(room);
@@ -80,7 +89,7 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   const saved=book.state.town;g.saveStatistics();assert.deepEqual(saved,book.state.town);
   book=roster(storage);const a=book.state.town.atlas;
   assert.equal(a.progress*18+a.step*6+a.leg,n+1);assert.equal(book.state.town.wins,n+1);
-  assert.equal(progress.bossKills,a.progress);
+  assert.equal(progress.bossKills,a.progress);assert.ok(a.playSeconds>0);
   if(!n){book.town('build');book.town('sharpen',book.active.bag[0].id)}
   if(!step&&!leg){
    assert.equal(a.errands[region],2);
@@ -107,4 +116,59 @@ test('legacy city with six fragments can replay without losing rank access or fu
  const progress=book.active.progress;progress.gold=t.gold;
  book.save(progress,null,event);assert.equal(book.state.town.atlas.replay,0);
  book.save(progress,null,{...event,returned:true});assert.equal(roster(storage).state.town.atlas.replayLeg,1);
+});
+
+import {route} from '../src/town.js';
+import {outside} from '../src/quarter.js';
+import {camera,districtAt} from '../src/districts.js';
+import {trophy,hitPower,lore} from '../src/relics.js';
+import {chapter} from '../src/chapters.js';
+import {generateDungeon} from '../src/dungeon.js';
+import {TILE} from '../src/data.js';
+import {prepareRegion} from '../src/campaign.js';
+
+test('continuous walking routes from the fire to all five districts',()=>{
+ const found=new Set();
+ for(const s of outside){
+  const path=route({x:360,y:360},s.x,s.y+34,-1);
+  const end=path.at(-1);
+  assert.ok(Math.hypot(end.x-s.x,end.y-s.y-34)<7,s.name);
+  assert.equal(districtAt(end.x,end.y),s.area);found.add(s.area);
+  for(const p of path){
+   assert.ok(free(p.x,p.y,-1));
+   const v=camera(p,false);
+   assert.ok(p.x>=v.x&&p.x<v.x+720&&p.y>=v.y&&p.y<v.y+460);
+  }
+ }
+ assert.equal(found.size,5);
+});
+
+test('each class can use each regional relic and trigger its power',()=>{
+ const names=new Set();
+ for(const k of Object.keys(CLASSES))for(const r of regions){
+  const w=trophy(()=>.37,k,r.id);
+  assert.ok(w.locked&&lore(w).includes(r.name));
+  names.add(w.name);
+  const p={equipment:{weapon:w},hp:10,maxHp:20,abilityCooldown:2},e={type:'boss',hp:2,maxHp:10};
+  let factor;
+  for(let n=0;n<6;n++)factor=hitPower(p,e);
+  assert.equal([p.shield,factor,p.hp,e.slow,p.abilityCooldown,factor][r.id],[8,1.18,15,2,1,1.25][r.id]);
+ }
+ assert.equal(names.size,36);
+});
+
+test('regional layouts keep every mission and exit reachable across 540 maps',()=>{
+ for(const r of regions)for(let step=0;step<3;step++)for(let leg=0;leg<6;leg++)for(let j=1;j<=5;j++){
+  const d=generateDungeon(2000*r.id+100*step+10*leg+j,{forest:true,act:r.id,chapterSize:chapter(r.id,step,leg).size});
+  prepareRegion(d,r);
+  const key=(x,y)=>Math.floor(y/TILE)*d.width+Math.floor(x/TILE);
+  const q=[key(d.start.x,d.start.y)],seen=new Set(q);
+  for(const a of q)for(const b of [a-1,a+1,a-d.width,a+d.width]){
+   if(seen.has(b))continue;
+   if(d.canMove((b%d.width+.5)*TILE,(Math.floor(b/d.width)+.5)*TILE,14)){seen.add(b);q.push(b)}
+  }
+  for(const room of d.rooms)assert.ok(seen.has(key(room.cx,room.cy)),r.name+' '+j+' '+room.type);
+  const boss=d.rooms[d.bossId];
+  assert.ok(d.canMove(boss.cx+105,boss.cy,14));
+ }
 });

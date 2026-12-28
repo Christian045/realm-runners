@@ -1,4 +1,4 @@
-import {homes,docks,arches,road,exterior,worldPoint} from './districts.js';
+import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js';
 import {tables} from './inn.js?v=0.120.0';
 import {sites} from './settlement.js?v=0.120.0';
 export const guild=[
@@ -8,10 +8,10 @@ export const guild=[
  {id:'range',name:'Übungsplatz',x:158,y:350},
  {id:'inn',name:'Taverne',x:556,y:350}
 ];
-export const districts=['Marktplatz','Gildenviertel','Goldene Laterne','Wohnviertel','Hafen','Portalhalle'];
-export const places=[sites,guild,tables,homes,docks,arches];
+export const districts=['Marktplatz','Gildenviertel','Goldene Laterne','Wohnviertel','Hafen','Portalhalle','Handwerkerviertel'];
+export const places=[sites,guild,tables,homes,docks,arches,yards];
 export const gates=[{id:'east',name:'Gildenviertel ›',x:654,y:249},{id:'west',name:'‹ Marktplatz',x:66,y:249},{id:'out',name:'‹ Zum Dorf',x:360,y:394}];
-gates.push({x:240,y:160},{x:240,y:160},{id:'out',name:'‹ Zum Markt',x:360,y:403});
+gates.push({x:240,y:160},{x:240,y:160},{id:'out',name:'‹ Zum Markt',x:242,y:402},{x:66,y:246});
 export const outside=exterior.flatMap(i=>places[i].map(s=>worldPoint(i,s)));
 export function free(x,y,area=0){
  if(area===-1)return road(x,y)&&!outside.some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);

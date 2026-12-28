@@ -1,4 +1,4 @@
-import {acts,legOf} from './odyssey.js';
+import {sideGoals,timeLabel,acts,legOf} from './odyssey.js';
 import {regions} from './campaign.js';
 import {chapter} from './chapters.js?v=0.120.0';
 import {names,plans,rate} from './economy.js?v=0.120.0';
@@ -36,12 +36,12 @@ export function journal(s,t,line,button,command,show,h){
   button('Stadtausbau',()=>show({id:'hall',name:'Rathaus'}));
  }else{
   line(a.progress===6&&a.replay==null?'Alle sechs Fragmente geborgen':'Akt '+(i+1)+' · '+regions[i].name+' · '+m.title,'h3');
-  line(m.story);line(m.place+' · '+m.goal,'b');
+  line(timeLabel(a));line(m.story);line(m.place+' · '+m.goal,'b');
   button('Reise planen',()=>show({id:'atlas',name:'Weltentor'}));
   for(let j=0;j<=Math.min(a.progress,5);j++){
    const r=regions[j],v=a.errands[j];
    line(r.name+' · '+acts[j].side,'h3');
-   line(v===3?acts[j].epilogue:'Sichere die Schatzkammer und besiege die Elite in derselben Etappe. Kehre durch das Rückportal zurück. Lohn · 6 Splitter und 2 × '+r.material+'.');
+   line(v===3?acts[j].epilogue:sideGoals[j]+' Kehre durch das Rückportal zurück. Lohn · 6 Splitter und 2 × '+r.material+'.');
    button(['Auftrag annehmen','Angenommen','Belohnung abholen','✓ Abgeschlossen'][v],()=>{command('errand',j);show(s)}).disabled=v===1||v===3;
    if(a.choices[j]!=null)line('Dein Bündnis · '+(a.choices[j]?acts[j].yieldName:acts[j].shield));
   }
