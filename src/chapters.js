@@ -51,8 +51,8 @@ export function clearChapterRoom(g,room){
  g.saveStatistics();
  if(state.done&&!g.exitPortal){
   g.exitPortal={x:room.cx,y:room.cy,arming:1.1,ready:false};
-  if(g.journey.step!==2)g.dropGear(room.cx,room.cy,true);
-  g.createEffect('text',room.cx,room.cy-100,'Beute sammeln · Rückportal betreten','#ffe194',3);
+  if(g.journey.step!==2)g.journey.prize=g.dropGear(room.cx,room.cy,true);
+  g.createEffect('text',room.cx,room.cy-100,'Kapitel geschafft · Rückportal betreten','#ffe194',3);
   g.playSound('portal');
  }else if(!state.done){
   g.createEffect('text',room.cx,room.cy-110,state.text+' · +3 Holz +2 Stein +1 Eisen','#ffda91',2);

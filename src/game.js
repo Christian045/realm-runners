@@ -539,6 +539,30 @@ export class Game {
   const bullet=this.projectiles.at(-1);bullet.summonShot=s.kind;bullet.magicSplash=!imp;bullet.radius=imp?5:8;bullet.visualHeight=27;bullet.launchStart={x:s.x,y:s.y};
   this.effects.push({type:'companion-release',kind:s.kind,x:shot.x,y:shot.y,angle:shot.angle,life:.23,maxLife:.23});
  }
+ collectGear(drop){
+  const p=this.player;
+  if(drop.picked)return true;
+  if(p.inventory.length>=18){
+   if(this.progress.deposit){
+    if(drop.retryAt>performance.now())return false;
+    if(!this.progress.deposit(drop.item)){
+     drop.retryAt=performance.now()+3000;
+     this.createEffect('text',drop.x,drop.y,'Kein Platz · Beute liegt hier','#ffa699',2);
+     return false;
+    }
+    this.logLoot(drop.item,'Lager');this.progress.itemsFound=(this.progress.itemsFound||0)+1;
+    this.createEffect('text',drop.x,drop.y,'Ins Lager','#d3acff',1);
+   }else if(this.forestId)return false;
+   else this.runCoins+=12;
+  }else{
+   this.logLoot(drop.item,'Rucksack');
+   p.inventory.push(drop.item);this.progress.itemsFound=(this.progress.itemsFound||0)+1;
+   if(!p.equipment[drop.item.slot])equipItem(p,drop.item);
+   if(this.forestId)this.saveStatistics();
+   this.playSound('loot');
+  }
+  drop.picked=true;return true;
+ }
  update(dt,camera=this.camera){
   if(this.mode!=='playing')return;
   dt=Math.min(.034,Math.max(0,dt));
@@ -550,6 +574,15 @@ export class Game {
    // Re-enter the portal deliberately; standing next to a fallen boss is not enough.
    if(distance(this.player,this.exitPortal)>82)this.exitPortal.ready=true;
    if(this.exitPortal.arming===0&&this.exitPortal.ready&&distance(this.player,this.exitPortal)<36){
+    // A portal triggers at 36 px, before the 30 px pickup radius.
+    // Secure the one promised chapter item, even if the boss died in another room.
+    const prize=this.journey?.prize;
+    const drop=prize&&this.loot.find(v=>v.item===prize&&!v.picked);
+    if(drop&&!this.collectGear(drop)&&!this.exitPortal.warned){
+     this.exitPortal.warned=true;this.exitPortal.ready=false;
+     this.createEffect('text',this.player.x,this.player.y-105,'Lager voll · Platz schaffen oder erneut ohne Beute eintreten','#ffb381',5);
+     return;
+    }
     this.exitPortal=null;this.finish(true);return;
    }
   }
@@ -669,29 +702,12 @@ export class Game {
   this.updateHazards(dt);
   if(this.mode!=='playing')return;
   for(const drop of this.loot)if(!drop.picked&&distance(drop,p)<30){
-   if(this.progress.deposit&&drop.type==='gear'&&p.inventory.length>=18){
-    if(drop.retryAt>performance.now())continue;
-    if(this.progress.deposit(drop.item)){
-     this.logLoot(drop.item,'Lager');
-     drop.picked=true;this.progress.itemsFound=(this.progress.itemsFound||0)+1;
-     this.createEffect('text',drop.x,drop.y,'Ins Lager','#d3acff',1);
-    }else{
-     drop.retryAt=performance.now()+3000;this.createEffect('text',drop.x,drop.y,'Kein Platz · Beute liegt hier','#ffa699',2);
-    }
-    continue;
-   }
-   if(this.forestId&&drop.type==='gear'&&p.inventory.length>=18)continue;
-   drop.picked=true;
-   if(drop.type==='coin')this.runCoins+=drop.value;
-   else if(drop.type==='heal'&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+drop.value);
-   else if(drop.type==='gear'){
-    if(p.inventory.length<18){
-     this.logLoot(drop.item,'Rucksack');
-     p.inventory.push(drop.item);this.progress.itemsFound=(this.progress.itemsFound||0)+1;
-     if(!p.equipment[drop.item.slot])equipItem(p,drop.item);
-     if(this.forestId)this.saveStatistics();
-     this.playSound('loot');
-    }else this.runCoins+=12;
+   if(drop.type==='gear'){
+    if(!this.collectGear(drop))continue;
+   }else{
+    drop.picked=true;
+    if(drop.type==='coin')this.runCoins+=drop.value;
+    else if(drop.type==='heal'&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+drop.value);
    }
    this.createEffect('text',drop.x,drop.y,drop.type==='gear'?drop.item.name:
     drop.type==='coin'?'+'+drop.value+' Gold':'+'+drop.value+' LP',
@@ -1158,7 +1174,8 @@ export class Game {
    (e.boss?.variant==='warden'?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG');
   recordEnemyKill(this.progress.statistics,this.runStatistics,e.type,bossName);
   if(e.type==='boss'){
-   this.dropGear(e.x+38,e.y+18,true,true);
+   const loot=this.dropGear(e.x+38,e.y+18,true,true);
+   if(this.journey)this.journey.prize=loot;
    for(const add of this.enemies)if(add!==e&&add.homeRoom===e.homeRoom)add.hp=0;
    this.projectiles=this.projectiles.filter(p=>!p.hostile);
   }

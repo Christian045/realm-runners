@@ -21,6 +21,7 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, ear
  const progress=book.active.progress;
  progress.persist=(player,reward)=>book.save(progress,player,reward);
  progress.restore=p=>restoreGear(p,book.active);
+ progress.deposit=item=>{book.deposit(item);return true};
  const g=new Game(progress,{movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false});
  assert.throws(()=>book.town('meal'));
  for(const {id:region} of regions)for(let step=0;step<3;step++){
@@ -54,6 +55,9 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 18 chapters, ear
   const {x,y}=g.exitPortal;
   Object.assign(g.player,{x:x+105,y});for(let j=0;j<95;j++)g.update(1/60);
   Object.assign(g.player,{x,y});g.update(1/60);assert.equal(g.mode,'victory');
+  const loot=[...book.active.bag,...book.state.stash].filter(i=>i.id===g.journey.prize.id);
+  assert.equal(loot.length,1);
+  if(step===2)assert.equal(loot[0].slot,g.journey.target);
   const saved=book.state.town;g.saveStatistics();assert.deepEqual(saved,book.state.town);
   book=roster(storage);const a=book.state.town.atlas;
   assert.equal(a.progress*3+a.step,n+1);assert.equal(book.state.town.wins,n+1);

@@ -29,7 +29,7 @@ export function portal({card,t,h,line,button,select,start,build,rank,replay,tab}
  line(m.goal+' · '+m.size+' Räume','b');
  line('Rückportal · '+m.gold+' Gold + bis zu 45 gesammelte Goldmünzen · '+(step===2?2:1)+' × '+r.material);
  line(step===2?'Bossbeute · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch':
-  'Am Rückportal · Ausrüstung ab Selten'+(step===1?' · '+r.quest+' für den Abschluss':''));
+  'Kapitelbeute · Automatisch ab Selten ins Gepäck'+(step===1?' · '+r.quest+' für den Abschluss':''));
  if(i===0&&step===0&&!t.smith)line('Rette Borin · 20 Holz, 12 Stein und 9 Eisen für die Schmiede.');
  if(locked)line('Öffnet nach dem Sieg über '+regions[i-1].boss+'.','b');
  else if(!cleared&&step!==a.step)line('Aktuell · '+chapter(i,a.step).title,'b');
