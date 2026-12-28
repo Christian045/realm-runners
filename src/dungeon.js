@@ -63,7 +63,7 @@ function carveRoomApproaches(room,rooms,free){
 }
 
 export function generateDungeon(seed=1,options={}){
- const roomCount=options.tower?7:ROOM_COUNT;
+ const roomCount=options.forest?8:options.tower?7:ROOM_COUNT;
  const random=seeded(seed),width=ROOM_W*ROOM_COLS,height=ROOM_H*ROOM_ROWS;
  const tiles=new Uint8Array(width*height).fill(1),doors=new Set(),gates=[];
  const index=(x,y)=>y*width+x;
@@ -119,7 +119,9 @@ export function generateDungeon(seed=1,options={}){
  // The normal dungeon needs an actual combat arc. Assign four combat rooms
  // across its depth, instead of placing every combat room near the entrance.
  // All ten hand-picked special rooms are still present exactly once.
- if(!options.tower){
+ if(options.forest){
+  rest[0].type='elite';rest[1].type='treasure';rest[2].type='shrine';
+ }else if(!options.tower){
   const nearestFirst=[...rest].reverse();
   const max=nearestFirst.length-1;
   const combatIndex=new Set([0,Math.round(max/3),Math.round(2*max/3),max]);
@@ -137,7 +139,7 @@ export function generateDungeon(seed=1,options={}){
   // Graph depth gives the deeper wings distinct pressure and environmental cues.
   room.encounterTier=Math.min(4,Math.floor(tier*4.999));
   room.sceneSeed=(Math.imul(room.id+1,0x9e3779b9)^(seed>>>0))>>>0;
-  room.biome=options.tower&&['crypt','fungal','flooded'].includes(options.biome)?options.biome:biomes[Math.min(2,Math.floor(tier*2.9))];
+  room.biome=options.forest?"fungal":options.tower&&['crypt','fungal','flooded'].includes(options.biome)?options.biome:biomes[Math.min(2,Math.floor(tier*2.9))];
   room.eventKind=room.type==='event'?(random()<.5?'forge':'trial'):null;
   // A room's battle identity follows its architecture. This makes each
   // silhouette communicate expected enemy tactics without altering doors.

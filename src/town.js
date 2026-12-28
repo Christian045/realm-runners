@@ -1,0 +1,134 @@
+import {sites,walkable} from './settlement.js';
+import {advanceLocomotion} from './locomotion.js';
+import {townArt,labels} from './town-art.js';
+
+export function route(p,x,y){
+ const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
+ const queue=[start],seen=new Set();let best=start,d=Infinity;
+ for(let i=0;i<queue.length;i++){
+  const n=queue[i],dist=Math.hypot(n.x-x,n.y-y);
+  if(dist<d){best=n;d=dist}
+  if(d<6)break;
+  for(const [dx,dy] of [[8,0],[-8,0],[0,8],[0,-8]]){
+   const a=n.x+dx,b=n.y+dy,k=a+720*b;
+   if(!seen.has(k)&&walkable(a,b)){seen.add(k);queue.push({x:a,y:b,parent:n})}
+  }
+ }
+ const path=[];for(let n=best;n.parent;n=n.parent)path.unshift(n);
+ return path;
+}
+export function settlement(heroes,game,renderer,input){
+ const {book,hero,progress}=heroes;
+ const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
+ ui.innerHTML='<header><strong>Aschenwacht</strong><span></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <small>WASD · E oder Ziel antippen</small></footer><section hidden></section>';
+ document.body.append(ui);
+ const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
+ const painter=Object.create(renderer);painter.ctx=ctx;
+ let t,art,player,near,path=[],destination,keys=new Set();
+ const update=()=>{
+  t=book.state.town;progress.gold=t.gold;
+  ui.querySelector('span').textContent='Holz '+t.wood+' · Stein '+t.stone+' · Eisen '+t.iron+' · Gold '+t.gold;
+  ui.querySelector('p').textContent=!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Verbessere deine Waffe oder erkunde den Wald erneut.';
+ };
+ function command(action,id){
+  book.town(action,id);update();
+ }
+ function leave(){ui.close();input.resetTransient()}
+ ui.querySelector('header button').onclick=leave;
+ ui.onclose=()=>{keys.clear();input.resetTransient();game.notify()};
+ ui.oncancel=e=>{if(!card.hidden){e.preventDefault();card.hidden=true}};
+ function show(s){
+  if(!s)return;
+  keys.clear();path=[];destination=null;card.hidden=false;card.replaceChildren();
+  const h=book.active;
+  const line=(str,tag='p')=>{const el=document.createElement(tag);el.textContent=str;card.append(el);return el};
+  const button=(str,fn)=>{const b=line(str,'button');b.onclick=()=>{
+   try{fn()}catch(e){card.querySelector('output').textContent=e.message}
+  };return b};
+  line(s.name,'h2');
+  button('Zurück',()=>card.hidden=true).className='backTown';
+  const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
+  if(s.id==='portal'){
+   line('Verfluchter Wald · 8 Räume. Besiege den Boss und betrete das Rückportal. Gesicherte Beute bleibt auch bei einer Niederlage erhalten.');
+   button('Wald betreten',()=>{
+    command('depart');leave();game.tower=false;game.endless=false;game.runMode='normal';
+    game.start(hero.kind,Date.now()>>>0,t.expedition);
+   });
+  }else if(s.id==='market'){
+   line('Baustoffe · je 10 Gold');
+   buy('5 Holz','wood');buy('5 Stein','stone');buy('2 Eisen','iron');
+  }else if(s.id==='chest'){
+   line('Gemeinsames Lager · '+book.state.stash.length+'/60');
+   for(const [items,take] of [[h.bag,false],[book.state.stash,true]])for(const item of items){
+    if(!take&&Object.values(h.equipped).includes(item.id))continue;
+    button((take?'Entnehmen · ':'Einlagern · ')+item.name,()=>{book.transfer(item.id,take);show(s)});
+   }
+   line('Angelegte Gegenstände bleiben beim Helden.');
+  }else if(s.id==='fire'){
+   line(hero.name+' · Die Gruppe ruht hier in Sicherheit. Jeder neue Ausflug beginnt mit voller Gesundheit.');
+   line('Waffe · '+(h.bag.find(i=>i.id===h.equipped.weapon)?.name||'Keine'));
+   button('Helden verwalten',()=>{leave();heroes.open(hero.kind)});
+  }else if(!t.forge){
+   line(t.smith?'„Mit einer Esse kann ich deine Waffen verstärken.“':'Der Schmied wird im Wald gefangen gehalten.');
+   line('Schmiede · 20 Holz, 12 Stein, 4 Eisen');
+   if(t.smith)buy('Schmiede errichten','build');
+  }else if(s.id==='hall'){
+   line('Stufe I · Lager · Schmiede errichtet. Der Schmied wartet im Südosten.');
+  }else{
+   line('Schärfen · +2 Schaden für 3 Eisen und 15 Gold. Maximal dreimal pro Waffe.');
+   const weapons=h.bag.filter(i=>i.slot==='weapon');
+   if(!weapons.length)line('Lege eine Waffe vom Lager in deinen Rucksack.');
+   for(const w of weapons){
+    const equipped=w.id===h.equipped.weapon;
+    line(w.name+' · '+w.stats.damage+' Schaden · Qualität '+(w.quality||0)+'/3'+(equipped?' · angelegt':''));
+    if(!equipped)buy('Anlegen','equip',w.id);
+    if((w.quality||0)<3)buy('Schärfen','sharpen',w.id);
+   }
+  }
+  line('','output');card.scrollTop=0;
+ }
+ act.onclick=()=>show(near);
+ canvas.onpointerdown=e=>{
+  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*460/r.height;
+  destination=sites.find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
+  path=route(player,destination?.x??x,destination?destination.y+34:y);
+  if(!path.length&&destination)show(destination);
+ };
+ ui.onkeydown=e=>{
+  e.stopPropagation();if(!card.hidden)return;
+  if(e.code==='KeyE'&&!e.repeat)show(near);
+  if(/^(Arrow|Key[WASD])/.test(e.code)){keys.add(e.code);path=[];destination=null;e.preventDefault()}
+ };
+ ui.onkeyup=e=>keys.delete(e.code);
+ window.addEventListener('blur',()=>keys.clear());
+ function tick(dt,time){
+  if(!ui.open)return;
+  const p=player,fromX=p.x,fromY=p.y;
+  const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
+  const dx=path.length?path[0].x-p.x:pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
+  const dy=path.length?path[0].y-p.y:pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
+  const length=Math.hypot(dx,dy),step=Math.min(208*dt,path.length?length:Infinity);
+  if(length&&card.hidden){
+   p.direction={x:dx/length,y:dy/length};
+   const x=p.x+p.direction.x*step,y=p.y+p.direction.y*step;
+   if(walkable(x,p.y))p.x=x;
+   if(walkable(p.x,y))p.y=y;
+   if(path.length&&length<=step+.01)path.shift();
+  }
+  advanceLocomotion(p,fromX,fromY,false,dt);
+  near=sites.find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
+  if(!path.length&&destination&&destination===near)show(near);
+  act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Gebäude gehen';
+  art(ctx,t,time);painter.player(p,time);labels(ctx,t,near);
+ }
+ function enter(){
+  if(!hero)return;
+  if(game.player&&!game.saveStatistics())return;
+  game.player=null;game.dungeon=null;game.mode='menu';game.forestId=null;game.notify();
+  try{command('visit')}catch(e){alert(e.message);return}
+  art??=townArt();path=[];destination=null;card.hidden=true;
+  player={kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
+  ui.showModal();tick(0,0);
+ }
+ return {enter,tick,ui};
+}

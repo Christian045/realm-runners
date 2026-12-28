@@ -1,0 +1,54 @@
+const {chromium,webkit}=require('playwright');
+const assert=require('node:assert/strict');
+const key='realm-runners-campaign-v2';
+(async()=>{
+ for(const engine of [chromium,webkit]){
+  const browser=await engine.launch();
+  try{
+   for(let i=0;i<6;i++){
+    const p=await browser.newPage(engine===webkit?{viewport:{width:390,height:844},hasTouch:true}:{});
+    const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e)});
+    p.setDefaultTimeout(15000);
+    // Only the intercepted test response exposes the instance. No production debug hook.
+    await p.route('**/src/main.js*',async route=>{
+     const response=await route.fetch();
+     await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;'});
+    });
+    await p.goto('http://127.0.0.1:8000/');
+    await p.click('#heroSlots');await p.locator('#archetypes button').nth(i).click();
+    await p.fill('#heroBook form input','Scout');
+    await p.click('#heroBook button[type=submit]');
+    const enter=()=>p.click('[data-action=town]');
+    const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
+    async function go(x,y){
+     const map=p.locator('#town canvas');await map.waitFor();
+     const b=await map.boundingBox();
+     const pos={x:x*b.width/720,y:y*b.height/460};
+     if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
+     await p.waitForSelector('#town section:not([hidden])');
+    }
+    await enter();await go(360,102);await click('Wald betreten');
+    await p.waitForSelector('#inventoryBtn',{state:'visible'});
+    await p.evaluate(()=>{
+     const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
+     if(!g.forestId||g.dungeon.rooms.length!==8)throw Error('wrong dungeon');
+     Object.assign(g.player,{x:b.cx,y:b.cy});g.entrance(b);
+     for(let j=0;j<600&&!g.exitPortal;j++){
+      for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,80,{x:1,y:0});
+      g.update(1/60);
+     }
+     if(!g.exitPortal)throw Error('no portal');
+     g.player.x=b.cx+105;for(let j=0;j<90;j++)g.update(1/60);
+     g.player.x=b.cx;g.update(1/60);
+    });
+    await enter();await go(587,325);await click('errichten');await click('Schärfen');
+    await p.reload();await enter();
+    const saved=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    assert.ok(saved.town.forge);assert.equal(saved.heroes[0].bag[0].quality,1);
+    await go(597,133);await click('5 Holz');await click('Zurück');
+    await go(119,134);await click('Zurück');
+    assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
+   }
+  }finally{await browser.close()}
+ }
+})().catch(e=>{console.error(e);process.exitCode=1});

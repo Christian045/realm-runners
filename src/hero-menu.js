@@ -1,4 +1,4 @@
-import {roster,KEY,level,restoreGear} from './characters.js';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.101.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 
@@ -28,9 +28,9 @@ export function heroMenu(){
  const progress=hero?.progress||loadProgress();
  if(hero){
   progress.gold=book.state.town.gold;
-  progress.persist=player=>{
+  progress.persist=(player,reward)=>{
    if(leaving)return false;
-   try{book.save(progress,player);warning.textContent='';return true}
+   try{book.save(progress,player,reward);warning.textContent='';return true}
    catch(e){warning.textContent='Speichern fehlgeschlagen · '+e.message;return false}
   };
   progress.restore=player=>restoreGear(player,book.active);
@@ -94,7 +94,7 @@ export function heroMenu(){
   if(book.backup())add(admin,'Sicherung laden',()=>{if(confirm('Vorherigen Speicherstand laden?'))change(()=>book.restore(book.backup()))});
   dialog.showModal();
  }
- return {progress,hero,open,mount(panel,kind){
+ return {book,progress,hero,open,mount(panel,kind){
   if(!book)return;
   const btn=document.createElement('button');btn.id='heroSlots';
   btn.textContent=hero?book.active.name+' · Stufe '+level(book.active)+' · Held wechseln':'Meine Helden · Erstellen & laden';

@@ -13,7 +13,7 @@ import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
-import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.26.0';
+import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.101.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
@@ -63,7 +63,7 @@ export class Game {
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
  notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return this.progress.persist?this.progress.persist(this.player):saveProgress(this.progress)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated}:null):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -183,12 +183,13 @@ export class Game {
   this.createEffect('ring',x,y,'#bfa3ff',.7,31);
   return item;
  }
- start(kind=this.progress.selectedClass,seed=(Date.now()>>>0)){
+ start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null){
+  this.forestId=forestId;
   if(!CLASSES[kind])kind='warrior';
   this.progress.selectedClass=kind;saveProgress(this.progress);
   this.floorDepth=1;this.runSeed=seed;this.shake=0;this.hitstop=0;this.hazards=[];this.achievementsEarned=[];this.libraryKey=false;
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
-  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{});this.random=seeded(seed^0xa5b4c382);
+  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId});this.random=seeded(seed^0xa5b4c382);
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')this.dungeon.rooms[id].discovered=true;
   const base=CLASSES[kind],bonus=this.progress.upgrades;
   this.player={x:this.dungeon.start.x,y:this.dungeon.start.y,radius:14,kind,
@@ -626,6 +627,7 @@ export class Game {
   this.updateHazards(dt);
   if(this.mode!=='playing')return;
   for(const drop of this.loot)if(!drop.picked&&distance(drop,p)<30){
+   if(this.forestId&&drop.type==='gear'&&p.inventory.length>=18)continue;
    drop.picked=true;
    if(drop.type==='coin')this.runCoins+=drop.value;
    else if(drop.type==='heal'&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+drop.value);
@@ -633,6 +635,7 @@ export class Game {
     if(p.inventory.length<18){
      p.inventory.push(drop.item);this.progress.itemsFound=(this.progress.itemsFound||0)+1;
      if(!p.equipment[drop.item.slot])equipItem(p,drop.item);
+     if(this.forestId)this.saveStatistics();
      this.playSound('loot');
     }else this.runCoins+=12;
    }
@@ -664,12 +667,20 @@ export class Game {
    pending.cleared=true;this.clearCount++;
    if(pending.type==='boss'){
     this.bossDefeated=true;
+    if(this.forestId){
+     this.saveStatistics();
+     this.createEffect('text',pending.cx,pending.cy-134,'SCHMIED BEFREIT · ZUM PORTAL','#ffd486',3);
+    }
     this.exitPortal={x:pending.cx,y:pending.cy,arming:1.1,ready:false};
     this.createEffect('ring',pending.cx,pending.cy,'#b7a9ff',1.4,85);
     this.createEffect('text',pending.cx,pending.cy-94,'PORTAL ERSCHIENEN','#d5c3ff',2.2);
     this.playSound('portal');this.notify();return;
    }
    this.createEffect('text',pending.cx,pending.cy-110,'KAMMER GESÄUBERT','#a9f1b4',1.4);
+   if(this.forestId){
+    this.saveStatistics();
+    this.createEffect('text',pending.cx,pending.cy-145,'+3 Holz · +2 Stein · +1 Eisen','#ffda91',2);
+   }
    if(pending.type==='elite')this.dropGear(pending.cx,pending.cy,true);
    else if(this.random()<.28)this.dropGear(pending.cx,pending.cy);
    if(this.clearCount%2===0)this.offerUpgrades();else this.notify();

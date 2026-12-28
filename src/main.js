@@ -1,11 +1,12 @@
-import {heroMenu} from './hero-menu.js';
+import {settlement} from './town.js';
+import {heroMenu} from './hero-menu.js?v=0.101.0';
 import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.99.8';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.100.0';
+import {Game} from './game.js?v=0.101.0';
 import {Renderer} from './render.js?v=0.99.8';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
@@ -24,6 +25,7 @@ installTouchGuard(canvas);
 const heroes=heroMenu(),progress=heroes.progress;
 const renderer=new Renderer(canvas,progress.selectedClass),input=new Input(canvas);
 const game=new Game(progress,input,()=>refreshPanel());
+const town=settlement(heroes,game,renderer,input);
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
 let selected=progress.selectedClass,menuTab='play';
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
@@ -179,7 +181,8 @@ function refreshPanel(){
    '<p class="footnote">WASD bewegen · Maus zielen · Linksklick/F angreifen · Leertaste/Shift ausweichen · Q Spezialfähigkeit · I Inventar<br>Handy: Stick und Aktionsknöpfe. Dein bisheriger Spielstand bleibt erhalten.</p>';
   }
   panel.innerHTML=statisticsNavigation()+panel.innerHTML;
-  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected)}
+  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected);
+   if(heroes.hero)panel.querySelector('#heroSlots').insertAdjacentHTML('afterend',btn('town','ASCHENWACHT · LAGER BETRETEN','primary'))}
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
   title.textContent='ETAGE '+game.floorDepth+' GESCHAFFT!';
@@ -302,6 +305,10 @@ function refreshPanel(){
    (game.achievementsEarned?.length?'<p class="earned-achievements">NEUE ERFOLGE: '+game.achievementsEarned.map(a=>a.name+' (+'+a.reward+' ◆)').join(' · ')+'</p>':'')+
    btn('restart','NOCH EIN RUN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }
+ if(game.forestId&&['paused','dead','victory'].includes(game.mode)){
+  panel.insertAdjacentHTML('afterbegin',(game.bossDefeated?'<p>Schmied befreit · Baumaterial gesichert</p>':'')+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
+  panel.querySelector('[data-action="restart"]')?.remove();
+ }
  // Screen-specific title sizing prevents long German headings from overflowing.
  title.classList.toggle('long-title',!isMenu&&(title.textContent||'').trim().length>17);
  if(game.mode==='menu'){
@@ -328,6 +335,7 @@ $('panelContent').addEventListener('click',e=>{
  const element=e.target.closest('button[data-action]');if(!element)return;
  const [action,value,extra]=element.dataset.action.split(':');
  if(interfaceAction(game,action,value,element,refreshPanel))return;
+ if(action==='town'){town.enter();return}
  if(action==='animationLab'){void openAnimationLab();return;}
  if(action==='menuTab'){
   if(game.mode==='menu'&&['play','stats'].includes(value)){
@@ -454,6 +462,7 @@ function animateMenuPreviews(now){
 }
 function frame(now){
  const delta=Math.min(.05,(now-last)/1000||0);last=now;
+ if(town.ui.open){town.tick(delta,now/1000);requestAnimationFrame(frame);return}
  if(animationLabOpen()){requestAnimationFrame(frame);return;}
  if(game.mode==='playing'){
   accumulator+=delta;
