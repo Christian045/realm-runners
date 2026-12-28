@@ -101,12 +101,13 @@ export function heroMenu(){
  return {book,progress,hero,open,mount(panel,kind,renderer){
   if(!book)return;
   const btn=document.createElement('button');btn.id='heroSlots';
-  btn.textContent=hero?book.active.name+' · Stufe '+level(book.active)+' · Held wechseln':'Meine Helden · Erstellen & laden';
-  btn.onclick=()=>open(kind);panel.querySelector('.brand90')?.after(btn);
+  btn.textContent=hero?'Held wechseln':book.state.heroes.length?'Helden laden oder erstellen':'Helden erstellen';
+  if(!hero)btn.className='primary';
+  btn.onclick=()=>open(kind);panel.querySelector('.account108').append(btn);
   if(hero){
-   const edit=document.createElement('button');edit.id='editBuild';edit.textContent='Gestaltung · Skilltree · Runen';
+   const edit=document.createElement('button');edit.id='editBuild';edit.textContent='Held anpassen';
    edit.onclick=()=>atelier(renderer,book.active,b=>{book.customize(b);leaving=true;location.reload()});
-   btn.after(edit);renderer.heroStyle=book.active.build;
+   btn.before(edit);renderer.heroStyle=book.active.build;
   }
  }};
 }

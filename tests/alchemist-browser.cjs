@@ -130,7 +130,10 @@ async function training(page){
 }
 
 async function start(page,mobile){
- if(mobile)await activate(page,'[data-action="tower"]',true);
+ if(mobile){
+  await activate(page,'[data-action="classic"]',true);
+  await activate(page,'[data-action="tower"]',true);
+ }
  await activate(page,'[data-action="start"]',mobile);
  await page.locator('#overlay').waitFor({state:'hidden'});
  await page.waitForFunction(()=>window.alchemistQA.game.player?.kind==='alchemist'&&window.alchemistQA.clips.has('idle'));

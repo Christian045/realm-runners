@@ -314,6 +314,7 @@ async function mobileRun(browser) {
  const { page, errors } = await openGame(browser, true);
  try {
   await choose(page, 'spirit', true);
+  await activate(page, '[data-action="classic"]', true);
   await activate(page, '[data-action="tower"]', true);
   const startX = await start(page, 'spirit', true);
   await page.locator('#roomText').filter({ hasText: 'TURM 1/10' }).waitFor();

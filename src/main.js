@@ -3,8 +3,8 @@ import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js';
 import {cast,technique,resources} from './discipline.js';
 import {settlement} from './town.js?v=0.107.0';
-import {heroMenu} from './hero-menu.js?v=0.107.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.107.0';
+import {heroMenu} from './hero-menu.js?v=0.108.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.108.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
@@ -33,7 +33,7 @@ const town=settlement(heroes,game,renderer,input);
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
 const openOptions=comfort({game,input,audio,renderer,heroes,town});
 const pollPad=controller(input,game,()=>cast(game));
-let selected=progress.selectedClass,menuTab='play';
+let selected=progress.selectedClass,menuTab='play',classic=false;
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
 const dungeonTips={
  mage:'Jeder dritte Magietreffer füllt den Schild auf 11 auf. Der violette Balken zeigt 25 % zusätzlichen Magieschaden am Boss an.',
@@ -135,11 +135,13 @@ function refreshPanel(){
  if(playing)return;
  const title=$('overlay').querySelector('h1'),chapter=$('overlay').querySelector('.chapter');
  if(game.mode==='menu'){
-  title.innerHTML='REALM<br><em>RUNNERS</em>';chapter.textContent=menuTab==='stats'?'DEINE CHRONIK':'DUNGEON REBORN';
+  title.innerHTML='DUNGEON<br><em>REBORN</em>';chapter.textContent=menuTab==='stats'?'DEINE CHRONIK':'DUNGEON REBORN';
+  let servants='';
   if(menuTab==='stats'){panel.innerHTML=renderStatistics()}else{
-  panel.innerHTML=(selected==='summoner'?'<div class="section-label">DIENER FÜR DEN NÄCHSTEN RUN</div><div class="castle-servants">'+
+  servants=(selected==='summoner'?'<div class="castle-servants">'+
     [['bat','FLEDERMAUS','Nahkampf · Lebensraub'],['imp','FEUERKOBOLD','Feuerbälle · 30 % mehr Gold'],['spirit','GEIST','Starke Geisterfeuerbälle']].map(([id,name,role])=>
-    '<button data-action="servant:'+id+'" class="servant-card '+(game.servantChoice===id?'selected':'')+'"><canvas data-companion="'+id+'" width="72" height="64" aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+role+'</small></button>').join('')+'</div>':'')+
+    '<button data-action="servant:'+id+'" class="servant-card '+(game.servantChoice===id?'selected':'')+'"><canvas data-companion="'+id+'" width="72" height="64" aria-hidden="true"></canvas><strong>'+name+'</strong><small>'+role+'</small></button>').join('')+'</div>' :'');
+  if(classic)panel.innerHTML=
    '<details class="castle-advanced"><summary>KLASSE ANPASSEN · SPEZIALISIERUNG</summary><div class="section-label">SPEZIALISIERUNG</div><div class="specialization-grid">'+
    SPECIALIZATIONS[selected].map(spec=>{
     const unlocked=specializationUnlocked(progress,spec.id);
@@ -183,14 +185,17 @@ function refreshPanel(){
    '</details><details class="castle-advanced"><summary>ERFOLGE</summary><div class="section-label">ERFOLGE · '+ACHIEVEMENTS.filter(a=>progress.achievements?.[a.id]).length+'/'+ACHIEVEMENTS.length+'</div>'+
    '<div class="achievement-list">'+ACHIEVEMENTS.map(a=>'<div class="achievement '+(progress.achievements?.[a.id]?'unlocked':'')+'">'+
      '<span>'+(progress.achievements?.[a.id]?'★':'◇')+'</span><div><strong>'+a.name+'</strong><small>'+a.description+' · '+Math.min(a.target,a.metric.split('.').reduce((v,key)=>v?.[key],progress)||0)+'/'+a.target+' · +'+a.reward+' ◆</small></div></div>').join('')+'</div>'+
-   '</details><button class="sound-toggle" data-action="sound">'+(audio.enabled?'♪ TON AN':'♪ TON AUS')+'</button>'+
-   '<p class="footnote">WASD bewegen · Maus zielen · Linksklick/F angreifen · Leertaste/Shift ausweichen · Q Spezialfähigkeit · I Inventar<br>Handy: Stick und Aktionsknöpfe. Dein bisheriger Spielstand bleibt erhalten.</p>';
+   '</details>';
   }
-  panel.innerHTML=statisticsNavigation()+panel.innerHTML;
-  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected,renderer);
-   panel.querySelector('.brand90')?.insertAdjacentHTML('afterend',btn('comfort',heroes.hero?'Optionen · Builds · Schnellreise':'Optionen · Steuerung'));
-   if(panel.querySelector('.footnote'))panel.querySelector('.footnote').textContent='Belegung und Controllerhilfe unter Optionen · Touch mit zwei unabhängigen Sticks';
-   if(heroes.hero)panel.querySelector('#heroSlots').insertAdjacentHTML('afterend',btn('town','ASCHENWACHT · LAGER BETRETEN','primary'))}
+  if(menuTab==='stats')panel.innerHTML=statisticsNavigation()+panel.innerHTML;
+  else{
+   hall(panel,selected,heroes,classic,servants,showAnimationDebug);
+   if(classic&&achievementTitle())panel.querySelector('.classic108 h2').after(document.createTextNode(achievementTitle()));
+   if(!classic){
+    heroes.mount(panel,selected,renderer);
+    panel.querySelector('[data-action=sound]').textContent=audio.enabled?'Ton an':'Ton aus';
+   }
+  }
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
   title.textContent='ETAGE '+game.floorDepth+' GESCHAFFT!';
@@ -346,6 +351,11 @@ $('panelContent').addEventListener('click',e=>{
  const element=e.target.closest('button[data-action]');if(!element)return;
  const [action,value,extra]=element.dataset.action.split(':');
  if(interfaceAction(game,action,value,element,refreshPanel))return;
+ if(action==='classic'||action==='home'){
+  classic=action==='classic';
+  if(!classic){game.tower=false;game.endless=false;game.runMode='normal'}
+  $('overlay').querySelector('.panel').scrollTop=0;refreshPanel();return;
+ }
  if(action==='comfort'){openOptions();return}
  if(action==='town'){town.enter();return}
  if(action==='animationLab'){void openAnimationLab();return;}
@@ -377,21 +387,27 @@ $('panelContent').addEventListener('click',e=>{
  if(action==='closeInventory')game.toggleInventory();
  if(action==='upgrade')game.selectUpgrade(value);
  if(action==='resume'){game.mode='playing';game.notify()}
- if(action==='menu'){game.mode='menu';game.notify()}
+ if(action==='menu'){classic=false;game.tower=false;game.endless=false;game.runMode='normal';game.mode='menu';game.notify()}
 });
 $('pauseBtn').addEventListener('click',()=>{if(game.mode==='playing'){game.mode='paused';game.notify()}});
 $('inventoryBtn').addEventListener('click',()=>game.toggleInventory());
 window.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return;
  if(e.code==='Escape'&&!e.repeat){
-  if(game.mode==='playing'){game.mode='paused';game.notify()}
+  if(game.mode==='menu'&&(classic||menuTab==='stats')){classic=false;menuTab='play';game.tower=false;game.endless=false;game.runMode='normal';refreshPanel()}
+  else if(game.mode==='playing'){game.mode='paused';game.notify()}
   else if(game.mode==='paused'){game.mode='playing';game.notify()}
   else if(game.mode==='inventory')game.toggleInventory();
  }
  if(input.code(e.code)==='KeyI'&&!e.repeat&&['playing','inventory'].includes(game.mode))game.toggleInventory();
  // Enter on a focused menu control should activate that control, not start a run.
  if(e.code==='Enter'&&!e.repeat&&game.mode==='menu'&&menuTab==='play'&&
-  !e.target?.closest?.('button,summary,input,select,textarea,a,[role="button"]'))game.start(selected);
+  !e.target?.closest?.('button,summary,input,select,textarea,a,[role="button"]')){
+  if(classic)game.start(selected);
+  else if(heroes.hero)town.enter();
+  else if(heroes.book)heroes.open(selected);
+  else game.start(selected);
+ }
 });
 const skillButton=document.createElement('button');
 skillButton.hidden=true;skillButton.id='skillR';document.body.append(skillButton);

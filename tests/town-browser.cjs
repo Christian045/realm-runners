@@ -174,7 +174,7 @@ const key='realm-runners-campaign-v2';
     await Promise.all([p.waitForEvent('load'),useOption('Laden')]);
     await options();await useOption('Schnellreise');await useOption('Schmiede');
     await p.waitForSelector('#town section:not([hidden])');
-    await p.reload();await p.click('[data-action=start]');
+    await p.reload();await p.click('[data-action=classic]');await p.click('[data-action=start]');
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
     await p.keyboard.press('b');
     await p.waitForFunction(()=>window.testGame.mode==='inventory');

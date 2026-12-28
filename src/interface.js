@@ -1,3 +1,5 @@
+import {regions} from './campaign.js';
+import {level} from './characters.js?v=0.107.0';
 import {extras} from './workshop.js';
 import {CLASSES} from './data.js?v=0.93.0';
 import {labSample} from './animation-lab.js?v=0.99.8';
@@ -7,25 +9,52 @@ const kinds=Object.keys(CLASSES);
 const position=i=>i%3*50+'% '+Math.floor(i/3)*100+'%';
 const face=k=>'<i class="face" style="background-position:'+position(kinds.indexOf(k))+'"></i>';
 const stage=k=>'<canvas id="model90" data-kind="'+k+'" width="128" height="112"></canvas>';
-export function hall(panel,k,title){
- const c=CLASSES[k],i=kinds.indexOf(k);
- const cards=kinds.map(id=>'<button class="pick '+(k===id?'chosen':'')+'" data-action="class:'+id+'" aria-pressed="'+(k===id)+'">'+face(id)+CLASSES[id].name+'</button>').join('');
- const take=selector=>panel.querySelector(selector)?.outerHTML||'';
- const stats=[['Leben',c.hp,100],['Schaden',c.damage,35],['Tempo',c.speed,245],['Reichweite',c.range,550]];
- panel.innerHTML=`
- <div class="brand90">Realm Runners<small>✦ &nbsp; DUNGEON REBORN &nbsp; ✦</small></div>
- <div class="hallGrid">
- <section><h2>Klasse wählen</h2><div class="portraits">${cards}</div></section>
- <div class="podium">${stage(k)}<b>${title||''}</b></div>
- <section><h2>${c.name}</h2>${c.subtitle}
- <div class="meters">${stats.map(([name,n,max])=>`<div>${name}<i style="--v:${n/max*100}%"></i>${n}</div>`).join('')}</div>
- Einstieg · ${['Leicht','Leicht','Mittel','Schwer','Mittel','Schwer'][i]}
- <h3>${c.ability}</h3>
- <div class="clips">${['Stand','Angriff','Spezial'].map((l,j)=>`<button class="${!j?'chosen':''}" data-action="clip:${['idle','attack','special'][j]}">${l}</button>`).join('')}</div></section>
- </div>
- ${take('.castle-servants')}${take('.castle-mode-list')}${take('[data-action=start]')}
- <div class="options90">${[...panel.querySelectorAll('details')].map(e=>e.outerHTML).join('')}</div>
- ${take('nav')}${take('.sound-toggle')}<button data-action="motion">Vorschau · ${still?'Still':'Animiert'}</button>${take('.footnote')}`;
+export function hall(panel,k,heroes,classic,servants,debug){
+ const h=heroes.book?.active,t=h&&heroes.book.state.town;
+ const name=id=>id==='warrior'?'Kreuzritter':CLASSES[id].name;
+ const button=(action,text,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
+ const brand='<div class="brand90"><small>✦ &nbsp; ASCHENWACHT &nbsp; ✦</small>Dungeon Reborn</div>';
+ if(classic){
+  const take=s=>panel.querySelector(s)?.outerHTML||'';
+  const sections=[...panel.querySelectorAll('details')];
+  const titles=['Spezialisierung','Herausforderung','Verbesserungen','Klassentalente','Erfolge'];
+  sections.forEach((section,i)=>{
+   section.querySelector('summary').textContent=titles[i];
+   section.querySelector('.section-label')?.remove();
+  });
+  panel.innerHTML=`<div class="classic108">
+   ${button('home','‹ Zurück zum Hauptmenü','back108')}
+   <h2>Weitere Spielmodi</h2><p>${name(k)} · ${h?'Aktiver Held':'Klassischer Spielstand'}</p>
+   ${take('.castle-mode-list')}${take('[data-action=start]')}
+   <div class="options90">${sections.map(el=>el.outerHTML).join('')}</div>
+  </div>`;
+  return;
+ }
+ const cards=kinds.map(id=>`<button class="pick" data-action="class:${id}" aria-pressed="${k===id}">${face(id)}${name(id)}</button>`).join('');
+ const progress=t?.atlas.progress||0;
+ const chapter=progress===6?'Portalnetz stabilisiert':(progress+1)+' / 6 · '+regions[progress].name;
+ const status=h?`<div class="chapter108"><span>${progress===6?'Endgame':'Kampagne'}</span><strong>${chapter}</strong>
+  <div class="fragments108" aria-label="${progress} von 6 Fragmenten">${regions.map(r=>'<i class="'+(r.id<progress?'lit':r.id===progress?'current':'')+'"></i>').join('')}</div></div>`:
+  '<div class="heading108">Wähle deine Klasse</div><div class="portraits">'+cards+'</div>';
+ panel.innerHTML=`<div class="home108">
+  ${brand}
+  <div class="stage108">
+   <div class="hero108">
+    ${stage(k)}
+    <div class="caption108"><strong></strong><span>${h?name(k)+' · Stufe '+level(h):CLASSES[k].subtitle}</span></div>
+   </div>
+   <div class="actions108">
+    ${status}
+    ${servants?'<div class="servants108"><span>Begleiter</span>'+servants+'</div>':''}
+    ${h?button('town','Aschenwacht betreten','primary'):''}
+    <div class="account108"></div>
+    ${h?'':button('start','Schnellspiel · Dungeon')}
+    ${button('classic','Weitere Spielmodi  ›','more108')}
+   </div>
+  </div>
+  <nav aria-label="Hauptmenü">${button('comfort',h?'Optionen & Builds':'Optionen')}${button('menuTab:stats','Statistik')}${button('sound','Ton')}${debug?button('animationLab','Animationen'):''}</nav>
+ </div>`;
+ panel.querySelector('.caption108 strong').textContent=h?.name||name(k);
 }
 let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function paintModel(renderer,now){

@@ -203,3 +203,65 @@
 :is(dialog,#panelContent) :focus-visible{outline:3px solid #ffd87e;outline-offset:1px}
 .tile90 .grade{position:absolute;left:2px;top:1px;color:var(--tier);background:#091021;font:bold 10px system-ui}
 #town section p,#armory article p,#heroBook p,#overlay .panel p{font-size:calc(15px * var(--reading,1))}
+
+/* Main hall and secondary game modes */
+#overlay#overlay.hall90{background:linear-gradient(180deg,#050c1ab3,#060b1794 46%,#040914ed),url(assets/hall90.webp) center/cover}
+#overlay#overlay.hall90 .panel{background:none;box-shadow:none;padding:0;width:min(1040px,100%);scrollbar-width:thin}
+.home108,.classic108{padding:clamp(16px,3vh,36px) clamp(12px,4vw,48px);font:15px/1.45 system-ui;color:#e5e6ee}
+.home108 .brand90{margin:0 auto clamp(16px,4vh,44px);color:#ffe8b4;text-shadow:0 3px 8px #000;font:normal clamp(38px,6vw,72px)/1 Georgia,serif;font-variant:small-caps;letter-spacing:.03em}
+.home108 .brand90 small{color:#efc888;letter-spacing:5px;margin-bottom:10px}
+.stage108{display:grid;grid-template-columns:1fr minmax(355px,46%);gap:4%;align-items:center}
+.hero108{min-width:0;position:relative;display:grid;justify-items:center;align-content:center;isolation:isolate}
+.hero108:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,#67b8d23b,transparent 68%);z-index:-1}
+.hero108:after{content:"";position:absolute;bottom:24%;width:58%;height:8%;border:1px solid #e6c38288;box-shadow:0 0 30px #65cbe544,inset 0 0 18px #65cbe533;background:#0d162a85;border-radius:50%;z-index:-1}
+.hero108 #model90{width:min(100%,45vh);height:auto;margin:-6% auto -4%;filter:drop-shadow(0 10px 10px #000a)}
+.caption108{position:relative;color:#dfe9ff;text-shadow:0 2px 6px #000;max-width:100%;overflow-wrap:anywhere}
+.caption108 strong{display:block;color:#ffdf9a;font:normal clamp(25px,3vw,37px)/1.2 Georgia,serif}
+.caption108 span{display:block;margin-top:5px;font-size:14px}
+.actions108,.classic108{background:linear-gradient(145deg,#172339ed,#090e1bf5);border:1px solid #b38d53;border-radius:12px;box-shadow:0 16px 48px #0205109c,inset 0 0 0 4px #0e1625}
+.actions108{padding:clamp(16px,2.4vw,28px);display:grid;gap:12px;min-width:0}
+.classic108{margin:12px}
+.classic108 h2,.heading108,.chapter108 strong{font:normal 24px/1.2 Georgia,serif;color:#ffdf9c}
+.chapter108{text-align:left;padding-bottom:8px}
+.chapter108 span,.servants108>span{display:block;text-transform:uppercase;letter-spacing:.16em;color:#aac0d7;font:600 11px system-ui;margin-bottom:8px}
+.fragments108{display:flex;gap:5px;margin-top:15px}
+.fragments108 i{flex:1;background:#374559;height:4px;border-radius:2px}
+.fragments108 .lit{background:#e5b664}
+.fragments108 .current{background:#94e6de;box-shadow:0 0 8px #66d8cf80}
+.account108:has(#editBuild){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.home108 .portraits{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.home108 .face{width:clamp(40px,7vh,62px)}
+#overlay#overlay.hall90 .home108 button{min-height:44px;font-size:14px;padding:9px 5px;border-color:#485c77;color:#dce7f9}
+#overlay#overlay.hall90 .home108 button.primary{font:600 19px Georgia,serif;padding:15px 6px;margin:0;color:#231704;background:linear-gradient(#ffe1a0,#d69b49);border:1px solid #ffe2ac;text-shadow:none}
+#overlay#overlay.hall90 .home108 button.primary:hover{filter:brightness(1.13)}
+#overlay#overlay.hall90 .home108 button:is([aria-pressed=true],.selected,:focus-visible,:hover){border-color:#edc783;box-shadow:inset 0 0 15px #f4bf6733}
+#overlay#overlay.hall90 .home108 button[aria-pressed=true]{background:#48341f;color:#ffda8f}
+#overlay#overlay.hall90 .home108 .pick{font-size:12px;overflow-wrap:anywhere}
+#overlay#overlay.hall90 .home108 .more108,#overlay#overlay.hall90 .home108 nav button,#overlay#overlay.hall90 .classic108 .back108{background:none;border:1px solid transparent;box-shadow:none;color:#edce95}
+.home108 nav{margin:clamp(18px,5vh,52px) auto 0;max-width:620px;border-top:1px solid #bea57770;display:flex;justify-content:center;flex-wrap:wrap;padding-top:6px}
+#overlay#overlay.hall90 .home108 nav button{width:auto;padding:8px 18px}
+#overlay#overlay.hall90 .home108 :is(nav button,.more108):is(:hover,:focus-visible){color:#fff3cc;border-color:#bd985f}
+#overlay#overlay.hall90 .classic108 .back108{text-align:left}
+#overlay#overlay.hall90 .classic108 .mode-toggle{padding:14px 10px;overflow-wrap:anywhere}
+.classic108 .castle-mode-list button small{display:block}
+.classic108 .options90{text-align:left}
+.classic108 summary{padding:7px}
+@media(max-width:740px){
+ .stage108{grid-template-columns:minmax(0,1fr);gap:14px}
+ .home108{max-width:490px;margin:auto;padding:16px 12px}
+ .home108 .brand90{margin-bottom:4px}
+ .home108 .brand90 small{margin-bottom:5px;font-size:9px}
+ .hero108 #model90{width:min(46vw,23vh);margin:-12px auto -5px}
+ .hero108:after{width:38%;bottom:32%}
+ .caption108 span{font-size:12px;margin:2px 0}
+ .actions108{gap:7px;padding:14px}
+ .chapter108 strong,.heading108{font-size:20px}
+ .home108 .face{width:37px}
+ #overlay#overlay.hall90 .home108 button.pick{padding:4px 1px;font-size:11px}
+ #overlay#overlay.hall90 .home108 nav button{font-size:13px;padding:6px 9px}
+ .home108 nav{margin-top:12px}
+ .classic108 .castle-mode-list{grid-template-columns:1fr}
+ .classic108{margin:8px;padding:14px}
+ .home108 .servant-card canvas{width:36px;height:32px}
+ .home108 .servant-card small{display:none}
+}
