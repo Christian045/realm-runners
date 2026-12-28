@@ -12,7 +12,7 @@ const key='realm-runners-campaign-v2';
     // Only the intercepted test response exposes the instance. No production debug hook.
     await p.route('**/src/main.js*',async route=>{
      const response=await route.fetch();
-     await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;'});
+     await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;window.testRoster=heroes.book;'});
     });
     await p.goto('http://127.0.0.1:8000/');
     await p.click('#heroSlots');await p.locator('#archetypes button').nth(i).click();
@@ -138,9 +138,13 @@ const key='realm-runners-campaign-v2';
      await p.evaluate(k=>{
       const profile=JSON.parse(localStorage.getItem(k));
       profile.town.atlas.leg=5;
-      localStorage.setItem(k,JSON.stringify(profile));
+      // Import through the same validated save path as the hero menu. Avoid
+      // decoding every sprite again on each of the 18 fixture changes.
+      window.testRoster.restore(JSON.stringify(profile));
      },key);
-     await p.reload();await enter();await travel('atlas');
+     await p.click('#town header button');
+     if(n===9)await p.reload();
+     await enter();await travel('atlas');
      if(n%3===2)await p.click('#town [data-choice="'+i%2+'"]');
      await p.click('#town .embark');
      await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',Math.floor(n/3));
