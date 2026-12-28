@@ -38,10 +38,21 @@ const key='realm-runners-campaign-v2';
      const map=p.locator('#town > canvas');await map.waitFor();
      await p.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))));
      await map.scrollIntoViewIfNeeded();
-     const b=await map.boundingBox();
-     const [cx,cy]=(await map.getAttribute('data-view')).split(',').map(Number);
-     const pos={x:(x-cx)*b.width/720,y:(y-cy)*b.height/460};
+     const pos=await map.evaluate(async(el,{x,y})=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))));
+      const b=el.getBoundingClientRect();
+      const [cx,cy]=el.dataset.view.split(',').map(Number);
+      delete el.dataset.lastTap;
+      el.addEventListener('pointerdown',e=>{
+       const rect=el.getBoundingClientRect();
+       el.dataset.lastTap=JSON.stringify([cx+(e.clientX-rect.left)*720/rect.width,cy+(e.clientY-rect.top)*460/rect.height]);
+      },{once:true,capture:true});
+      return {x:(x-cx)*b.width/720,y:(y-cy)*b.height/460};
+     },{x,y});
      if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
+     await p.waitForSelector('#town > canvas[data-last-tap]',{timeout:4000});
+     const [wx,wy]=JSON.parse(await map.getAttribute('data-last-tap'));
+     assert.ok(Math.hypot(wx-x,wy-y)<10,'Expected '+x+','+y+' got '+wx+','+wy);
      if(!bridge)await p.waitForSelector('#town section:not([hidden])');
      if(i===0&&x===360&&y===139)await p.screenshot({path:'test-output/tresen-'+engine.name()+'.png'});
     }

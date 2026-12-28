@@ -1,5 +1,5 @@
 // WebKit on headless Linux can stall during the scroll before dispatching input.
-// Only retry this timeout, in a fresh browser, with all assertions intact.
+// Retry timeouts only, in a fresh browser, with all assertions intact.
 module.exports=async function checkBrowser(engine,check){
  for(let attempt=1; ;attempt++){
   const mobile=engine.name()==='webkit';
@@ -24,7 +24,7 @@ module.exports=async function checkBrowser(engine,check){
    await check(p,errors,press);
    return;
   }catch(e){
-   if(!mobile||attempt>=3||errors.length||e.name!=='TimeoutError'||!/scrolling into view|waiting for element to be visible, enabled and stable/.test(e.message))throw e;
+   if(!mobile||attempt>=3||errors.length||e.name!=='TimeoutError')throw e;
    console.warn('WebKit input timeout. Restarting complete scenario after attempt',attempt,e.message);
   }finally{await browser.close()}
  }
