@@ -103,3 +103,21 @@
  background-size:5px 5px!important;
  background-repeat:no-repeat!important;
 }
+
+#heroSlots{display:block;margin:6px auto 12px;color:#ffe2a3;border:1px solid #aa8046;background:#131d32;padding:8px 18px}
+#heroBook{width:min(660px,94vw);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#17263e,#080e1d);color:#ede6d7;border:1px solid #c69b58;padding:clamp(12px,3vw,26px);font:15px system-ui;box-shadow:0 12px 70px #000b}
+#heroBook::backdrop{background:#020510d9}
+#heroBook header,#heroBook .nameRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+#heroBook h2,#heroBook h3{color:#ffdc91;font-family:Georgia,serif;margin:8px 0}
+#heroBook header,#heroBook .nameRow{justify-content:space-between}
+#heroBook button,#heroBook input{background:#101a30;color:inherit;border:1px solid #53617b;padding:10px;font:inherit;min-width:0;border-radius:5px;cursor:pointer}
+#heroBook button:hover,#heroBook [aria-pressed=true],#heroBook button[type=submit]{background:#473621;color:#ffdf97;border-color:#ffc575}
+#heroBook button:disabled{opacity:1;color:#92e3c3}
+#heroBook .nameRow>:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
+#archetypes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#heroBook #archetypes button{font-size:clamp(11px,2.7vw,14px);padding:8px 1px}
+#heroBook details{margin-top:14px;cursor:pointer}
+#heroBook details button{margin:6px 4px 0 0}
+#heroBook output,#heroWarning{color:#ffb5a6}
+#heroWarning:not(:empty){position:fixed;top:0;left:0;z-index:9999;background:#29131a;padding:10px}
+@media(max-width:520px){#slots .nameRow button:first-child{flex-basis:100%}}

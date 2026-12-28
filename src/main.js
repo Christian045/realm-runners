@@ -1,10 +1,11 @@
+import {heroMenu} from './hero-menu.js';
 import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.99.8';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.99.8';
+import {Game} from './game.js?v=0.100.0';
 import {Renderer} from './render.js?v=0.99.8';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
@@ -20,7 +21,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('gameCanvas');
 if(new URLSearchParams(location.search).get('hunterShortbow')==='1')document.querySelector('.identity small').textContent+=' · KURZBOGEN-TEST (W/O/N)';
 installTouchGuard(canvas);
-const progress=loadProgress();
+const heroes=heroMenu(),progress=heroes.progress;
 const renderer=new Renderer(canvas,progress.selectedClass),input=new Input(canvas);
 const game=new Game(progress,input,()=>refreshPanel());
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
@@ -178,7 +179,7 @@ function refreshPanel(){
    '<p class="footnote">WASD bewegen · Maus zielen · Linksklick/F angreifen · Leertaste/Shift ausweichen · Q Spezialfähigkeit · I Inventar<br>Handy: Stick und Aktionsknöpfe. Dein bisheriger Spielstand bleibt erhalten.</p>';
   }
   panel.innerHTML=statisticsNavigation()+panel.innerHTML;
-  if(menuTab==='play')hall(panel,selected,achievementTitle());
+  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected)}
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
   title.textContent='ETAGE '+game.floorDepth+' GESCHAFFT!';
@@ -336,6 +337,7 @@ $('panelContent').addEventListener('click',e=>{
   }
   return;
  }
+ if(action==='class'&&heroes.hero){heroes.open(value);return}
  if(action==='class'){selected=value;game.chooseClass(value)}
  if(action==='challenge')game.setChallenge(value);
  if(action==='specialization')game.selectSpecialization(value);

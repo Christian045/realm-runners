@@ -33,6 +33,7 @@ export function loadProgress(storage=globalThis.localStorage){
  }catch{return defaultProgress()}
 }
 export function saveProgress(progress,storage=globalThis.localStorage){
+ if(progress.persist)return progress.persist();
  try{storage.setItem(SAVE_KEY,JSON.stringify(normalizeProgress(progress)));return true}catch{return false}
 }
 export function upgradeCost(progress,stat){return 40+progress.upgrades[stat]*45}

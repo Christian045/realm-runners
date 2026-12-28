@@ -27,6 +27,7 @@ jobs:
             echo "::endgroup::"
           }
           check node tests/hunter-original-browser.cjs
+          check node tests/characters-browser.cjs
           check node tests/mobile-dual-stick-browser.cjs
           check node tests/hunter-identity-browser.cjs
           check node tests/hunter-shortbow-browser.cjs

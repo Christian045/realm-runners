@@ -14,7 +14,7 @@ import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
 import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.26.0';
-import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.21.0';
+import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
@@ -62,8 +62,8 @@ export class Game {
   this.servantChoice='bat';this.servant=null;this.giant=null;this.puddles=[];this.ambientClock=9;
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
- notify(){if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return saveProgress(this.progress)}
+ notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -201,6 +201,7 @@ export class Game {
    comboStep:0,comboTime:0,hunterCharge:0,
    equipment:{weapon:null,armor:null,charm:null,amulet:null,ring1:null,ring2:null},
     statuses:{poison:0,burn:0,stun:0,slow:0,rot:0,mark:0,markSource:null}};
+  this.progress.restore?.(this.player);
   applyTalents(this.player,this.progress);
   applySpecialization(this.player,specializationUnlocked(this.progress,this.specialization)?this.specialization:'standard');
   applyRunChallenge(this,this.runMode);
@@ -1428,7 +1429,7 @@ export class Game {
   this.camera.x=this.player.x-this.camera.w/2;this.camera.y=this.player.y-this.camera.h/2;
   this.createEffect('text',this.player.x,this.player.y-70,'ETAGE '+this.floorDepth,
    this.tower?this.currentTowerStage().color:'#b5dfc7',1.5);
-  saveProgress(this.progress);this.notify();
+  this.saveStatistics();this.notify();
  }
  finish(won){
   if(this.mode!=='playing')return;
@@ -1443,7 +1444,7 @@ export class Game {
    if(this.floorDepth<TOWER_LENGTH){
     this.achievementsEarned=[];
     this.mode='stageclear';
-    saveProgress(this.progress);this.notify();return;
+    this.saveStatistics();this.notify();return;
    }
    this.progress.towerWins=(this.progress.towerWins||0)+1;
    const oldBest=this.progress.towerBestTime||0;
@@ -1478,7 +1479,7 @@ export class Game {
   this.progress.bestRooms=Math.max(this.progress.bestRooms,this.clearCount);
   this.achievementsEarned=awardAchievements(this.progress);
   this.earnedGold=earned+this.achievementsEarned.reduce((n,a)=>n+a.reward,0);
-  saveProgress(this.progress);this.notify();
+  this.saveStatistics();this.notify();
  }
  getActiveBoss(){return this.enemies.find(e=>e.type==='boss'&&e.hp>0)||null}
  getHud(){
