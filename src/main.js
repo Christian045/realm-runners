@@ -1,13 +1,14 @@
-import {settlement} from './town.js?v=0.102.0';
-import {heroMenu} from './hero-menu.js?v=0.102.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.99.8';
+import {cast,technique,resources} from './discipline.js';
+import {settlement} from './town.js?v=0.103.0';
+import {heroMenu} from './hero-menu.js?v=0.103.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.103.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.102.0';
-import {Renderer} from './render.js?v=0.99.8';
+import {Game} from './game.js?v=0.103.0';
+import {Renderer} from './render.js?v=0.103.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -181,7 +182,7 @@ function refreshPanel(){
    '<p class="footnote">WASD bewegen · Maus zielen · Linksklick/F angreifen · Leertaste/Shift ausweichen · Q Spezialfähigkeit · I Inventar<br>Handy: Stick und Aktionsknöpfe. Dein bisheriger Spielstand bleibt erhalten.</p>';
   }
   panel.innerHTML=statisticsNavigation()+panel.innerHTML;
-  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected);
+  if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected,renderer);
    if(heroes.hero)panel.querySelector('#heroSlots').insertAdjacentHTML('afterend',btn('town','ASCHENWACHT · LAGER BETRETEN','primary'))}
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
@@ -380,7 +381,17 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Enter'&&!e.repeat&&game.mode==='menu'&&menuTab==='play'&&
   !e.target?.closest?.('button,summary,input,select,textarea,a,[role="button"]'))game.start(selected);
 });
+const skillButton=document.createElement('button');
+skillButton.hidden=true;skillButton.id='skillR';document.body.append(skillButton);
+skillButton.onclick=()=>cast(game);
+window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&game.mode==='playing'&&!animationLabOpen())cast(game)});
 function updateHud(){
+ const p=game.player,a=game.mode==='playing'&&p&&technique(p);
+ skillButton.hidden=!a;
+ if(a){
+  skillButton.disabled=p.skillWait>0||p.charge<a.cost;
+  skillButton.textContent='R · '+a.name+(p.skillWait>0?' · '+p.skillWait.toFixed(1)+' s':'')+' · '+resources[p.kind]+' '+Math.floor(p.charge)+'/'+p.chargeMax;
+ }
  const hud=game.getHud();if(!hud)return;
  $('hpText').textContent=hud.hp+' / '+hud.maxHp+(hud.shield?'  ◈ '+Math.ceil(hud.shield):'');
  hudExtras(game.player);

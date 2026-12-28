@@ -1,3 +1,4 @@
+import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.93.0';
@@ -539,6 +540,7 @@ export class Game {
   p.comboTime=Math.max(0,(p.comboTime||0)-dt);
   p.dashCooldown=Math.max(0,p.dashCooldown-dt);
   p.abilityCooldown=Math.max(0,p.abilityCooldown-dt);
+  tickSkills(this,dt);
   p.attackCooldown=Math.max(0,p.attackCooldown-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.bladeGuard=Math.max(0,(p.bladeGuard||0)-dt);
@@ -947,6 +949,7 @@ export class Game {
   this.createEffect('spark',socket.x,socket.y,'#f6e2b8',.18,12);
  }
  detonateFlask(b){
+  if(this.player.build&&this.player.kind==="alchemist")this.player.charge=Math.min(this.player.chargeMax,this.player.charge+3);
   if(b.exploded)return;
   b.exploded=true;b.life=0;
   const colors={burn:'#ff985a',poison:'#9fe786',frost:'#91d9f5'};
@@ -1015,6 +1018,7 @@ export class Game {
    if(p.kind==='mage'&&options.magic&&e.type==='boss'&&e.boss?.exposed>0)d*=1.25;
    if(p.kind==='hunter'&&e.type!=='boss')d*=options.charged ? 1.22 : 1.10;
   }
+  if(proc&&p.practice&&!options.companion)d=weaponHit(p,d);
   if(critical)d*=1.7;
   // A short, visible post-attack opening rewards learning the boss pattern.
   if(e.type==='boss'&&e.boss?.exposed>0)d*=1.18;
@@ -1078,7 +1082,7 @@ export class Game {
  }
  killEnemy(e){
   if(e.deadHandled)return;
-  e.deadHandled=true;e.hp=0;
+  e.deadHandled=true;e.hp=0;practice(this.player);
   // Track the actual boss variant, not every non-tower boss as "Schleimkönig".
   const bossName=e.type!=='boss'?undefined:e.boss?.name||
    (e.boss?.variant==='warden'?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG');
@@ -1153,6 +1157,7 @@ export class Game {
    return;
   }
   const stance=p.kind==='warrior'&&p.bladeGuard>0 ? .60 : 1;
+  if(p.build&&p.kind==="warrior")p.charge=Math.min(p.chargeMax,p.charge+6);
   const reduced=Math.max(1,Math.round(damage*(1-p.guard)*stance));
   const blocked=Math.min(reduced,p.shield||0);
   p.shield=Math.max(0,(p.shield||0)-blocked);
@@ -1434,6 +1439,7 @@ export class Game {
   }
   this.player.invulnerable=1.5;this.player.dashCooldown=0;
   this.enemies=[];this.projectiles=[];this.loot=[];this.hazards=[];this.effects=[];this.libraryKey=false;
+  if(this.player.impulses)this.player.impulses=[];
   this.clearCount=0;this.bossDefeated=false;this.exitPortal=null;this.hitstop=0;this.mode='playing';
   this.giant=null;this.puddles=[];
   this.stageStartedAt=this.time;this.stageHazardClock=8;towerRelicFloor(this);

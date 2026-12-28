@@ -32,7 +32,7 @@ export function paintModel(renderer,now){
  const clip=el.dataset.clip||'idle',t=still&&clip==='idle'?0:now/1000;
  const {player}=labSample(el.dataset.kind,clip,{x:0,y:1},clip==='idle'?t%2/2:(t-(+el.dataset.start||0))%1);
  if(el.closest('.gear90'))player.equipment=el.equippedGear;
- player.radius=16;player.x=64;player.y=82;
+ player.build=renderer.heroStyle;player.radius=16;player.x=64;player.y=82;
  const old=renderer.ctx,ctx=el.getContext('2d');
  ctx.clearRect(0,0,128,112);ctx.imageSmoothingEnabled=false;
  try{renderer.ctx=ctx;renderer.player(player,t)}finally{renderer.ctx=old}

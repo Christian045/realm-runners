@@ -137,7 +137,7 @@ export function settlement(heroes,game,renderer,input){
   game.player=null;game.dungeon=null;game.mode='menu';game.forestId=null;game.notify();
   try{command('visit')}catch(e){alert(e.message);return}
   art??=townArt();path=[];destination=null;card.hidden=true;
-  player={kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
+  player={build:book.active.build,hp:100,kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
   ui.showModal();tick(0,0);
  }
  return {enter,tick,ui};

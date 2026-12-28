@@ -1,4 +1,6 @@
-import {roster,KEY,level,restoreGear} from './characters.js?v=0.102.0';
+import {atelier,appearance} from './atelier.js';
+import {blank} from './discipline.js';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.103.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 
@@ -61,7 +63,8 @@ export function heroMenu(){
    b.insertAdjacentHTML('afterbegin','<i class="face" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100+'%"></i>');
    b.setAttribute('aria-pressed',String(k===kind));
   });
-  form.onsubmit=e=>{e.preventDefault();change(()=>book.create(form.querySelector('input').value,kind))};
+  const outfit=blank(),options=document.createElement('div');options.className='outfit';form.querySelector('.nameRow').before(options);appearance(options,outfit);
+  form.onsubmit=e=>{e.preventDefault();change(()=>book.create(form.querySelector('input').value,kind,null,outfit))};
   const slots=dialog.querySelector('#slots');
   for(const h of state.heroes){
    const row=document.createElement('div');row.className='nameRow';slots.append(row);
@@ -94,10 +97,15 @@ export function heroMenu(){
   if(book.backup())add(admin,'Sicherung laden',()=>{if(confirm('Vorherigen Speicherstand laden?'))change(()=>book.restore(book.backup()))});
   dialog.showModal();
  }
- return {book,progress,hero,open,mount(panel,kind){
+ return {book,progress,hero,open,mount(panel,kind,renderer){
   if(!book)return;
   const btn=document.createElement('button');btn.id='heroSlots';
   btn.textContent=hero?book.active.name+' · Stufe '+level(book.active)+' · Held wechseln':'Meine Helden · Erstellen & laden';
   btn.onclick=()=>open(kind);panel.querySelector('.brand90')?.after(btn);
+  if(hero){
+   const edit=document.createElement('button');edit.id='editBuild';edit.textContent='Gestaltung · Skilltree · Runen';
+   edit.onclick=()=>atelier(renderer,book.active,b=>{book.customize(b);leaving=true;location.reload()});
+   btn.after(edit);renderer.heroStyle=book.active.build;
+  }
  }};
 }

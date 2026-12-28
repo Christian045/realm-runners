@@ -1,3 +1,4 @@
+import {dress} from './atelier.js';
 import {ITEM_BASES,RARITIES} from './loot.js?v=0.90.0';
 let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
@@ -249,6 +250,7 @@ export class Renderer {
   const c=this.ctx;c.save();c.strokeStyle='#b69de1';c.globalAlpha=.55;c.lineWidth=2;c.beginPath();c.ellipse(s.x,s.y+7,s.kind==='giant'?29:13,s.kind==='giant'?10:5,0,0,Math.PI*2);c.stroke();c.restore();
  }
  player(p,time){
+  if(p?.build?.color||p?.build?.seal)return dress(this,p,time);
   if(!p)return;
   const c=this.ctx,k=CLASSES[p.kind],f=p.direction||{x:0,y:1};
   const face=weaponFacing(f);

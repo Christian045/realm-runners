@@ -18,6 +18,21 @@ const key='realm-runners-campaign-v2';
     await p.click('#heroSlots');await p.locator('#archetypes button').nth(i).click();
     await p.fill('#heroBook form input','Scout');
     await p.click('#heroBook button[type=submit]');
+    await p.click('#editBuild');
+    await p.selectOption('#atelier [name=color]',String(i%5+1));
+    await p.selectOption('#atelier [name=seal]',String(i%3+1));
+    const branch=p.locator('#atelier section').nth(i%3);
+    await branch.locator('button').nth(1).click();
+    await branch.locator('select').selectOption('1');
+    for(const clip of ['Stand','Lauf','Angriff']){
+     await p.getByRole('button',{name:clip,exact:true}).and(p.locator('#atelier button')).click();
+     for(let turn=0;turn<8;turn++){
+      await p.locator('#atelier button').filter({hasText:'Drehen'}).evaluate(el=>el.click());
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
+     }
+    }
+    await p.locator('#atelier footer button').last().click();
+    await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).heroes[0].build.seal>0,key);
     const enter=()=>p.click('[data-action=town]');
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
     async function go(x,y){
@@ -29,6 +44,9 @@ const key='realm-runners-campaign-v2';
     }
     await enter();await go(360,102);await click('Wald betreten');
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
+    await p.waitForSelector('#skillR',{state:'visible'});
+    if(engine===webkit)await p.tap('#skillR');else await p.keyboard.press('r');
+    await p.waitForFunction(()=>window.testGame.player.skillWait>0);
     await p.evaluate(()=>{
      const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
      if(!g.forestId||g.dungeon.rooms.length!==8)throw Error('wrong dungeon');

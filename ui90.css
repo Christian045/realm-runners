@@ -144,3 +144,28 @@
 #town nav{margin-top:14px}
 #town select{background:#1c3539;color:#ffe4ae;padding:8px;border:1px solid #aa8c54;border-radius:4px}
 #town section{overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box}
+#atelier{background:radial-gradient(ellipse at 30% 0,#223852,#0c1323 65%);color:#e8e2d4;border:1px solid #bb9459;width:min(960px,96vw);max-height:94dvh;padding:clamp(12px,2vw,24px);overflow:auto;touch-action:pan-y;font:14px/1.45 system-ui}
+#atelier::backdrop{background:#030712ee}
+#atelier header,#atelier footer,.tailor,.outfit{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#atelier h2,#atelier h3{margin:0;color:#ffdc91;font-family:Georgia,serif}
+#atelier h3{font-size:19px}
+#atelier button,#atelier select,.outfit select,#editBuild,#skillR{border:1px solid #98774c;background:#16253b;color:#ffe4ae;padding:9px;border-radius:4px;max-width:100%;font:600 14px system-ui}
+#atelier button:disabled{opacity:.52}
+#atelier button.lit,#atelier button:hover:enabled,#atelier footer button:last-child{background:#234643;border-color:#79c7ab;opacity:1;color:#e3fff3}
+#atelier canvas{width:160px;height:auto;position:static;background:radial-gradient(ellipse,#344663,transparent 70%)}
+.tailor{justify-content:center}
+.tailor button,.tailor label,.outfit label{margin:3px}
+.tailor label,.outfit label{display:inline-grid;gap:4px}
+#atelier .branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#atelier section{display:flex;flex-direction:column;gap:8px;padding:12px;min-width:0;background:#080e1c91;border:1px solid #4d5b70}
+#atelier section button{text-align:left}
+#atelier section select{margin-top:auto;width:100%}
+#atelier small{color:#c7cfe0}
+#atelier details{margin:15px 0}
+#atelier summary{cursor:pointer;color:#f5d399}
+#atelier progress{width:100%;accent-color:#7ac4ad}
+#atelier output{color:#ffb598}
+#editBuild{margin:6px auto;display:block}
+#skillR{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:7;touch-action:manipulation;pointer-events:auto}
+#skillR:disabled{color:#b4bacc}
+@media(max-width:680px){#atelier .branches{grid-template-columns:1fr}#atelier canvas{width:120px}.tailor{text-align:center}#skillR{font-size:11px;bottom:12px;width:115px;padding:6px}}
