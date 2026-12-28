@@ -1,13 +1,14 @@
-import {places,gates,free,districts,bridge} from './quarter.js';
+import {places,gates,free,districts,bridge} from './quarter.js?v=0.110.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js';
-import {regions,costs} from './campaign.js';
+import {daylight,residents,life,tavern} from './living.js';
+import {portal} from './portal.js';
 import {armory} from './armory.js';
-import {council} from './council.js';
-import {stages} from './economy.js';
+import {council} from './council.js?v=0.110.0';
+import {stages} from './economy.js?v=0.110.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.109.0';
+import {townArt,labels} from './town-art.js?v=0.110.0';
 
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -27,18 +28,23 @@ export function route(p,x,y,area=0){
 export function settlement(heroes,game,renderer,input){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
- ui.innerHTML='<header><strong>Aschenwacht</strong><span></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
+ ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
  document.body.append(ui);
  const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
  const painter=Object.create(renderer);painter.ctx=ctx;
  const maps=[];let area=0,services;
- let t,player,near,path=[],destination,keys=new Set();
+ let folk=[],t,player,near,path=[],destination,keys=new Set();
  const update=()=>{
   t=book.state.town;progress.gold=t.gold;
   ui.querySelector('strong').textContent='Aschenwacht · '+districts[area]+' · '+stages[t.stage];
   ui.querySelector('#crossing').textContent=area?'‹ Marktplatz':'Gildenviertel ›';
-  ui.querySelector('span').textContent='Holz '+t.wood+' · Stein '+t.stone+' · Eisen '+t.iron+' · Gold '+t.gold;
-  ui.querySelector('p').textContent=area?'Atelier für Aussehen und Talente · Gildenhalle für Builds · Übungsplatz für Schadenstests':t.atlas.progress===6?'Am Waldportal warten Rangaufträge und die Ruhmeshalle.':!t.smith?'Rette den Schmied im Verfluchten Wald. Nutze das Waldportal.':!t.forge?'Der Schmied ist zurück. Baue seine Werkstatt im Südosten.':'Am Rathaus im Südwesten baust du die Stadt aus und verteilst Arbeit.';
+  ui.querySelector('#stock').replaceChildren(...['Holz','Stein','Eisen','Gold'].map((name,i)=>{
+   const el=document.createElement('span');el.textContent=name+' ';
+   const val=document.createElement('b');val.textContent=t[['wood','stone','iron','gold'][i]].toLocaleString('de-DE');el.append(val);return el;
+  }));
+  ui.querySelector('p').textContent=area?'Taverne im Südosten · Sprich mit den Leuten über die Sprechblasen.':
+   !t.smith?'Reise durch die Portalhalle und finde Borin. Tippe auf Bewohner, um mit ihnen zu sprechen.':
+   !t.forge?'Borin ist zurück. Baue seine Schmiede im Südosten.':t.atlas.progress===6?'Portalhalle · Alle Regionen und Rangaufträge offen.':'Portalhalle · Kapitel '+(1+t.atlas.progress*3+t.atlas.step)+'/18 · Im Rathaus baust du die Stadt aus.';
  };
  function command(action,id){
   book.town(action,id);update();
@@ -64,7 +70,7 @@ export function settlement(heroes,game,renderer,input){
  function show(s,tab='Ausbau'){
   if(s?.id==='hall')command('tick');
   if(!s)return;
-  keys.clear();path=[];destination=null;card.hidden=false;card.replaceChildren();
+  keys.clear();path=[];destination=null;card.hidden=false;card.replaceChildren();card.className='';
   const h=book.active;
   const line=(str,tag='p')=>{const el=document.createElement(tag);el.textContent=str;card.append(el);return el};
   const button=(str,fn)=>{const b=line(str,'button');b.onclick=()=>{
@@ -74,7 +80,15 @@ export function settlement(heroes,game,renderer,input){
   button('Zurück',()=>card.hidden=true).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
   if(s===gates[area]){cross();return}
-  if(s.id==='travel'){
+  if(s.id==='person'){
+   line(s.role+' · '+(daylight(Date.now()).dark>.6?'Nachtwache':'Auf dem Weg durchs Dorf'),'h3');
+   line('„'+s.say+'“');
+   const reply=line('');
+   button(s.ask,()=>reply.textContent='„'+s.answer+'“');
+   button('Zur Taverne',()=>{moveTo(1,556,384);show(places[1].find(v=>v.id==='inn'))});
+  }else if(s.id==='travel'){
+   button('Mit Bewohnern sprechen',()=>show({id:'people',name:'Begegnungen'}));
+
    for(const [i,group] of places.entries()){
     line(districts[i],'h3');
     const links=line('','div');links.className='waypoints';
@@ -83,6 +97,8 @@ export function settlement(heroes,game,renderer,input){
      b.dataset.site=v.id;links.append(b);
     }
    }
+  }else if(s.id==='people'){
+   for(const v of residents(t,area,0))button(v.name+' · '+v.role,()=>show(v));
   }else if(s.id==='tailor'){
    line('Liora · Wähle Farben und Wappen oder verteile deine Talentpunkte und Runen.');
    button('Held anpassen',()=>atelier(renderer,h,b=>{
@@ -98,8 +114,7 @@ export function settlement(heroes,game,renderer,input){
    line('Ausbilder Jaro · Teste deinen aktuellen Build an der Trainingspuppe.');
    button('Training starten',()=>services('Training'));
   }else if(s.id==='inn'){
-   line('Zur goldenen Laterne · Hier treffen sich deine Helden.');
-   button('Charakterauswahl',()=>{leave();heroes.open(hero.kind)});
+   tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});
   }else if(s.id==='portal'&&t.atlas.progress===6&&tab==='Rang'){
    button('Zur Kampagne',()=>show(s));
    riftMenu({t,h,line,button,construct:i=>{command('monument',i);show(s,'Rang')},start:q=>{
@@ -109,30 +124,12 @@ export function settlement(heroes,game,renderer,input){
   }else if(s.id==='hall'){
    council(card,t,command,next=>show(s,next),tab);
   }else if(s.id==='portal'){
-   const a=t.atlas;
-   if(a.progress===6)button('Dimensionsportal & Ruhmeshalle',()=>show(s,'Rang'));
-   line(a.progress===6?'Bruch stabilisiert · Portalnetz vollständig':'Portalfragmente · '+a.progress+'/6','h3');
-   line('Besiege den Gebietsboss und nutze das Rückportal. Gesicherte Funde bleiben bei Niederlage erhalten.');
-   for(const r of [...regions].reverse()){
-    const i=r.id;
-    if(i>a.progress){line('🔒 '+r.name+' · nach '+regions[i-1].boss);continue}
-    line(r.name+' · '+r.boss,'h3').style.color=r.color;
-    line('Rettung · '+r.npc+' · 2 × '+r.material);
-    line(a.quests.includes(i)?'✓ '+r.quest+' geborgen':'Optional · '+r.quest+' vor dem Boss in der Elitekammer bergen. Einmalig +5 Eisen und +1 '+r.material+'.');
-    button(i?r.name+' betreten':'Wald betreten',()=>{
-     command('depart',i);leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,i,t.atlas.built);
-    });
-    if(i<a.progress){
-     line(r.npc+' · „'+r.story+'“');
-     if(a.built.includes(i))line('✓ '+r.plan+' · '+r.bonus);
-     else{
-      line(costs(i).map((n,j)=>regions[j].material+' '+a.stock[j]+'/'+n).join(' · '));
-      buy(r.plan+' bauen · '+r.bonus,'plan',i);
-     }
-    }
-   }
-   line('Baupläne gelten für alle Helden auf Portalreisen.');
+   portal({card,t,h,line,button,tab,select:v=>show(s,v),rank:()=>show(s,'Rang'),
+    build:i=>{command('plan',i);show(s,{region:i})},start:(region,step)=>{
+     const meal=t.meal;
+     command('depart',{region,step});leave();game.tower=false;game.endless=false;game.runMode='normal';
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal});
+    }});
   }else if(s.id==='market'){
    line('Baustoffe · je 10 Gold');
    buy((5+t.levels.market)+' Holz','wood');buy((5+t.levels.market)+' Stein','stone');buy((2+t.levels.market)+' Eisen','iron');
@@ -149,8 +146,8 @@ export function settlement(heroes,game,renderer,input){
    button('Helden verwalten',()=>{leave();heroes.open(hero.kind)});
   }else if(!t.forge){
    line(t.smith?'„Mit einer Esse kann ich deine Waffen verstärken.“':'Der Schmied wird im Wald gefangen gehalten.');
-   line('Schmiede · 20 Holz, 12 Stein, 4 Eisen');
-   if(t.smith)buy('Schmiede errichten','build');
+   line('Schmiede · Holz '+t.wood+'/20 · Stein '+t.stone+'/12 · Eisen '+t.iron+'/4');
+   if(t.smith)buy('Schmiede errichten','build').disabled=t.wood<20||t.stone<12||t.iron<4;
 
   }else{
    line('Schärfen · +2 Schaden für 3 Eisen und 15 Gold. Maximal '+(3+t.levels.forge)+' Mal pro Waffe.');
@@ -160,7 +157,7 @@ export function settlement(heroes,game,renderer,input){
     const equipped=w.id===h.equipped.weapon;
     line(w.name+' · '+w.stats.damage+' Schaden · Qualität '+(w.quality||0)+'/'+(3+t.levels.forge)+(equipped?' · angelegt':''));
     if(!equipped)buy('Anlegen','equip',w.id);
-    if(!w.locked&&(w.quality||0)<3+t.levels.forge)buy('Schärfen','sharpen',w.id);
+    if(!w.locked&&(w.quality||0)<3+t.levels.forge)buy('Schärfen · '+w.stats.damage+' → '+(w.stats.damage+2)+' Schaden','sharpen',w.id).disabled=t.gold<15||t.iron<3;
    }
   }
   if(['chest','market','forge'].includes(s.id))button('Werkbank & Ausrüstung',()=>armory(book,()=>{update();player.inventory=book.active.bag;player.equipment.weapon=player.inventory.find(i=>i.id===book.active.equipped.weapon);show(s)}));
@@ -171,6 +168,8 @@ export function settlement(heroes,game,renderer,input){
   const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*720/r.width,y=(e.clientY-r.top)*460/r.height;
   const gate=gates[area];
   destination=Math.abs(x-gate.x)<64&&Math.abs(y-gate.y+16)<52?gate:places[area].find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
+  const person=folk.find(v=>Math.abs(x-v.x)<16&&y>v.y-66&&y<v.y+2);
+  if(person&&!destination){show(person);return}
   path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,area);
   if(!path.length&&destination)show(destination);
  };
@@ -204,10 +203,15 @@ export function settlement(heroes,game,renderer,input){
   const gate=gates[area];
   if(!path.length&&!destination&&Math.abs(p.y-gate.y)<32&&((area===0&&dx>0&&p.x>=666)||(area===1&&dx<0&&p.x<=54)))cross();
   near=Math.hypot(p.x-gate.x,p.y-gate.y)<52?gate:places[area].find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
+  const sun=daylight(Date.now());
+  const clock=ui.querySelector('time'),stamp=(sun.dark>.6?'☾ ':'☀ ')+String(sun.hour).padStart(2,'0')+' Uhr';
+  if(clock.textContent!==stamp)clock.textContent=stamp;
+  folk=residents(t,area,time);
+  if(!destination)near=folk.find(v=>Math.hypot(p.x-v.x,p.y-v.y)<36)||near;
   if(!path.length&&destination&&destination===near)show(near);
   act.disabled=!near;act.textContent=near?near.name+' · E':'Zum Gebäude gehen';
   maps[area]??=townArt(area);
-  maps[area](ctx,t,time);bridge(ctx,area,near);painter.player(p,time);labels(ctx,t,near,area);
+  maps[area](ctx,t,time);bridge(ctx,area,near);life(ctx,folk,sun.dark,time,near);painter.player(p,time);labels(ctx,t,near,area);
  }
  function enter(){
   if(!hero)return;

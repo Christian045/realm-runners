@@ -1,10 +1,10 @@
-import {sites} from './settlement.js?v=0.107.0';
+import {sites} from './settlement.js?v=0.110.0';
 export const guild=[
  {id:'tailor',name:'Heldenatelier',x:126,y:164},
  {id:'builds',name:'Gildenhalle',x:360,y:147},
  {id:'archive',name:'Bestiarium',x:592,y:164},
  {id:'range',name:'Übungsplatz',x:158,y:350},
- {id:'inn',name:'Herberge',x:556,y:350}
+ {id:'inn',name:'Taverne',x:556,y:350}
 ];
 export const districts=['Marktplatz','Gildenviertel'];
 export const places=[sites,guild];
@@ -57,11 +57,6 @@ export function guildArt({box,oval,hut,lantern}){
  }
 }
 export function guildLife(time,{box,oval}){
- for(const [x,y,tint] of [[91,88,'#bc778d'],[223,82,'#a26a43'],[267,91,'#5e87b1'],[123,179,'#994f43'],[246,177,'#719765']]){
-  const h=Math.round(Math.sin(time*2+x));
-  oval(x,y,6,2,'#192725');box(x-4,y-10+h,9,10,tint);box(x-3,y-15+h,7,6,'#eeb78a');
-  box(x-4,y-17+h,9,4,'#423034');box(x-1,y-7+h,3,2,'#ffd685');
- }
  for(let i=0;i<10;i++){
   const a=time*.8+i*2.4;
   box(180+Math.sin(a)*23,60+Math.cos(a)*11,2,2,'#ffdc87');

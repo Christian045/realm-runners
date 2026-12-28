@@ -1,4 +1,4 @@
-import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js';
+import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.110.0';
 export function council(card,t,command,refresh,tab){
  const element=(parent,tag,text)=>{
   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
@@ -39,8 +39,14 @@ export function council(card,t,command,refresh,tab){
    materials.includes(key)?(n+1)+' Plätze · '+[12,8,4][materials.indexOf(key)]*(n+1)/2*(t.stage===7?2:1)+' '+plans[key][2]+'/h pro Person':
    key==='portal'?'+5 Holz, +3 Stein, +2 Eisen je Boss':plans[key][2];
   element(row,'div',effect);
+  const price=element(row,'small','');
+  cost.forEach((v,i)=>{
+   if(!v)return;
+   const stock=t[['wood','stone','iron','gold'][i]];
+   const badge=element(price,'span',['Holz','Stein','Eisen','Gold'][i]+' '+stock+'/'+v+(stock<v?' (−'+(v-stock)+')':' ✓'));
+   badge.className=stock<v?'deficit':'enough';
+  });
   if(missing.length){element(row,'small',missing.join(' · '));continue}
-  element(row,'small',cost.map((v,i)=>v?v+' '+['Holz','Stein','Eisen','Gold'][i]:'').filter(Boolean).join(' · '));
   const b=element(row,'button',key==='hall'?'Stadt erweitern':n===1?'Bauen':'Ausbauen');
   b.disabled=!ready;b.onclick=()=>run('construct',{key,level:n});
  }

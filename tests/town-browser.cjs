@@ -38,29 +38,45 @@ const key='realm-runners-campaign-v2';
     const enter=()=>p.click('[data-action=town]');
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
     async function go(x,y,bridge=false){
-     const map=p.locator('#town canvas');await map.waitFor();
+     const map=p.locator('#town > canvas');await map.waitFor();
      const b=await map.boundingBox();
      const pos={x:x*b.width/720,y:y*b.height/460};
      if(engine===webkit)await p.touchscreen.tap(b.x+pos.x,b.y+pos.y);else await map.click({position:pos});
      if(!bridge)await p.waitForSelector('#town section:not([hidden])');
     }
-    await travel('portal');await click('Wald betreten');
+    await travel('fire');await p.click('#town .backTown');await p.click('#travel');await click('Mit Bewohnern');
+    await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
+    await click('Gerüchte');await p.waitForSelector('#town .taproom');
+    await travel('portal');
+    assert.equal(await p.locator('#town .worlds button').count(),6);
+    await click('Abgrund');assert.equal(await p.locator('.embark').count(),0);
+    await click('Verfluchter Wald');await click('Wald betreten');
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
     await p.waitForSelector('#skillR',{state:'visible'});
     if(engine===webkit)await p.tap('#skillR');else await p.keyboard.press('r');
     await p.waitForFunction(()=>window.testGame.player.skillWait>0);
-    await p.evaluate(()=>{
-     const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
-     if(!g.forestId||g.dungeon.rooms.length!==8)throw Error('wrong dungeon');
-     Object.assign(g.player,{x:b.cx,y:b.cy});g.entrance(b);
-     for(let j=0;j<600&&!g.exitPortal;j++){
-      for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,80,{x:1,y:0});
-      g.update(1/60);
+    const complete=async()=>p.evaluate(()=>{
+     const g=window.testGame;
+     if(!g.forestId||g.dungeon.rooms.length<10)throw Error('wrong dungeon');
+     const rooms=g.dungeon.rooms.filter(v=>v.type==='combat');
+     if(g.journey.step)rooms.push(g.dungeon.rooms.find(v=>v.type===(g.journey.step===1?'elite':'boss')));
+     for(const room of rooms){
+      if(g.exitPortal)break;
+      if(g.journey.step&&room.type==='combat'&&g.clearCount>=g.journey.need)continue;
+      Object.assign(g.player,{x:room.cx,y:room.cy});g.entrance(room);
+      if(room.type==='boss'&&!g.getActiveBoss())throw Error('missing boss');
+      for(let j=0;j<1200&&!room.cleared;j++){
+       for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,80,{x:1,y:0});
+       g.update(1/60);
+       if(g.mode==='upgrade')g.selectUpgrade(g.upgradeChoices[0].id);
+      }
      }
-     if(!g.exitPortal)throw Error('no portal');
-     g.player.x=b.cx+105;for(let j=0;j<90;j++)g.update(1/60);
-     g.player.x=b.cx;g.update(1/60);
+     if(!g.exitPortal)throw Error('no portal '+g.mode+' '+g.journey.title);
+     const {x,y}=g.exitPortal;
+     Object.assign(g.player,{x:x+105,y});for(let j=0;j<95;j++)g.update(1/60);
+     Object.assign(g.player,{x,y});g.update(1/60);
     });
+    await complete();
     await enter();await go(587,325);await click('errichten');await click('Schärfen');
     await p.evaluate(k=>{
      const profile=JSON.parse(localStorage.getItem(k));
@@ -101,29 +117,15 @@ const key='realm-runners-campaign-v2';
     await p.reload();await enter();await go(125,330);await click('Bewohner');
     assert.equal(await p.locator('#town select').first().inputValue(),'wood');
     await p.reload();await enter();
-    for(const [j,label] of ['Verlassene Minen','Verseuchte Sümpfe','Frostgebirge','Gefallene Kathedrale','Abgrund'].entries()){
-     await go(360,102);await click(label+' betreten');
-     await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',j+1);
-     await p.evaluate(()=>{
-      const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
-      Object.assign(g.player,{x:b.cx-90,y:b.cy});g.entrance(b);
-     });
-     await p.waitForSelector('#bossHud:not(.hidden)');
-     await p.evaluate(()=>{
-      const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
-      for(let j=0;j<1200&&!g.exitPortal;j++){
-       for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,80,{x:1,y:0});
-       g.update(1/60);
-      }
-      if(!g.exitPortal)throw Error('Missing return portal');
-      Object.assign(g.player,{x:b.cx+105,y:b.cy});
-      for(let j=0;j<90;j++)g.update(1/60);
-      g.player.x=b.cx;g.update(1/60);
-     });
-     await enter();
-     assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.progress,key),j+2);
+    await travel('inn');await click('Eintopf');await click('Zurück');
+    for(let n=1;n<18;n++){
+     await travel('portal');await p.click('#town .embark');
+     await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',Math.floor(n/3));
+     await complete();await enter();
+     const atlas=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas,key);
+     assert.equal(atlas.progress*3+atlas.step,n+1);
     }
-    await go(360,102);await click('Palisade bauen');
+    await go(360,102);await click('Verfluchter Wald');await click('Palisade bauen');
     assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.built,key),[0]);
     await click('Dimensionsportal');
     const config=p.locator('#town section select');

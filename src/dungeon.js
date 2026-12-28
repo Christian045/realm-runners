@@ -63,7 +63,7 @@ function carveRoomApproaches(room,rooms,free){
 }
 
 export function generateDungeon(seed=1,options={}){
- const roomCount=options.forest?8:options.tower?7:ROOM_COUNT;
+ const roomCount=options.forest?(options.chapterSize??8):options.tower?7:ROOM_COUNT;
  const random=seeded(seed),width=ROOM_W*ROOM_COLS,height=ROOM_H*ROOM_ROWS;
  const tiles=new Uint8Array(width*height).fill(1),doors=new Set(),gates=[];
  const index=(x,y)=>y*width+x;

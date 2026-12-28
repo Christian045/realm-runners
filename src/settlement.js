@@ -1,11 +1,11 @@
 import {normalizeRifts,launch,build,settle} from './endgame.js';
 import {campaign,depart,rescue,constructPlan} from './campaign.js';
-import {economy,produce,construct,assign} from './economy.js';
+import {economy,produce,construct,assign} from './economy.js?v=0.110.0';
 import {ITEM_BASES} from './loot.js';
 
 export const sites=[
  {id:'chest',name:'Lagertruhe',x:119,y:160},
- {id:'portal',name:'Waldportal',x:360,y:137},
+ {id:'portal',name:'Portalhalle',x:360,y:137},
  {id:'market',name:'Händler',x:597,y:160},
  {id:'fire',name:'Lagerfeuer',x:360,y:310},
  {id:'forge',name:'Schmiede',x:587,y:353},
@@ -24,6 +24,8 @@ export function normalizeTown(t){
   if(typeof t[k]!=='boolean')throw Error('Ungültiger Ausbau');
  }
  economy(t);campaign(t);normalizeRifts(t);
+ t.atlas.step??=0;t.meal??=false;
+ if(![0,1,2].includes(t.atlas.step)||typeof t.meal!=='boolean')throw Error('Ungültiger Reiseplan');
  if(t.forge&&!t.smith)throw Error('Schmied fehlt');
 }
 export function award(t,event){
@@ -32,6 +34,22 @@ export function award(t,event){
  if(t.expedition!==id||t.cleared||rooms<t.rooms)return;
  const count=rooms-t.rooms;
  t.rooms=rooms;t.wood+=count*3;t.stone+=count*2;t.iron+=count;
+ if(t.mission!=null){
+  if(!event.returned||event.step!==t.mission)return;
+  const a=t.atlas,final=t.mission===2;
+  if((final&&!boss)||(t.mission===1&&!elite))return;
+  t.cleared=true;t.wins++;
+  if(!t.smith){t.smith=true;t.wood+=20;t.stone+=12;t.iron+=9}
+  if(a.region===a.progress)a.step=final?0:t.mission+1;
+  if(final){
+   rescue(t,elite||a.traced===a.region);
+   t.wood+=10+5*t.levels.portal;t.stone+=6+3*t.levels.portal;t.iron+=4+2*t.levels.portal;
+  }else{
+   if(t.mission===1&&a.region===a.progress)a.traced=a.region;
+   a.stock[a.region]++;
+  }
+  return;
+ }
  if(boss){
   rescue(t,elite);t.cleared=true;t.smith=true;t.wins++;
   t.wood+=5*t.levels.portal;t.stone+=3*t.levels.portal;t.iron+=2*t.levels.portal;
@@ -62,7 +80,16 @@ export function townAction(profile,action,id,now=Date.now()){
  case 'plan':constructPlan(t,id);return;
  case 'rift':return launch(t,id);
  case 'monument':return build(t,id);
- case 'depart':depart(t,id);t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
+ case 'meal':
+  if(t.meal)throw Error('Proviant bereits gepackt.');
+  pay(0,0,0,8);t.meal=true;return;
+ case 'depart':{
+  const mission=typeof id==='object';
+  depart(t,mission?id.region:id);
+  if(mission&&(![0,1,2].includes(id.step)||(id.region===t.atlas.progress&&id.step!==t.atlas.step)))throw Error('Kapitel gesperrt.');
+  t.mission=mission?id.step:null;
+  if(mission)t.meal=false;
+ }t.rifts.pending=null;t.expedition++;t.rooms=0;t.cleared=false;return;
  case 'build':
   if(!t.smith||t.forge)throw Error('Bau nicht verfügbar.');
   pay(20,12,4,0);t.forge=true;return;

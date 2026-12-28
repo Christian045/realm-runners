@@ -8,7 +8,7 @@ export const plans={
  stone:['Steinbruch',3,'Stein'],
  iron:['Mine',3,'Eisen'],
  market:['Marktplatz',2,'Eine Einheit mehr je Kauf'],
- portal:['Waldportal',2,'Mehr Baumaterial beim Boss'],
+ portal:['Portalhalle',2,'Mehr Baumaterial beim Boss'],
  forge:['Schmiede',2,'Eine weitere Qualitätsstufe']
 };
 const need=(ok,msg='Ungültige Stadtverwaltung')=>{if(!ok)throw Error(msg)};
@@ -49,7 +49,8 @@ export function project(t,k){
  if(l>=(hall?7:6))missing.push('Voll ausgebaut');
  else if(hall){
   if(!t.forge)missing.push('Schmiede errichten');
-  if(t.wins<l*l)missing.push('Waldsiege '+t.wins+'/'+(l*l));
+  const wins=[0,1,3,6,9,13,18][l];
+  if(t.wins<wins)missing.push('Siege '+t.wins+'/'+wins);
   for(const [key,level] of Object.entries({homes:l,store:l-1,wood:l-1,stone:l-2,iron:l-2,market:l-2,portal:l-2,forge:l-2}))
    if(t.levels[key]<level)missing.push(plans[key][0]+' '+level);
  }else{

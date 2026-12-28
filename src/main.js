@@ -1,22 +1,23 @@
-import {comfort} from './comfort.js?v=0.109.0';
+import {objective} from './chapters.js';
+import {comfort} from './comfort.js?v=0.110.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.109.0';
-import {heroMenu} from './hero-menu.js?v=0.109.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.109.0';
+import {settlement} from './town.js?v=0.110.0';
+import {heroMenu} from './hero-menu.js?v=0.110.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.110.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
-import {Input} from './input.js?v=0.107.0';
-import {Game} from './game.js?v=0.107.0';
-import {Renderer} from './render.js?v=0.107.0';
+import {Input} from './input.js?v=0.110.0';
+import {Game} from './game.js?v=0.110.0';
+import {Renderer} from './render.js?v=0.110.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
 import {CHALLENGES,ACHIEVEMENTS,challengeUnlocked} from './motivation.js?v=0.21.0';
-import {AudioFeedback} from './audio.js?v=0.107.0';
+import {AudioFeedback} from './audio.js?v=0.110.0';
 import {TOWER_LENGTH,towerTransitionOptions} from './tower.js?v=0.17.0';
 import {towerDifficultySummary} from './difficulty-director.js?v=0.18.0';
 import {nextTowerRelic} from './tower-relics.js?v=0.21.0';
@@ -321,8 +322,15 @@ function refreshPanel(){
  }
  if(game.forestId&&['paused','dead','victory'].includes(game.mode)){
   const q=game.rift;
-  const report=q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
+  const m=game.journey;
+  const report=m?'<p>'+game.region.name+' · '+m.title+' · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
+   (game.mode==='victory'?'<p>'+(m.step===2?game.region.story:m.step===1?game.region.quest+' gesichert. Der Weg zum Boss ist frei.':'Vorposten gesichert. Suche jetzt die Elitekammer.')+'</p>':'')+
+   '<p>Beute · '+(game.lootLog.map(v=>'<span style="color:'+RARITIES[v.rarity].color+'">'+v.name+' ('+v.where+')</span>').join(' · ')||'Noch nichts aufgenommen')+'</p>':q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
    (game.mode==='victory'?rewardText(q,q.works):game.mode==='dead'?'Stadt und Rang bleiben erhalten.':q.done?'Rückportal betreten':tasks[q.goal])+'</p>':null;
+  if(m&&game.mode==='victory'){
+   chapter.textContent=m.title;
+   panel.querySelector('p').textContent='Kapitel abgeschlossen · '+(m.step===2?2:1)+' × '+game.region.material+' · '+game.clearCount*3+' Holz, '+game.clearCount*2+' Stein, '+game.clearCount+' Eisen aus Räumen';
+  }
   panel.insertAdjacentHTML('afterbegin',(report??(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':''))+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
   panel.querySelector('[data-action="restart"]')?.remove();
  }
@@ -425,7 +433,7 @@ function updateHud(){
  $('hpText').textContent=hud.hp+' / '+hud.maxHp+(hud.shield?'  ◈ '+Math.ceil(hud.shield):'');
  hudExtras(game.player);
  $('hpFill').style.width=Math.max(0,hud.hp/hud.maxHp*100)+'%';
- $('roomText').textContent=(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
+ $('roomText').textContent=game.journey?(game.exitPortal?'Rückportal':objective(game).text):(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
  if(game.rift){
   const q=game.rift;
   $('roomText').textContent=q.done?'Rückportal':'R'+q.rank+' · '+['Boss','Elite','Kampf','Welle'][q.goal]+' '+q.count+'/'+q.need;
