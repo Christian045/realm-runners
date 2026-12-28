@@ -3,9 +3,9 @@ import {regions,costs} from './campaign.js';
 import {armory} from './armory.js';
 import {council} from './council.js';
 import {stages} from './economy.js';
-import {sites,walkable} from './settlement.js?v=0.106.0';
+import {sites,walkable} from './settlement.js?v=0.107.0';
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.106.0';
+import {townArt,labels} from './town-art.js?v=0.107.0';
 
 export function route(p,x,y){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -169,5 +169,9 @@ export function settlement(heroes,game,renderer,input){
   player={build:book.active.build,hp:100,kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
   ui.showModal();tick(0,0);
  }
- return {enter,tick,ui};
+ return {enter,tick,ui,travel(id){
+  const s=sites.find(v=>v.id===id);if(!s)return;
+  enter();if(!ui.open)return;
+  player.x=s.x;player.y=s.y+34;show(s);
+ }};
 }

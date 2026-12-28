@@ -180,7 +180,7 @@ export class Renderer {
   if(game.player?.kind==='alchemist'&&game.alchemyAiming&&game.alchemyTarget){
    paintLobGuide(c,game,alchemistShot(game.player,game.player.heroAction,game.time));
   }
-  for(const e of game.effects)this.effect(e);
+  for(const e of game.effects)if(!this.quiet||!['spark','ember','magic-trail'].includes(e.type))this.effect(e);
   drawTowerVictory(c,game);
   drawVignette(c,game,canvas);
   if(this.mobile)drawMarkers(c,game);

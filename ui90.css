@@ -188,3 +188,18 @@
 #town section>label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;flex-wrap:wrap}
 #town section>label select{max-width:100%;min-height:40px}
 #town section summary{color:#ffdc91;cursor:pointer;padding:9px 0}
+
+#comfort{width:min(640px,95vw);max-height:90dvh;box-sizing:border-box;padding:16px;background:linear-gradient(145deg,#17223b,#090e1b);color:#ede8df;border:1px solid #bc965c;border-radius:12px;font:calc(15px * var(--reading,1))/1.45 system-ui;overflow:auto;overscroll-behavior:contain}
+#comfort::backdrop{background:#020815ce}
+#comfort :is(header,nav,label){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#comfort nav{justify-content:start;padding:8px 0}
+#comfort label{border-bottom:1px solid #323947;padding:4px}
+#comfort :is(strong,h3){color:#ffda90}
+#comfort :is(button,input,select){background:#233248;color:#fff;max-width:100%;border:1px solid #526179;border-radius:6px;padding:8px;margin:2px;min-height:42px;font:inherit}
+#comfort article{margin:8px 0;padding:12px;border:1px solid #535766;border-radius:7px;overflow-wrap:anywhere}
+#comfort button[aria-pressed=true]{background:#5b4127;border-color:#ffc782}
+#comfort output{display:block;color:#9be2d6}
+#comfort button:disabled{opacity:.5}
+:is(dialog,#panelContent) :focus-visible{outline:3px solid #ffd87e;outline-offset:1px}
+.tile90 .grade{position:absolute;left:2px;top:1px;color:var(--tier);background:#091021;font:bold 10px system-ui}
+#town section p,#armory article p,#heroBook p,#overlay .panel p{font-size:calc(15px * var(--reading,1))}

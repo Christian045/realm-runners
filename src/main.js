@@ -1,20 +1,22 @@
+import {comfort} from './comfort.js';
+import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.106.0';
-import {heroMenu} from './hero-menu.js?v=0.106.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.106.0';
+import {settlement} from './town.js?v=0.107.0';
+import {heroMenu} from './hero-menu.js?v=0.107.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.107.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
-import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.106.0';
-import {Renderer} from './render.js?v=0.106.0';
+import {Input} from './input.js?v=0.107.0';
+import {Game} from './game.js?v=0.107.0';
+import {Renderer} from './render.js?v=0.107.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
 import {CHALLENGES,ACHIEVEMENTS,challengeUnlocked} from './motivation.js?v=0.21.0';
-import {AudioFeedback} from './audio.js?v=0.83.0';
+import {AudioFeedback} from './audio.js?v=0.107.0';
 import {TOWER_LENGTH,towerTransitionOptions} from './tower.js?v=0.17.0';
 import {towerDifficultySummary} from './difficulty-director.js?v=0.18.0';
 import {nextTowerRelic} from './tower-relics.js?v=0.21.0';
@@ -29,6 +31,8 @@ const renderer=new Renderer(canvas,progress.selectedClass),input=new Input(canva
 const game=new Game(progress,input,()=>refreshPanel());
 const town=settlement(heroes,game,renderer,input);
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
+const openOptions=comfort({game,input,audio,renderer,heroes,town});
+const pollPad=controller(input,game,()=>cast(game));
 let selected=progress.selectedClass,menuTab='play';
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
 const dungeonTips={
@@ -184,6 +188,8 @@ function refreshPanel(){
   }
   panel.innerHTML=statisticsNavigation()+panel.innerHTML;
   if(menuTab==='play'){hall(panel,selected,achievementTitle());heroes.mount(panel,selected,renderer);
+   panel.querySelector('.brand90')?.insertAdjacentHTML('afterend',btn('comfort',heroes.hero?'Optionen · Builds · Schnellreise':'Optionen · Steuerung'));
+   if(panel.querySelector('.footnote'))panel.querySelector('.footnote').textContent='Belegung und Controllerhilfe unter Optionen · Touch mit zwei unabhängigen Sticks';
    if(heroes.hero)panel.querySelector('#heroSlots').insertAdjacentHTML('afterend',btn('town','ASCHENWACHT · LAGER BETRETEN','primary'))}
  }else if(game.mode==='stageclear'){
   const stage=game.currentTowerStage();
@@ -282,7 +288,7 @@ function refreshPanel(){
   $('model90').equippedGear=p.equipment;
  }else if(game.mode==='paused'){
   title.textContent='PAUSE';chapter.textContent='ATME DURCH';
-  panel.innerHTML='<p>Der Dungeon wartet auf dich.</p>'+btn('resume','WEITERSPIELEN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
+  panel.innerHTML='<p>Der Dungeon wartet auf dich.</p>'+btn('resume','WEITERSPIELEN','primary')+btn('comfort','Optionen · Laufbericht')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }else if(game.mode==='dead'||game.mode==='victory'){
   const won=game.mode==='victory';
   title.textContent=won?(game.tower?'TURM BEZWUNGEN!':'SIEG!'):'GEFALLEN';
@@ -340,6 +346,7 @@ $('panelContent').addEventListener('click',e=>{
  const element=e.target.closest('button[data-action]');if(!element)return;
  const [action,value,extra]=element.dataset.action.split(':');
  if(interfaceAction(game,action,value,element,refreshPanel))return;
+ if(action==='comfort'){openOptions();return}
  if(action==='town'){town.enter();return}
  if(action==='animationLab'){void openAnimationLab();return;}
  if(action==='menuTab'){
@@ -375,12 +382,13 @@ $('panelContent').addEventListener('click',e=>{
 $('pauseBtn').addEventListener('click',()=>{if(game.mode==='playing'){game.mode='paused';game.notify()}});
 $('inventoryBtn').addEventListener('click',()=>game.toggleInventory());
 window.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]'))return;
  if(e.code==='Escape'&&!e.repeat){
   if(game.mode==='playing'){game.mode='paused';game.notify()}
   else if(game.mode==='paused'){game.mode='playing';game.notify()}
   else if(game.mode==='inventory')game.toggleInventory();
  }
- if(e.code==='KeyI'&&!e.repeat&&['playing','inventory'].includes(game.mode))game.toggleInventory();
+ if(input.code(e.code)==='KeyI'&&!e.repeat&&['playing','inventory'].includes(game.mode))game.toggleInventory();
  // Enter on a focused menu control should activate that control, not start a run.
  if(e.code==='Enter'&&!e.repeat&&game.mode==='menu'&&menuTab==='play'&&
   !e.target?.closest?.('button,summary,input,select,textarea,a,[role="button"]'))game.start(selected);
@@ -388,13 +396,13 @@ window.addEventListener('keydown',e=>{
 const skillButton=document.createElement('button');
 skillButton.hidden=true;skillButton.id='skillR';document.body.append(skillButton);
 skillButton.onclick=()=>cast(game);
-window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat&&game.mode==='playing'&&!animationLabOpen())cast(game)});
+window.addEventListener('keydown',e=>{if(input.code(e.code)==='KeyR'&&!e.repeat&&game.mode==='playing'&&!animationLabOpen())cast(game)});
 function updateHud(){
  const p=game.player,a=game.mode==='playing'&&p&&technique(p);
  skillButton.hidden=!a;
  if(a){
   skillButton.disabled=p.skillWait>0||p.charge<a.cost;
-  skillButton.textContent='R · '+a.name+(p.skillWait>0?' · '+p.skillWait.toFixed(1)+' s':'')+' · '+resources[p.kind]+' '+Math.floor(p.charge)+'/'+p.chargeMax;
+  skillButton.textContent=keyLabel(input.bindings.KeyR)+' · '+a.name+(p.skillWait>0?' · '+p.skillWait.toFixed(1)+' s':'')+' · '+resources[p.kind]+' '+Math.floor(p.charge)+'/'+p.chargeMax;
  }
  const hud=game.getHud();if(!hud)return;
  $('hpText').textContent=hud.hp+' / '+hud.maxHp+(hud.shield?'  ◈ '+Math.ceil(hud.shield):'');
@@ -409,7 +417,11 @@ function updateHud(){
  $('inventoryBtn').textContent='RUCKSACK ('+hud.inventory+')';
  const aimFlask=game.player.kind==='alchemist';
  const attackButton=$('attackTouch');
+ const art=game.player.equipment.weapon?.baseId||(aimFlask?'flask':'default');
+ if(attackButton.dataset.art!==art){
+  attackButton.dataset.art=art;
   attackButton.querySelector('.attack-knob').innerHTML=icon(game.player.equipment.weapon)||(aimFlask?'◎':'⚔');
+ }
   attackButton.setAttribute('aria-label',aimFlask?'Flasche zielen: gedrückt halten und ziehen, loslassen zum Werfen':'Angriffsrichtung: zum Zielen ziehen und gedrückt halten');
   attackButton.title=aimFlask?'Halten und ziehen zum Zielen – loslassen zum Werfen':'In die gewünschte Angriffsrichtung ziehen und halten';
  canvas.style.cursor=game.mode==='playing'?'crosshair':'default';
@@ -417,7 +429,7 @@ function updateHud(){
  dash.textContent=hud.dash>0?'DASH · '+hud.dash.toFixed(1)+'s':'DASH ✓';
  dash.classList.toggle('ready',hud.dash<=0);
  const abilityName=CLASSES[game.player.kind].ability;
- ability.textContent=hud.ability>0?'Q · '+hud.ability.toFixed(1)+'s':'Q · '+abilityName;
+ ability.textContent=keyLabel(input.bindings.KeyQ)+' · '+(hud.ability>0?hud.ability.toFixed(1)+'s':abilityName);
  ability.title=abilityName;
  ability.classList.toggle('ready',hud.ability<=0);
   const dashTouch=$('dashTouch'),abilityTouch=$('abilityTouch');
@@ -432,7 +444,7 @@ function updateHud(){
  const statuses=Object.entries(statusLabels).filter(([key])=>states[key]>0)
   .map(([key,label])=>'<span class="'+key+'">'+label+' · '+states[key].toFixed(1)+'s</span>').join('')+
   (game.giant?'<span class="giant">RIESE · '+game.giant.life.toFixed(1)+'s</span>':'');
- $('statusHud').innerHTML=statuses;
+ if($('statusHud').innerHTML!==statuses)$('statusHud').innerHTML=statuses;
  $('statusHud').classList.toggle('hidden',!statuses||game.mode!=='playing');
  const boss=hud.boss;
  $('bossHud').classList.toggle('hidden',!boss||game.mode!=='playing');
@@ -479,15 +491,20 @@ function animateMenuPreviews(now){
   paint.drawImage(sprite,0,0,preview.width,preview.height);
  }
 }
+let paintedAt=-Infinity;
 function frame(now){
+ pollPad();
+ const interval=1000/renderer.limit;
+ if(now-paintedAt<interval-.6){requestAnimationFrame(frame);return}
+ paintedAt=Number.isFinite(paintedAt)?Math.max(now-interval,Math.min(now,paintedAt+interval)):now;
  const delta=Math.min(.05,(now-last)/1000||0);last=now;
  if(town.ui.open){town.tick(delta,now/1000);requestAnimationFrame(frame);return}
  if(animationLabOpen()){requestAnimationFrame(frame);return;}
  if(game.mode==='playing'){
-  accumulator+=delta;
-  let steps=0;
-  while(accumulator>=1/60&&steps<4){renderer.updateCamera(game);game.update(1/60,game.camera);accumulator-=1/60;steps++}
-  if(steps===4)accumulator=0;
+  accumulator=simulate(accumulator,delta,dt=>{
+   renderer.updateCamera(game);game.update(dt,game.camera);
+   return game.mode==='playing';
+  });
  }else accumulator=0;
  if(game.mode==='dead'&&game.player){
   const clock=game.player.kind==='warrior'?'knightDeathElapsed':'heroDeathElapsed';

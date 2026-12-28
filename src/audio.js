@@ -17,7 +17,7 @@ export class AudioFeedback {
  constructor(){this.enabled=true;this.context=null;this.last=new Map()}
  toggle(){this.enabled=!this.enabled;return this.enabled}
  play(id){
-  if(!this.enabled||typeof window==='undefined')return;
+  if(this.volume===0||!this.enabled||typeof window==='undefined')return;
   const Ctor=window.AudioContext||window.webkitAudioContext;
   if(!Ctor)return;
   try{
@@ -32,7 +32,7 @@ export class AudioFeedback {
    osc.type=type;osc.frequency.setValueAtTime(from,now);
    osc.frequency.exponentialRampToValueAtTime(Math.max(20,to),now+duration);
    gain.gain.setValueAtTime(.0001,now);
-   gain.gain.exponentialRampToValueAtTime(['drip','wind','cavern'].includes(id)?.015:.045,now+.008);
+   gain.gain.exponentialRampToValueAtTime((this.volume??1)*(['drip','wind','cavern'].includes(id)?.015:.045),now+.008);
    gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
    osc.connect(gain).connect(this.context.destination);
    osc.start(now);osc.stop(now+duration+.01);

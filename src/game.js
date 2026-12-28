@@ -181,6 +181,10 @@ export class Game {
   else return false;
   this.mode='playing';this.notify();return true;
  }
+ logLoot(item,where){
+  this.lootLog??=[];this.lootLog.unshift({name:item.name,rarity:item.rarity,where});
+  if(this.lootLog.length>30)this.lootLog.pop();
+ }
  dropGear(x,y,rare=false,bossLoot=false){
   const item=this.progress.persist?rollGear(this.random,this.clearCount,this.player.kind,rare,bossLoot,this.player.target):generateItem(this.random,this.clearCount,this.player.kind,rare,bossLoot);
   if(this.rift){
@@ -192,7 +196,7 @@ export class Game {
   return item;
  }
  start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null){
-  this.rift=begin(contract);
+  this.lootLog=[];this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
   if(!CLASSES[kind])kind='warrior';
@@ -657,6 +661,7 @@ export class Game {
    if(this.progress.deposit&&drop.type==='gear'&&p.inventory.length>=18){
     if(drop.retryAt>performance.now())continue;
     if(this.progress.deposit(drop.item)){
+     this.logLoot(drop.item,'Lager');
      drop.picked=true;this.progress.itemsFound=(this.progress.itemsFound||0)+1;
      this.createEffect('text',drop.x,drop.y,'Ins Lager','#d3acff',1);
     }else{
@@ -670,6 +675,7 @@ export class Game {
    else if(drop.type==='heal'&&!(p.statuses?.rot>0))p.hp=Math.min(p.maxHp,p.hp+drop.value);
    else if(drop.type==='gear'){
     if(p.inventory.length<18){
+     this.logLoot(drop.item,'Rucksack');
      p.inventory.push(drop.item);this.progress.itemsFound=(this.progress.itemsFound||0)+1;
      if(!p.equipment[drop.item.slot])equipItem(p,drop.item);
      if(this.forestId)this.saveStatistics();

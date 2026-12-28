@@ -1,7 +1,8 @@
+import {editSet,validateSets} from './loadouts.js';
 import {validateGear,work,slots,tiers} from './workshop.js';
 import {validateBuild,attach,blank} from './discipline.js';
 import {produce} from './economy.js';
-import {normalizeTown,townAction,award} from './settlement.js?v=0.106.0';
+import {normalizeTown,townAction,award} from './settlement.js?v=0.107.0';
 import {CLASSES} from './data.js';
 import {defaultProgress,normalizeProgress} from './progression.js';
 import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.104.0';
@@ -42,7 +43,7 @@ function validate(p){
   check(typeof h.id==='string'&&/^[a-z0-9-]{1,64}$/.test(h.id)&&!ids.has(h.id));ids.add(h.id);
   check(validName(h.name)===h.name&&Object.hasOwn(CLASSES,h.kind)&&h.progress.selectedClass===h.kind);
   check(number(h.xp)&&number(h.shards)&&Array.isArray(h.bag)&&h.bag.length<=18);
-  validateBuild(h);h.progress=normalizeProgress(h.progress);
+  validateBuild(h);validateSets(h);h.progress=normalizeProgress(h.progress);
   check((h.target===undefined||h.target===''||Object.hasOwn(slots,h.target))&&tiers.includes(h.threshold??'common'));
   const items=validateBag(h.bag,h.kind,allIds);
   for(const [slot,id] of Object.entries(h.equipped))check(items.get(id)?.slot===slot);
@@ -93,6 +94,7 @@ export function roster(storage,clock=Date.now){
     to.push(from.splice(index,1)[0]);
    });
   },
+  loadout(index,action){commit(p=>editSet(p.heroes.find(h=>h.id===p.active),index,action))},
   customize(build){commit(p=>{p.heroes.find(h=>h.id===p.active).build=structuredClone(build)})},
   select(id){commit(p=>p.active=id)},
   rename(id,name){commit(p=>p.heroes.find(h=>h.id===id).name=validName(name))},

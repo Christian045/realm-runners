@@ -49,7 +49,7 @@ export function inventory(p,gold){
  const bag=[...p.inventory].sort((a,b)=>sort==='rarity'?itemValue(b).shards-itemValue(a).shards:sort==='level'?b.level-a.level:a.slot.localeCompare(b.slot));
  const current=bag.find(i=>i.id===focusId)||bag[0];
  const worn=i=>i&&p.equipment[i.slot]?.id===i.id;
- const tile=(i,label='')=>`<button ${i?'data-action="inspect:'+i.id+'" title="'+i.name+'"':'disabled'} style="--tier:${i?RARITIES[i.rarity].color:'#475270'}" class="tile90 ${i&&current===i?'marked':''}">${icon(i)}${worn(i)?'<b>✓</b>':''}${label}</button>`;
+ const tile=(i,label='')=>`<button ${i?'data-action="inspect:'+i.id+'" title="'+i.name+'"':'disabled'} style="--tier:${i?RARITIES[i.rarity].color:'#475270'}" class="tile90 ${i&&current===i?'marked':''}">${icon(i)}${i?`<small class="grade">${['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'][itemValue(i).shards-1]}</small>`:''}${worn(i)?'<b>✓</b>':''}${label}</button>`;
  let detail='Noch keine Beute. Ausrüstung findest du in Truhen, bei Gegnern und beim Händler.';
  if(current){
   const i=current,old=p.equipment[i.slot],v=itemValue(i),r=RARITIES[i.rarity],before=itemStats(old);

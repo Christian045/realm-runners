@@ -1,6 +1,8 @@
+import {translate,defaults} from './controls.js';
 import { normalized } from './data.js';
 export class Input {
  constructor(canvas){
+  this.bindings=defaults().keys;
   this.canvas=canvas;this.keys=new Set();this.mouse={x:0,y:0,down:false,active:false};
   this.stick={x:0,y:0};this.aim={x:1,y:0};this.attackAim=null;
   this.movePointer=null;
@@ -9,15 +11,19 @@ export class Input {
   this.lobReleaseQueued=false;this.touchLobAim=null;
   const block=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
   window.addEventListener('keydown',e=>{
-   if(block.has(e.code))e.preventDefault();
-   if(!e.repeat&&['Space','ShiftLeft','ShiftRight'].includes(e.code))this.dashQueued=true;
-   if(!e.repeat&&['KeyQ','KeyE'].includes(e.code))this.abilityQueued=true;
-   if(!e.repeat&&['KeyF','KeyJ'].includes(e.code))this.attackTapQueued=true;
-   this.keys.add(e.code);
+   if(e.target?.closest?.('dialog,input,select,textarea'))return;
+   const code=this.code(e.code);
+   if(block.has(code))e.preventDefault();
+   if(!e.repeat&&['Space','ShiftLeft','ShiftRight'].includes(code))this.dashQueued=true;
+   if(!e.repeat&&['KeyQ','KeyE'].includes(code))this.abilityQueued=true;
+   if(!e.repeat&&['KeyF','KeyJ'].includes(code))this.attackTapQueued=true;
+   this.keys.add(code);
   });
   window.addEventListener('keyup',e=>{
-   if(['KeyF','KeyJ'].includes(e.code)&&this.keys.has(e.code))this.lobReleaseQueued=true;
-   this.keys.delete(e.code);
+   if(e.target?.closest?.('dialog,input,select,textarea'))return;
+   const code=this.code(e.code);
+   if(['KeyF','KeyJ'].includes(code)&&this.keys.has(code))this.lobReleaseQueued=true;
+   this.keys.delete(code);
   });
   // Release buttons and queued actions when focus is lost or a menu opens.
   // Otherwise a held attack or dash can fire unexpectedly when play resumes.
@@ -95,6 +101,7 @@ export class Input {
   });
  }
  resetTransient(){
+  this.padMove=this.padAim=null;this.padFire=false;
   this.keys.clear();this.pending={};
   this.mouse.down=false;
   this.mouse.active=false;
@@ -118,15 +125,16 @@ export class Input {
    attack.style.setProperty('--ay','0px');
   }
  }
+ code(key){return translate(this.bindings,key)}
  movement(){
-  const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'))+this.stick.x;
-  const y=Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'))-Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))+this.stick.y;
+  const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'))+this.stick.x+(this.padMove?.x||0);
+  const y=Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'))-Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))+this.stick.y+(this.padMove?.y||0);
   const length=Math.min(1,Math.hypot(x,y));const n=normalized(x,y);return {x:n.x*length,y:n.y*length};
  }
  aiming(player,camera){
   if((this.mobileAttack&&this.attackAim)||((this.attackTapQueued||this.pending?.attack>0)&&this.attackTapAim)){
    this.aim={...(this.attackAim||this.attackTapAim)};
-  }else if(!this.mobileAttack&&this.mouse.active){
+  }else if(this.padAim){this.aim=normalized(this.padAim.x,this.padAim.y)}else if(!this.mobileAttack&&this.mouse.active){
    const rect=this.canvas.getBoundingClientRect();
    const wx=(this.mouse.x-rect.left)*this.canvas.width/rect.width/camera.scale+camera.x;
    const wy=(this.mouse.y-rect.top)*this.canvas.height/rect.height/camera.scale+camera.y;
@@ -185,7 +193,7 @@ export class Input {
   const tapped=this.buffered('attack',this.attackTapQueued&&kind!=='alchemist',ready,dt,.12);
   this.attackTapQueued=false;
   if(!this.pending.attack)this.attackTapAim=null;
-  return this.mouse.down||this.mobileAttack||this.keys.has('KeyF')||this.keys.has('KeyJ')||tapped;
+  return this.padFire||this.mouse.down||this.mobileAttack||this.keys.has('KeyF')||this.keys.has('KeyJ')||tapped;
  }
  consumeDash(ready=true,dt=0){const result=this.buffered("dash",this.dashQueued,ready,dt,.13);this.dashQueued=false;return result}
  consumeAbility(ready=true,dt=0){const result=this.buffered("ability",this.abilityQueued,ready,dt,.16);this.abilityQueued=false;return result}
