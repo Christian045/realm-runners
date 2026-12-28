@@ -1,6 +1,6 @@
 import {ITEM_SETS,setPieces} from './buildcraft.js';
-import {generateItem} from './loot.js?v=0.120.0';
-import {enrich} from './workshop.js?v=0.120.0';
+import {generateItem} from './loot.js?v=0.121.0';
+import {enrich} from './workshop.js?v=0.121.0';
 import {regions} from './campaign.js';
 
 export const relics=[

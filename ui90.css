@@ -390,3 +390,30 @@
  #town .vista{padding:38px 8px 8px}
  #town .atlas .embark{width:96%}
 }
+
+/* Aschenwacht uses the entire visual viewport. The map has its own camera. */
+#town[open]{position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;min-width:0;max-height:none;margin:0;padding:0;border:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+#town>header,#town>footer{padding:7px max(12px,env(safe-area-inset-left));background:linear-gradient(100deg,#13292e,#0c1722);border-bottom:1px solid #786248}
+#town>header{padding-top:max(7px,env(safe-area-inset-top))}
+#town>footer{border-top:1px solid #94734d;padding-bottom:max(7px,env(safe-area-inset-bottom))}
+#town>p{margin:0;padding:5px 14px;background:#0e2024;color:#ebd9b1}
+#town>canvas{width:100%;height:100%;min-height:0;min-width:0;margin:0}
+#town>section{box-sizing:border-box;z-index:4;max-width:96vw;max-height:94dvh;box-shadow:0 0 0 100vmax #02091191,0 12px 40px #000b}
+#town>footer button:first-child:enabled{color:#fff3ce;border-color:#ffc578;background:#59412a}
+@media(max-width:680px){
+ #town>header,#town>footer{padding-inline:6px}
+ #town>header strong{font-size:15px}
+ #town>footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #town>footer button{font-size:13px}
+ #town>p{font-size:12px}
+ #town #stock{flex-wrap:nowrap}
+ #town #stock span{font-size:clamp(9px,2.7vw,12px);padding:3px 1px}
+ #town #stock b{font-size:inherit}
+}
+@media(max-height:500px){
+ #town>p{display:none}
+ #town[open]{grid-template-rows:auto minmax(0,1fr) auto}
+ #town>footer{display:flex;padding-block:2px}
+ #town>header{padding-block:3px}
+ #town>footer button{min-height:34px}
+}

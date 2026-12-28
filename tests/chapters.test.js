@@ -30,7 +30,8 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
  const g=new Game(progress,{movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false});
  assert.throws(()=>book.town('meal'));
  for(const {id:region} of regions)for(let step=0;step<3;step++)for(let leg=0;leg<6;leg++){
-  const n=18*region+step*6+leg,mode=(idx+region+leg)%3;
+  const n=18*region+step*6+leg,mode=0;
+  for(const hard of [1,2])assert.throws(()=>book.town('depart',{region,step,leg,mode:hard,choice:0}),/Geschichte/);
   if(step===0&&leg===0)book.town('errand',region);
   assert.throws(()=>book.town('depart',{region,step,leg:leg+1}));
   assert.throws(()=>book.town('depart',{region,step:step+1}));
@@ -98,6 +99,10 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   if(step===2&&leg===5)assert.equal(a.stock[region],7);
  }
  assert.ok(book.state.town.gold<5500);
+ for(const {id:region} of regions)for(const mode of [1,2]){
+  book.town('depart',{region,step:2,leg:5,mode});
+  assert.equal(book.state.town.voyage.mode,mode);
+ }
 });
 test('legacy city with six fragments can replay without losing rank access or funds',()=>{
  const data=new Map(),storage={getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)};
@@ -161,6 +166,9 @@ test('regional layouts keep every mission and exit reachable across 540 maps',()
  for(const r of regions)for(let step=0;step<3;step++)for(let leg=0;leg<6;leg++)for(let j=1;j<=5;j++){
   const d=generateDungeon(2000*r.id+100*step+10*leg+j,{forest:true,act:r.id,chapterSize:chapter(r.id,step,leg).size});
   prepareRegion(d,r);
+  assert.equal(d.rooms.reduce((n,r)=>n+r.links.length,0),2*(d.rooms.length-1));
+  assert.ok(d.rooms.every(r=>r.links.length<=3));
+  assert.equal(d.rooms[d.bossId].links.length,1);
   const key=(x,y)=>Math.floor(y/TILE)*d.width+Math.floor(x/TILE);
   const q=[key(d.start.x,d.start.y)],seen=new Set(q);
   for(const a of q)for(const b of [a-1,a+1,a-d.width,a+d.width]){
@@ -171,4 +179,11 @@ test('regional layouts keep every mission and exit reachable across 540 maps',()
   const boss=d.rooms[d.bossId];
   assert.ok(d.canMove(boss.cx+105,boss.cy,14));
  }
+});
+
+test('one forge, residential plots and accessible fast travel landings',()=>{
+ assert.deepEqual(outside.filter(s=>/schmiede/i.test(s.name)).map(s=>s.area),[6]);
+ assert.equal(new Set(outside.map(v=>v.id)).size,outside.length);
+ for(const v of outside)assert.ok(free(v.x,v.y+46,-1),v.name);
+ for(let i=0;i<6;i++)assert.equal(free(302+66*i,460+320,-1),false);
 });

@@ -1,15 +1,15 @@
-import {initChronicle,checkpoint,legOf} from './odyssey.js';
+import {initChronicle,checkpoint,legOf} from './odyssey.js?v=0.121.0';
 import {normalizeRifts,launch,build,settle} from './endgame.js';
 import {campaign,depart,rescue,constructPlan} from './campaign.js';
-import {economy,produce,construct,assign} from './economy.js?v=0.120.0';
-import {ITEM_BASES} from './loot.js?v=0.120.0';
+import {economy,produce,construct,assign} from './economy.js?v=0.121.0';
+import {ITEM_BASES} from './loot.js?v=0.121.0';
 
 export const sites=[
  {id:'chest',name:'Lagertruhe',x:119,y:160},
  {id:'portal',name:'Portalhalle',x:360,y:137},
  {id:'market',name:'Händler',x:597,y:160},
  {id:'fire',name:'Lagerfeuer',x:360,y:310},
- {id:'forge',name:'Schmiede',x:587,y:353},
+ {id:'board',name:'Auftragsbrett',x:587,y:353},
  {id:'hall',name:'Rathaus',x:125,y:353}
 ];
 export function walkable(x,y){
@@ -119,7 +119,8 @@ export function townAction(profile,action,id,now=Date.now()){
   if(mission&&(![0,1,2].includes(id.step)||(id.region===t.atlas.progress&&id.step!==t.atlas.step)))throw Error('Kapitel gesperrt.');
   t.mission=mission?id.step:null;
   if(mission){
-   const leg=legOf(t.atlas,id.region,id.step),mode=id.mode??1;
+   const leg=legOf(t.atlas,id.region,id.step),mode=id.mode??0;
+   if(mode!==0&&id.region>=t.atlas.progress)throw Error('Schließe zuerst die Geschichte dieser Region ab.');
    if(![0,1,2].includes(mode)||id.leg!=null&&id.leg!==leg)throw Error('Etappe gesperrt.');
    if(id.step===2&&t.atlas.choices[id.region]===null){
     if(![0,1].includes(id.choice))throw Error('Entscheide über das Schicksal der Region.');

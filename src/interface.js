@@ -1,10 +1,10 @@
 import {lore} from './relics.js';
 import {regions} from './campaign.js';
-import {level} from './characters.js?v=0.120.0';
-import {extras} from './workshop.js?v=0.120.0';
+import {level} from './characters.js?v=0.121.0';
+import {extras} from './workshop.js?v=0.121.0';
 import {CLASSES} from './data.js?v=0.93.0';
 import {labSample} from './animation-lab.js?v=0.99.8';
-import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.120.0';
+import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.121.0';
 
 const kinds=Object.keys(CLASSES);
 const position=i=>i%3*50+'% '+Math.floor(i/3)*100+'%';

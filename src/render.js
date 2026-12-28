@@ -1,7 +1,7 @@
 import {objectiveArt} from './odyssey.js';
-import {tiers} from './workshop.js?v=0.120.0';
+import {tiers} from './workshop.js?v=0.121.0';
 import {dress} from './atelier.js';
-import {ITEM_BASES,RARITIES} from './loot.js?v=0.120.0';
+import {ITEM_BASES,RARITIES} from './loot.js?v=0.121.0';
 let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';

@@ -1,4 +1,4 @@
-import {names,plans} from './economy.js?v=0.120.0';
+import {names,plans} from './economy.js?v=0.121.0';
 import {regions} from './campaign.js';
 
 const people=[
@@ -39,7 +39,8 @@ export function residents(t,area,time,hour=daylight(Date.now()).hour){
  if(area===0){
   walk(0,people[0],219,80);
   if(hour>=6&&hour<19)walk(1,people[1],193,45,473,150);
-  if(t.smith)walk(2,people[2],389,20,418,191);
+ }else if(area===6){
+  if(t.smith)walk(2,people[2],200,20,66,119);
  }else if(area===1){
   if(hour>=6&&hour<19)walk(3,people[3],199,50,428,206);
   walk(4,people[4],387,44,90,201);walk(5,people[5],201,150,79,240);

@@ -1,4 +1,4 @@
-import {guildArt,guildLife,places} from './quarter.js?v=0.120.0';
+import {guildArt,guildLife,places} from './quarter.js?v=0.121.0';
 
 import {seeded} from './dungeon.js?v=0.101.0';
 
@@ -31,15 +31,21 @@ export function townArt(area=0){
   box(x,y,2+Math.floor(rand()*6),1+Math.floor(rand()*3),['#324c3a','#1d3733','#40573a','#243c32'][i%4]);
  }
  for(let y=59;y<231;y+=5)for(let x=(y%2)*5;x<360;x+=10){
-  const d=Math.min(Math.abs(178-x),Math.abs(y-107)+Math.max(0,39-x,x-315),Math.abs(y-193)+Math.max(0,45-x,x-313),Math.abs(x-58)+Math.max(0,85-y,y-180),Math.abs(x-298)+Math.max(0,85-y,y-180),Math.hypot(x-180,y-151)-25);
-  if(d<9+rand()*7){
+  // A single promenade, short front walks and a dedicated southern bridge.
+  const north=area?[63,180,296]:[59,180,299],south=area?[79,278]:[62,294];
+  const lane=y>=111&&y<=133&&x>=(area?0:47);
+  const approach=y<111&&y>=71&&north.some(n=>Math.abs(x-n)<10);
+  const apron=y>=130&&y<=197&&south.some(n=>Math.abs(x-n)<10);
+  const bend=y>=186&&y<=201&&x>=(area?71:54)&&x<=124;
+  const exit=y>=193&&Math.abs(x-118)<12;
+  if(lane||approach||apron||bend||exit||!area&&Math.hypot(x-178,y-153)<26){
    box(x,y,10,5,'#414038');box(x,y,9,4,['#615c4c','#736955','#544f44','#665e4d'][Math.floor(rand()*4)]);
    box(x,y,7,1,'#81765c');
   }
  }
  for(let y=20;y<=61;y+=14)for(let x=0;x<375;x+=11+rand()*9)pine(x,y,33+rand()*16);
- for(let y=65;y<250;y+=12){pine(3+rand()*8,y,39);pine(352+rand()*6,y,42)}
- for(let x=8;x<360;x+=12)pine(x,247+rand()*6,34);
+ for(let y=65;y<250;y+=12){if(y<111||y>168){pine(3+rand()*8,y,39);pine(352+rand()*6,y,42)}}
+ for(let x=8;x<360;x+=12)if(Math.abs(x-120)>21)pine(x,247+rand()*6,34);
  for(const x of [19,104,121,229,249,338])for(const y of [89,137,182]){
   for(let n=0;n<11;n++){
    const u=x+rand()*12,v=y+rand()*6;
@@ -96,20 +102,15 @@ export function townArt(area=0){
     box(x,23,8,12,'#515861');box(x,20,5,4,'#899096');box(x,26,7,1,'#737982');
    }
   }
-  for(let i=0;i<l.homes;i++)hut([114,245,80,277,43,317][i],39,i%2);
   if(l.store)for(let i=0;i<l.store;i++){
    const x=22+8*(i%3),y=85-8*Math.floor(i/3);
    box(x,y,8,8,'#40281c');box(x+1,y+1,6,6,'#ad7740');box(x+3,y+1,1,6,'#744326');
   }
-  if(l.wood)for(let i=0;i<3+l.wood;i++)box(86,168-i*3,16,2,i%2?'#935733':'#d29558');
-  if(l.stone)for(let i=0;i<5+l.stone;i++)oval(235+i%4*6,186-Math.floor(i/4)*4,4,3,i%2?'#737982':'#a2a19b');
-  if(l.iron){
-   oval(326,159,15,12,'#60626a');box(318,151,16,10,'#161c29');
-   box(316,149,20,3,'#ba8548');box(317,152,2,10,'#82542e');box(333,152,2,10,'#82542e');
-  }
   const built=t.rifts?.works||[];
-  if(built.includes(0))hut(249,56,true);
-  if(built.includes(1))hut(111,56,false);
+  for(const j of [0,1])if(built.includes(j)){
+   const x=j?89:268;
+   box(x,37,2,33,'#c89e61');box(x+2,38,10,14,j?'#975154':'#31737a');box(x+5,41,3,6,'#ffd680');
+  }
   if(built.includes(2))for(const x of [154,206]){
    box(x-4,38,9,36,'#483334');box(x-2,38,4,36,'#d59a46');
    for(const y of [37,43,69])box(x-6,y,13,3,'#ffdb85');
@@ -122,10 +123,12 @@ export function townArt(area=0){
   if(l.market)for(let i=0;i<l.market;i++)oval(279+i*6,74,3,2,i%2?'#c45337':'#e9b64f');
   if(t.stage>=6){lantern(113,131);lantern(247,131)}
   if(t.stage===7)for(const x of [19,339]){box(x-5,8,11,45,'#85858a');box(x-3,12,6,32,'#852740');box(x-6,5,13,4,'#ffcb66')}
-  if(t.forge){
-   hut(294,174,true);for(let i=0;i<l.forge;i++)box(282+i*4,153,3,3,"#ffd267");box(280,157,12,16,'#342128');box(281,162,10,10,'#e47027');box(283,166,6,6,'#ffe386');
-   box(301,171,13,4,'#adb1ac');box(305,175,5,4,'#485262');
-  }else for(let j=0;j<4;j++){box(274+j*12,155,3,21,'#9b7952');box(273,159+j*4,42,2,'#64452f')}
+  for(const x of [273,309])box(x,147,4,29,'#5d4031');
+  box(269,146,48,23,'#392622');box(271,148,44,19,'#9b6838');
+  for(let j=0;j<4;j++){
+   box(273+j*10,150+j%2*2,8,13,'#ffe19d');box(276+j*10,151+j%2*2,2,2,'#aa4030');
+  }
+  for(let j=0;j<4;j++)box(266+j*3,146-2*j,54-6*j,2,'#744032');
   for(let r=16;r>0;r--)oval(180,66,r,Math.round(r*1.6),`hsl(${185+r*3} 70% ${30+2*r+7*Math.sin(time*3+r)}%)`);
   for(let i=0;i<24;i++){
    const a=time*1.8+i*1.26;

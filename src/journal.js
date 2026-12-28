@@ -1,7 +1,7 @@
-import {sideGoals,timeLabel,acts,legOf} from './odyssey.js';
+import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.121.0';
 import {regions} from './campaign.js';
-import {chapter} from './chapters.js?v=0.120.0';
-import {names,plans,rate} from './economy.js?v=0.120.0';
+import {chapter} from './chapters.js?v=0.121.0';
+import {names,plans,rate} from './economy.js?v=0.121.0';
 export const grants=[
  ['Lichtung des Lebens','Wunschbrunnen','+2 LP'],
  ['Leuchtfeuer','Leuchtturm','+3 Tempo'],
@@ -37,7 +37,11 @@ export function journal(s,t,line,button,command,show,h){
  }else{
   line(a.progress===6&&a.replay==null?'Alle sechs Fragmente geborgen':'Akt '+(i+1)+' · '+regions[i].name+' · '+m.title,'h3');
   line(timeLabel(a));line(m.story);line(m.place+' · '+m.goal,'b');
-  button('Reise planen',()=>show({id:'atlas',name:'Weltentor'}));
+  button('Vor das aktuelle Tor reisen',()=>show({id:'guide',name:'Portalhalle'}));
+  if(a.progress===6){
+   if(a.replay==null)button('Chronik neu spielen · Fortschritt behalten',()=>{command('replay');show(s)});
+   button('Dimensionsportal & Ruhmeshalle',()=>show({id:'ranks',name:'Rangaufträge'}));
+  }
   for(let j=0;j<=Math.min(a.progress,5);j++){
    const r=regions[j],v=a.errands[j];
    line(r.name+' · '+acts[j].side,'h3');

@@ -1,7 +1,7 @@
 import {lore} from './relics.js';
-import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.120.0';
-import {slots,tiers,traits,recipes,extras,format} from './workshop.js?v=0.120.0';
-import {stages} from './economy.js?v=0.120.0';
+import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.121.0';
+import {slots,tiers,traits,recipes,extras,format} from './workshop.js?v=0.121.0';
+import {stages} from './economy.js?v=0.121.0';
 
 export function armory(book,finish){
  const dialog=document.createElement('dialog');

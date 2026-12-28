@@ -1,6 +1,6 @@
-import {expedition,prepareRoute} from './odyssey.js';
+import {expedition,prepareRoute} from './odyssey.js?v=0.121.0';
 import {regions} from './campaign.js';
-import {slots} from './workshop.js?v=0.120.0';
+import {slots} from './workshop.js?v=0.121.0';
 
 const tales=[
  ['Spuren im Harz','Borins Hammer hallt unter den Bäumen. Schlag einen Weg frei und bring den Schmied heim.',

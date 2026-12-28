@@ -1,4 +1,4 @@
-import {RARITIES,generateItem,itemValue} from './loot.js?v=0.120.0';
+import {RARITIES,generateItem,itemValue} from './loot.js?v=0.121.0';
 import {AFFIXES} from './affixes.js';
 import {ITEM_SETS} from './buildcraft.js';
 

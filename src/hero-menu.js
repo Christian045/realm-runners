@@ -1,7 +1,7 @@
 import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.99.8';
 import {appearance} from './atelier.js';
 import {blank,trees} from './discipline.js';
-import {roster,KEY,level,restoreGear} from './characters.js?v=0.120.0';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.121.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 

@@ -80,11 +80,17 @@ export function generateDungeon(seed=1,options={}){
   for(let id=0;id<cells.length;id++){
    for(const [gx,gy] of neighbors(cells[id])){
     if(occupied.has(key(gx,gy)))continue;
+    if(options.chapterSize&&cells.filter(v=>v.parent===id).length>=(id?2:3))continue;
     const degree=neighbors({gx,gy}).filter(([x,y])=>occupied.has(key(x,y))).length;
     const distance=Math.abs(gx-2)+Math.abs(gy-2);
     const weight=2+distance*.9+(degree===1?2:0);
     frontier.push({gx,gy,parent:id,weight});
    }
+  }
+  if(!frontier.length){
+   // Grow a remaining leaf without introducing a four-way junction.
+   for(let id=0;id<cells.length;id++)for(const [gx,gy] of neighbors(cells[id]))
+    if(!occupied.has(key(gx,gy)))frontier.push({gx,gy,parent:id,weight:1});
   }
   const total=frontier.reduce((n,f)=>n+f.weight,0),roll=random()*total;
   let acc=0,choice=frontier[frontier.length-1];
@@ -105,7 +111,7 @@ export function generateDungeon(seed=1,options={}){
   a.links.push(b.id);b.links.push(a.id);
  };
  for(let id=1;id<cells.length;id++)connect(rooms[id],rooms[cells[id].parent]);
- for(const room of rooms)for(const [x,y] of neighbors(room)){
+ if(!options.chapterSize)for(const room of rooms)for(const [x,y] of neighbors(room)){
   const n=byCell.get(key(x,y));
   if(n&&n.id>room.id&&!room.links.includes(n.id)&&random()<.10)connect(room,n);
  }
@@ -121,6 +127,13 @@ export function generateDungeon(seed=1,options={}){
  // across its depth, instead of placing every combat room near the entrance.
  // All ten hand-picked special rooms are still present exactly once.
  if(options.forest){
+  if(options.chapterSize){
+   // Boss at maximum depth, treasure on a side branch, respite halfway in.
+   const elite=rest.shift();
+   const treasure=rest.find(r=>r.links.length===1)||rest[0];
+   const haven=rest.filter(r=>r!==treasure).sort((a,b)=>Math.abs(dist[a.id]-dist[bossId]/2)-Math.abs(dist[b.id]-dist[bossId]/2))[0];
+   rest.splice(0,rest.length,elite,treasure,haven);
+  }
   rest[0].type='elite';rest[1].type='treasure';rest[2].type='shrine';
  }else if(!options.tower){
   const nearestFirst=[...rest].reverse();
@@ -181,6 +194,7 @@ export function generateDungeon(seed=1,options={}){
   // Cover only on actual floor, never over the circulation center.
   for(const [x,y] of patterns[room.layout]){
    if(['boss','library','camp','shrine','vault','shop'].includes(room.type))continue;
+   if(options.chapterSize&&(Math.abs(x-7)<=1||Math.abs(y-5)<=1))continue;
    if(Math.abs(x-7)<=3&&Math.abs(y-5)<=3)continue;
    if(tiles[index(ox+x,oy+y)]===0)set(ox+x,oy+y,2);
   }

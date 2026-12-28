@@ -1,4 +1,4 @@
-import {sprite} from './living.js?v=0.120.0';
+import {sprite} from './living.js?v=0.121.0';
 
 export const tables=[
  {id:'hearth',name:'Kamin',x:120,y:152},

@@ -1,6 +1,6 @@
-import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js';
-import {tables} from './inn.js?v=0.120.0';
-import {sites} from './settlement.js?v=0.120.0';
+import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.121.0';
+import {tables} from './inn.js?v=0.121.0';
+import {sites} from './settlement.js?v=0.121.0';
 export const guild=[
  {id:'tailor',name:'Heldenatelier',x:126,y:164},
  {id:'builds',name:'Gildenhalle',x:360,y:147},
