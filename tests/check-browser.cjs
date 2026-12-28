@@ -13,10 +13,13 @@ module.exports=async function checkBrowser(engine,check){
     const loc=typeof target==='string'?p.locator(target):target;
     if(!mobile)return loc.click();
     await loc.waitFor({state:'visible'});
-    await loc.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
-    const box=await loc.boundingBox();
-    if(!box)throw Error('Missing touch target '+loc);
-    await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+    // Wait for WebKit to commit the dialog scroll before hit testing a sticky
+    // control. Playwright also checks that the button is enabled and uncovered.
+    await loc.evaluate(el=>{
+     el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+     return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))));
+    });
+    await loc.tap();
    };
    await check(p,errors,press);
    return;
