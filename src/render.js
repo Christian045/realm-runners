@@ -1,7 +1,8 @@
-import {objectiveArt} from './odyssey.js';
-import {tiers} from './workshop.js?v=0.121.0';
+import {trail} from './quest-guide.js';
+import {objectiveArt} from './odyssey.js?v=0.122.0';
+import {tiers} from './workshop.js?v=0.122.0';
 import {dress} from './atelier.js';
-import {ITEM_BASES,RARITIES} from './loot.js?v=0.121.0';
+import {ITEM_BASES,RARITIES} from './loot.js?v=0.122.0';
 let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
@@ -540,6 +541,12 @@ export class Renderer {
     c.lineTo(px+other.gx*pitch+size/2,py+other.gy*pitch+size/2);c.stroke();
    }
   }
+  const route=trail(game);
+  if(route.length>1){
+   c.beginPath();c.strokeStyle='#ffdc70';c.lineWidth=3*dp;
+   for(const [j,r] of route.entries())c[j?'lineTo':'moveTo'](px+r.gx*pitch+size/2,py+r.gy*pitch+size/2);
+   c.stroke();
+  }
   for(const room of d.rooms){
    if(room.type==='secret'&&!room.visited)continue;
    if(!room.discovered&&!room.visited)continue;
@@ -568,6 +575,11 @@ export class Renderer {
     const u=size/5;
     glyph.forEach((row,j)=>{for(let n=0;n<3;n++)if(row&(1<<n))fill(c,flags[room.type],x+(1+n)*u,y+(1+j)*u,u+.2,u+.2)});
    }
+   if(!room.cleared&&(room.hoard||room.spring)){
+    c.fillStyle=room.spring?'#66ffc0':'#ffaf58';c.font='bold '+14*dp+'px system-ui';c.textAlign='center';
+    c.fillText(room.spring?'+':'★',x+size/2,y+size*.87);
+   }
+   if(route.length>1&&route.at(-1)===room){c.strokeStyle='#ffdc70';c.lineWidth=2*dp;c.strokeRect(x-dp,y-dp,size+2*dp,size+2*dp)}
    if(current?.id===room.id){c.strokeStyle='#fff3d5';c.lineWidth=2*dp;c.strokeRect(x-dp,y-dp,size+2*dp,size+2*dp)}
   }
   // The minimap is recognisable without an additional text caption.

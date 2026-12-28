@@ -1,9 +1,9 @@
-import {expedition,prepareRoute} from './odyssey.js?v=0.121.0';
-import {regions} from './campaign.js';
-import {slots} from './workshop.js?v=0.121.0';
+import {expedition,prepareRoute} from './odyssey.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
+import {slots} from './workshop.js?v=0.122.0';
 
 const tales=[
- ['Spuren im Harz','Borins Hammer hallt unter den Bäumen. Schlag einen Weg frei und bring den Schmied heim.',
+ ['Spuren im Harz','Borin hat Spuren im Wald entdeckt. Befreie den Weg zu seiner Werkstatt.',
   'Der letzte Wagen','Borin erkennt die Wagenspur. Bei der alten Köhlerei bewachen die Plünderer sein Werkzeug.',
   'Unter dem Stamm','Der Zimmermann sitzt zwischen lebenden Wurzeln fest. Brecht den Bann des Titanen.'],
  ['Der stille Schacht','Ein leerer Förderkorb kommt ans Licht. Aus dem Schacht klopft jemand um Hilfe.',
@@ -20,7 +20,7 @@ const tales=[
   'Die sechste Stimme','Die Gelehrte hört einen Ruf hinter der Rosette. Brecht das Siegel des Rates.'],
  ['Hinter dem Spiegel','Die Straßen Aschenwachts schweben in Splittern vor euch. Findet einen festen Pfad.',
   'Heimkehr','Die Hüterin braucht einen Anker für die Rückkehr. Nehmt ihn der Bruchwache ab.',
-  'Der Preis des Lichts','Die Hüterin hält das letzte Portal offen. Zerstört den Kern, bevor die Stadt zerfällt.']
+  'Der Preis des Lichts','Varek hat sich mit dem letzten Splitter verbunden. Besiege ihn, bevor er die Stadt verschlingt.']
 ];
 export function chapter(i,step,leg=5,mode=1){
  const m=expedition(i,step,leg,mode);
@@ -45,6 +45,14 @@ export function prepareChapter(g){
  prepareRoute(g);
 }
 export function clearChapterRoom(g,room){
+ if(room.hoard){
+  g.dropGear(room.cx+44,room.cy,true,false,true);
+  g.createEffect('text',room.cx,room.cy-145,'Schatzwache besiegt · Extra-Beute','#ffd680',2);
+ }
+ if(room.spring){
+  const p=g.player; p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));
+  g.createEffect('text',room.cx,room.cy-145,'Quelle befreit · Leben zurück','#74ffbf',2);
+ }
  if(room.type==='elite')g.questDone=true;
  if(room.type==='boss'){
   g.bossDefeated=true;g.hazards=g.hazards.filter(h=>!h.regional);

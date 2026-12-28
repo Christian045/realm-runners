@@ -7,12 +7,12 @@
  <meta name="description" content="Dungeon Reborn – ein Top-down-Roguelite mit Dungeons, Klassen, Loot und Bosskämpfen.">
  <title>Dungeon Reborn</title>
  <link rel="stylesheet" href="./styles.css?v=0.99.8">
- <link rel="stylesheet" href="./ui90.css?v=0.121.0">
+ <link rel="stylesheet" href="./ui90.css?v=0.122.0">
 </head>
 <body>
  <canvas id="gameCanvas" aria-label="Dungeon Reborn Spielfeld"></canvas>
  <div class="game-top">
-  <div class="identity"><span class="sigil">✦</span><span>DUNGEON <b>REBORN</b><small>ALPHA 0.121.0</small></span></div>
+  <div class="identity"><span class="sigil">✦</span><span>DUNGEON <b>REBORN</b><small>ALPHA 0.122.0</small></span></div>
   <div id="hud" class="hud hidden" aria-live="off">
    <div class="hud-stat hp-stat"><i id="portrait90"></i><span class="stat-label">LEBEN</span><span id="hpText">100 / 100</span><div class="hp-track"><div id="hpFill"></div></div></div>
    <div class="hud-stat"><span class="stat-label">DUNGEON</span><strong id="roomText">0 / 9</strong></div>
@@ -21,6 +21,7 @@
   <button id="inventoryBtn" class="mini-button inventory-button hidden" type="button" aria-label="Inventar öffnen">RUCKSACK</button>
   <button id="pauseBtn" class="mini-button hidden" type="button" aria-label="Spiel pausieren">Ⅱ</button>
  </div>
+ <div id="questTip" hidden></div>
  <div id="bossHud" class="boss-hud hidden" role="status" aria-live="off"><div class="boss-header"><span id="bossName">DER SCHLEIMKÖNIG</span><span id="bossPhase">PHASE I</span></div><div class="boss-track"><div id="bossFill"></div></div><div id="bossHint" class="boss-hint">WEICHE DEN MARKIERTEN ANGRIFFEN AUS</div></div>
  <div id="statusHud" class="status-hud hidden" aria-live="off"></div>
  <div id="abilityHud" class="ability-hud hidden" aria-label="Abklingzeiten"><span id="attack90"></span><span id="dashLabel" class="ready">DASH ✓</span><span id="abilityLabel" class="ready">Q · WIRBELSTURM</span></div>
@@ -42,6 +43,6 @@
   </div>
  </section>
  <div id="toast" class="toast hidden" role="status"></div>
- <script type="module" src="./src/main.js?v=0.121.0"></script>
+ <script type="module" src="./src/main.js?v=0.122.0"></script>
 </body>
 </html>

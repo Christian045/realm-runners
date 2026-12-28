@@ -1,10 +1,11 @@
-import {lore} from './relics.js';
-import {regions} from './campaign.js';
-import {level} from './characters.js?v=0.121.0';
-import {extras} from './workshop.js?v=0.121.0';
+import {nextQuest} from './quest-guide.js';
+import {lore} from './relics.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
+import {level} from './characters.js?v=0.122.0';
+import {extras} from './workshop.js?v=0.122.0';
 import {CLASSES} from './data.js?v=0.93.0';
 import {labSample} from './animation-lab.js?v=0.99.8';
-import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.121.0';
+import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.122.0';
 
 const kinds=Object.keys(CLASSES);
 const position=i=>i%3*50+'% '+Math.floor(i/3)*100+'%';
@@ -34,8 +35,8 @@ export function hall(panel,k,heroes,classic,servants,debug){
  }
  const cards=kinds.map(id=>`<button class="pick" data-action="class:${id}" aria-pressed="${k===id}">${face(id)}${name(id)}</button>`).join('');
  const progress=t?.atlas.progress||0;
- const chapter=progress===6?'Portalnetz stabilisiert':(progress+1)+' / 6 · '+regions[progress].name;
- const status=h?`<div class="chapter108"><span>${progress===6?'Endgame':'Kampagne'}</span><strong>${chapter}</strong>
+ const chapter=h?nextQuest(t).title:'';
+ const status=h?`<div class="chapter108"><span>${progress===6?'Abenteuer':'Deine Quest'}</span><strong>${chapter}</strong>
   <div class="fragments108" aria-label="${progress} von 6 Fragmenten">${regions.map(r=>'<i class="'+(r.id<progress?'lit':r.id===progress?'current':'')+'"></i>').join('')}</div></div>`:
   '<div class="heading108">Wähle deine Klasse</div><div class="portraits">'+cards+'</div>';
  panel.innerHTML=`<div class="home108">
@@ -48,10 +49,10 @@ export function hall(panel,k,heroes,classic,servants,debug){
    <div class="actions108">
     ${status}
     ${servants?'<div class="servants108"><span>Begleiter</span>'+servants+'</div>':''}
-    ${h?button('town','Aschenwacht betreten','primary'):''}
+    ${h?button('town','Weiter zur Stadt','primary'):''}
     <div class="account108"></div>
-    ${h?'':button('start','Schnellspiel · Dungeon')}
-    ${button('classic','Weitere Spielmodi  ›','more108')}
+    ${h?'':button('start','Ohne Speichern üben')}
+    ${button('classic','Andere Spielarten  ›','more108')}
    </div>
   </div>
   <nav aria-label="Hauptmenü">${button('comfort','Optionen')}${button('menuTab:stats','Statistik')}${button('sound','Ton')}${debug?button('animationLab','Animationen'):''}</nav>

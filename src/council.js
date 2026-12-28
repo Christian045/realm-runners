@@ -1,4 +1,4 @@
-import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.121.0';
+import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.122.0';
 export function council(card,t,command,refresh,tab){
  const element=(parent,tag,text)=>{
   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
@@ -30,9 +30,11 @@ export function council(card,t,command,refresh,tab){
   });
   return;
  }
+ const future=element(card,'details','');
+ element(future,'summary','Spätere Gebäude');
  for(const key of ['hall',...Object.keys(plans)]){
   const {n,cost,missing,ready}=project(t,key);
-  const row=element(card,'article','');
+  const row=element(key!=='hall'&&missing.length?future:card,'article','');
   element(row,'b',key==='hall'?stages[t.stage]+' → '+(stages[n]||'Voll ausgebaut'):plans[key][0]+' · '+t.levels[key]+'/6');
   if(missing[0]==='Voll ausgebaut')continue;
   const effect=key==='hall'?(n===7?'Doppelte Produktion':'Neue Gebäude und Ausbaustufen'):
@@ -43,11 +45,12 @@ export function council(card,t,command,refresh,tab){
   cost.forEach((v,i)=>{
    if(!v)return;
    const stock=t[['wood','stone','iron','gold'][i]];
-   const badge=element(price,'span',['Holz','Stein','Eisen','Gold'][i]+' '+stock+'/'+v+(stock<v?' (−'+(v-stock)+')':' ✓'));
+   const badge=element(price,'span',['Holz','Stein','Eisen','Gold'][i]+' '+stock+'/'+v+(stock<v?' (fehlen '+(v-stock)+')':' ✓'));
    badge.className=stock<v?'deficit':'enough';
   });
   if(missing.length){element(row,'small',missing.join(' · '));continue}
   const b=element(row,'button',key==='hall'?'Stadt erweitern':n===1?'Bauen':'Ausbauen');
   b.disabled=!ready;b.onclick=()=>run('construct',{key,level:n});
  }
+ card.append(future);future.hidden=future.children.length===1;
 }

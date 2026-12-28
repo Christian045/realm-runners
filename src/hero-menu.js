@@ -1,7 +1,8 @@
+import {accountPanel} from './accounts.js';
 import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.99.8';
 import {appearance} from './atelier.js';
 import {blank,trees} from './discipline.js';
-import {roster,KEY,level,restoreGear} from './characters.js?v=0.121.0';
+import {roster,KEY,level,restoreGear} from './characters.js?v=0.122.0';
 import {CLASSES} from './data.js';
 import {loadProgress} from './progression.js';
 
@@ -57,7 +58,7 @@ export function heroMenu(){
       <div class="nameRow"><input required maxlength="24" placeholder="Name" aria-label="Heldenname" autocomplete="off"><button type="submit">Erstellen</button></div>
      </form>
     </div>
-   </div><output role="alert"></output><details><summary>Spielstände verwalten</summary></details>`;
+   </div><output role="alert"></output><details><summary>Spielstände und Geräte</summary></details>`;
   const find=s=>dialog.querySelector(s);
   find('header button').onclick=()=>dialog.close();
   const add=(parent,label,fn)=>{
@@ -135,24 +136,26 @@ export function heroMenu(){
   if(!state.imported&&localStorage.getItem('realm-runners-roguelite-v1'))add(admin,'Klassischen Fortschritt kopieren',()=>change(()=>{
    const old=loadProgress();book.create('Veteran',old.selectedClass,old);
   }));
-  add(admin,'Exportieren',()=>{
+  accountPanel(admin,book,data=>change(()=>book.restore(data)));
+  add(admin,'Spielstand als Datei speichern',()=>{
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download='Dungeon-Reborn.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   const file=document.createElement('input');file.type='file';file.accept='.json';file.hidden=true;admin.append(file);
-  add(admin,'Importieren',()=>file.click());
+  add(admin,'Datei laden',()=>file.click());
   file.onchange=async()=>{
    const f=file.files[0];if(!f||!confirm('Alle Helden und das Lager aus der Datei wiederherstellen?'))return;
    if(f.size>2000000){dialog.querySelector('output').textContent='Datei zu groß';return}
    const data=await f.text();change(()=>book.restore(data));
   };
   if(book.backup())add(admin,'Sicherung laden',()=>{if(confirm('Vorherigen Speicherstand laden?'))change(()=>book.restore(book.backup()))});
+  dialog.addEventListener('close',()=>admin.replaceChildren(),{once:true});
   dialog.showModal();requestAnimationFrame(frame);
  }
  return {book,progress,hero,open,mount(panel,kind,renderer){
   if(!book)return;
   view=renderer;
   const btn=document.createElement('button');btn.id='heroSlots';
-  btn.textContent=hero?'Charakterauswahl':book.state.heroes.length?'Helden laden oder erstellen':'Helden erstellen';
+  btn.textContent=hero?'Helden und Spielstände':book.state.heroes.length?'Helden laden oder erstellen':'Helden erstellen';
   if(!hero)btn.className='primary';
   btn.onclick=()=>open(kind);panel.querySelector('.account108').append(btn);
   if(hero)renderer.heroStyle=book.active.build;

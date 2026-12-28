@@ -1,21 +1,22 @@
-import {aftermath,sideDone,sideGoals} from './odyssey.js';
-import {lore} from './relics.js';
-import {objective} from './chapters.js?v=0.121.0';
-import {comfort} from './comfort.js?v=0.110.0';
+import {nextQuest,ending,instructions} from './quest-guide.js';
+import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.122.0';
+import {lore} from './relics.js?v=0.122.0';
+import {objective} from './chapters.js?v=0.122.0';
+import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
-import {goals,tasks,rewardText} from './endgame.js';
+import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.121.0';
-import {heroMenu} from './hero-menu.js?v=0.121.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.121.0';
+import {settlement} from './town.js?v=0.122.0';
+import {heroMenu} from './hero-menu.js?v=0.122.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.122.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.110.0';
-import {Game} from './game.js?v=0.121.0';
-import {Renderer} from './render.js?v=0.121.0';
-import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.121.0';
+import {Game} from './game.js?v=0.122.0';
+import {Renderer} from './render.js?v=0.122.0';
+import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.122.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
 import {CHALLENGES,ACHIEVEMENTS,challengeUnlocked} from './motivation.js?v=0.21.0';
@@ -326,8 +327,8 @@ function refreshPanel(){
   const q=game.rift;
   const m=game.journey;
   const report=m?'<p>'+game.region.name+' · '+m.place+' · '+(m.leg+1)+'/6 · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
-   '<p>'+(game.mode!=='victory'?m.goal:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
-   (m.sideActive?'<br>Auftrag · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':'✓ Rückportal nutzen':sideGoals[game.region.id]):'')+'</p>'+
+   '<p>'+(game.mode!=='victory'?instructions[m.kind]:m.region===5&&m.kind==='boss'?ending:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
+   (m.sideActive?'<br>Nebenquest · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':'✓ Rückportal nutzen':sideGoals[game.region.id]):'')+'</p>'+
    '<details class="haul"><summary>Funde ansehen · '+game.lootLog.length+'</summary>'+game.lootLog.map(v=>{
     const old=game.player.equipment[v.item.slot];
     return '<article><strong style="color:'+RARITIES[v.rarity].color+'">'+v.name+' · St. '+v.level+' · '+RARITIES[v.rarity].name+' ('+v.where+')</strong><p>'+v.stats+'</p><p>'+lore(v.item,game.player.equipment)+'</p>'+
@@ -335,8 +336,17 @@ function refreshPanel(){
    }).join('')+'</details>':q?'<p>'+goals[q.goal]+' · Rang '+q.rank+' · '+game.region.name+'</p><p>'+
    (game.mode==='victory'?rewardText(q,q.works):game.mode==='dead'?'Stadt und Rang bleiben erhalten.':q.done?'Rückportal betreten':tasks[q.goal])+'</p>':null;
   if(m?.stock&&game.mode==='victory'){
-   chapter.textContent=m.title;
+   const finished=m.region===5&&m.kind==='boss';
+   chapter.textContent=finished?'Aschenwacht ist gerettet!':m.title;
+   if(finished)title.textContent='Varek ist besiegt!';
+
    const t=heroes.book.state.town;
+   const next=nextQuest(t);
+   if(!next.done){
+    const hint=document.createElement('p');hint.className='nextStep';
+    hint.textContent=!m.region&&!m.step&&!m.leg?'Borin ist zurück! Öffne Quests in der Stadt, um die Schmiede zu bauen.':'Weiter mit „'+next.title+'“ · '+next.hint;
+    panel.append(hint);
+   }
    const gains=[t.wood,t.stone,t.iron,t.atlas.stock[game.region.id]].map((v,i)=>'+'+(v-m.stock[i])+' '+['Holz','Stein','Eisen',game.region.material][i]);
    panel.querySelector('p').textContent=(m.leg===5?'Kapitel':'Etappe')+' abgeschlossen · '+gains.join(' · ');
   }
@@ -442,6 +452,19 @@ function updateHud(){
  $('hpText').textContent=hud.hp+' / '+hud.maxHp+(hud.shield?'  ◈ '+Math.ceil(hud.shield):'');
  hudExtras(game.player);
  $('hpFill').style.width=Math.max(0,hud.hp/hud.maxHp*100)+'%';
+ const tip=$('questTip');
+ tip.hidden=!(game.journey&&game.mode==='playing'&&!game.getActiveBoss());
+ if(!tip.hidden){
+  const r=game.dungeon.roomAt(p.x,p.y);
+  const msg=game.exitPortal?'Geh kurz vom lila Tor weg und dann hinein.':
+   r?.called&&!r.cleared?'Stell dich in den leuchtenden Kreis.':
+   r?.task&&!r.cleared?instructions[r.task]:
+   !game.journey.region&&!game.journey.leg&&!game.journey.step&&game.enemies.some(e=>e.hp>0)?(p.kind==='alchemist'?'Ziele mit der Maus oder dem rechten Stick. Lass los, um zu werfen.':'Halte die linke Maustaste oder ziehe den rechten Stick zum Angreifen.'):
+   !game.journey.region&&!game.journey.leg&&!game.journey.step&&game.clearCount===1?'Weiche mit Shift oder dem Pfeilknopf aus. Vermeide die roten Flächen.':
+   !game.journey.region&&!game.journey.leg&&!game.journey.step&&!game.clearCount?'Folge der goldenen Linie. Bewege dich mit den Pfeiltasten oder dem linken Stick.':
+   'Gold zeigt den Weg · ★ Schatz · + Leben';
+  if(tip.textContent!==msg)tip.textContent=msg;
+ }
  $('roomText').textContent=game.journey?(game.exitPortal?'Rückportal':objective(game).text):(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
  if(game.rift){
   const q=game.rift;
@@ -484,7 +507,7 @@ function updateHud(){
  $('bossHud').classList.toggle('hidden',!boss||game.mode!=='playing');
  if(boss){
   $('bossName').textContent=boss.name;
-  $('bossHud').classList.toggle('final90',game.tower&&hud.floor===10);
+  $('bossHud').classList.toggle('final90',game.tower&&hud.floor===10||game.journey?.region===5&&game.journey.kind==='boss');
   $('bossFill').style.width=(100*boss.hp/boss.maxHp)+'%';
   $('bossPhase').textContent=boss.phase===3?'PHASE III · LETZTER ZORN':boss.phase===2?'PHASE II · ENTFESSELT':'PHASE I';
   $('bossHud').classList.toggle('enraged',boss.phase===2);

@@ -1,7 +1,7 @@
-import {lore} from './relics.js';
-import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.121.0';
-import {slots,tiers,traits,recipes,extras,format} from './workshop.js?v=0.121.0';
-import {stages} from './economy.js?v=0.121.0';
+import {lore} from './relics.js?v=0.122.0';
+import {RARITIES,itemStats,itemValue,describeStats} from './loot.js?v=0.122.0';
+import {slots,tiers,traits,recipes,extras,format} from './workshop.js?v=0.122.0';
+import {stages} from './economy.js?v=0.122.0';
 
 export function armory(book,finish){
  const dialog=document.createElement('dialog');
@@ -27,6 +27,7 @@ export function armory(book,finish){
  const header=add(dialog,'header');
  button(header,'Schließen',()=>dialog.close());
  add(header,'strong','Werkbank & Ausrüstung');
+ add(dialog,'small','Wähle einen Gegenstand. ✓ heißt angelegt. Ein Schloss schützt vor dem Verkauf.');
  const balance=add(dialog,'p'),filters=add(dialog,'nav');
  const source=select(filters,'Aufbewahrung',{bag:'Rucksack',stash:'Lager',worn:'Angelegt'},'bag');
  const slot=select(filters,'Platz',{'':'Alle Plätze',...slots},'');

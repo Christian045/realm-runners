@@ -417,3 +417,19 @@
  #town>header{padding-block:3px}
  #town>footer button{min-height:34px}
 }
+
+#town>header button{width:auto;min-width:68px;min-height:36px;font:600 13px system-ui;padding:5px 10px;border-radius:20px}
+#town>p,.nextStep{color:#ffdc91}
+#town section details{margin:8px 0;padding:6px 12px;background:#0a1a23;border:1px solid #375154;border-radius:7px}
+#town section summary,#heroBook summary,#armory summary{padding:9px 0;cursor:pointer;color:#abebdd;font-weight:600}
+#town section button.nextQuest{background:#ffdc91;color:#192028;min-height:44px}
+#town section p,#heroBook p,#comfort p,#armory p{line-height:1.45}
+#town section button,#heroBook button,#comfort button,#armory button{min-height:36px}
+#town section button:disabled{opacity:.62}
+#town section h3{margin:14px 0 6px}
+#overlay#overlay.hall90 .home108 button.primary{font:600 17px Georgia;min-height:44px;padding:8px 14px}
+#overlay#overlay.hall90 .home108 nav{margin-top:12px}
+#questTip{position:fixed;z-index:4;top:82px;left:15px;pointer-events:none;max-width:min(36vw,350px);padding:7px 12px;font:600 13px/1.35 system-ui;color:#ffe8b1;background:#0b1826df;border-left:3px solid #ffc268}
+body:has(#town[open]) #questTip,body:has(#overlay:not(.hidden)) #questTip{display:none}
+@media(max-width:700px){#questTip{top:64px;left:6px;font-size:11px;max-width:49vw}}
+@media(max-height:470px){#questTip{display:none}}

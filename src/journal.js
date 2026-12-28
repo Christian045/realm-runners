@@ -1,7 +1,8 @@
-import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.121.0';
-import {regions} from './campaign.js';
-import {chapter} from './chapters.js?v=0.121.0';
-import {names,plans,rate} from './economy.js?v=0.121.0';
+import {nextQuest,lesson,instructions} from './quest-guide.js';
+import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
+import {chapter} from './chapters.js?v=0.122.0';
+import {names,plans,rate} from './economy.js?v=0.122.0';
 export const grants=[
  ['Lichtung des Lebens','Wunschbrunnen','+2 LP'],
  ['Leuchtfeuer','Leuchtturm','+3 Tempo'],
@@ -35,18 +36,32 @@ export function journal(s,t,line,button,command,show,h){
   });
   button('Stadtausbau',()=>show({id:'hall',name:'Rathaus'}));
  }else{
-  line(a.progress===6&&a.replay==null?'Alle sechs Fragmente geborgen':'Akt '+(i+1)+' · '+regions[i].name+' · '+m.title,'h3');
-  line(timeLabel(a));line(m.story);line(m.place+' · '+m.goal,'b');
-  button('Vor das aktuelle Tor reisen',()=>show({id:'guide',name:'Portalhalle'}));
+  const q=nextQuest(t),tip=lesson(t,h);
+  line(q.done?'Geschafft!':'Hauptquest · '+q.title,'h3');
+  line(q.story);
+  if(!q.done){
+   line(q.hint,'b');
+   line(instructions[m.kind]+' Sichere '+m.need+' Räume. Geh danach durch das lila Tor.');
+   button('Zum richtigen Tor',()=>show({id:'guide',name:'Portalhalle'})).className='nextQuest';
+  }
+  if(tip){
+   line('Lernen · '+tip[0],'h3');line(tip[1]);
+   if(tip[2]!=='guide')button('Zeig mir den Ort',()=>show({id:'learn',site:tip[2],name:tip[0]}));
+  }
+  line(timeLabel(a),'small');
   if(a.progress===6){
    if(a.replay==null)button('Chronik neu spielen · Fortschritt behalten',()=>{command('replay');show(s)});
-   button('Dimensionsportal & Ruhmeshalle',()=>show({id:'ranks',name:'Rangaufträge'}));
+   button('Dimensionsportal & Ruhmeshalle',()=>show({id:'ranks',name:'Rangprüfungen'}));
   }
+  line('Nebenquests · freiwillig','h3');
   for(let j=0;j<=Math.min(a.progress,5);j++){
    const r=regions[j],v=a.errands[j];
-   line(r.name+' · '+acts[j].side,'h3');
-   line(v===3?acts[j].epilogue:sideGoals[j]+' Kehre durch das Rückportal zurück. Lohn · 6 Splitter und 2 × '+r.material+'.');
-   button(['Auftrag annehmen','Angenommen','Belohnung abholen','✓ Abgeschlossen'][v],()=>{command('errand',j);show(s)}).disabled=v===1||v===3;
+   const group=line('','details');
+   group.open=j===i||v===2;
+   group.append(line(r.name+' · '+acts[j].side+(v===3?' ✓':v===2?' · Belohnung':''),'summary'));
+   group.append(line(v===3?acts[j].epilogue:sideGoals[j]+' Kehre durch das Rückportal zurück. Lohn · 6 Splitter und 2 × '+r.material+'.'));
+   const take=button(['Quest starten','Quest läuft','Belohnung abholen','✓ Geschafft'][v],()=>{command('errand',j);show(s)});
+   take.disabled=v===1||v===3;group.append(take);
    if(a.choices[j]!=null)line('Dein Bündnis · '+(a.choices[j]?acts[j].yieldName:acts[j].shield));
   }
   line(h.name+' · '+h.shards+' Splitter');

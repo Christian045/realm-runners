@@ -66,6 +66,13 @@ export function prepareRoute(g){
   const room=fights[Math.floor((j+.5)*fights.length/m.marks)];
   room.task=m.kind;room.roomLabel={guard:'BASTION',rescue:'GEFANGENE',seal:'SIEGEL',hunt:'HAUPTMANN'}[m.kind];
  }
+ if(m.leg||m.step||m.region){
+  const optional=fights.filter(r=>!r.task&&!r.cache&&r.links.length===1);
+  const hoard=optional.pop();
+  if(hoard){hoard.hoard=true;hoard.roomLabel='SCHATZWACHE'}
+  const spring=fights.find(r=>!r.task&&!r.hoard&&!r.cache&&r.encounterTier>=1);
+  if(spring){spring.spring=true;spring.roomLabel='HEILQUELLE'}
+ }
  for(const room of rooms){
   room.discovered=true;
   if(room.type==='elite'&&m.kind==='warden')room.champion=acts[m.region].warden;
@@ -75,7 +82,7 @@ export function prepareRoute(g){
 export function tuneRoute(g,e,room){
  const m=g.journey;if(!m)return;
  const mode=modes[m.mode],champion=room.champion&&e.elite;
- e.hp=e.maxHp=Math.ceil(e.maxHp*mode.hp*(1+m.region*.045)*(champion?1.9:1));
+ e.hp=e.maxHp=Math.ceil(e.maxHp*(g.expedition?.healthScale??1)*mode.hp*(1+m.region*.045)*(champion?1.9:1));
  e.damage*=mode.damage*(1+m.region*.035)*(g.player.kind==='warrior'?.84:1);
  if(champion){
   e.champion=room.champion;e.ringTimer=2;

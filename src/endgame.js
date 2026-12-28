@@ -1,4 +1,4 @@
-import {regions,depart} from './campaign.js';
+import {regions,depart} from './campaign.js?v=0.122.0';
 import {CLASSES} from './data.js';
 export const goals=['Bossprüfung','Kopfgeld','Expedition','Stadtverteidigung'];
 export const tasks=['Besiege den Gebietsboss','Räume die Elitekammer','Räume drei Kampf-, Elite- oder Bosskammern','Verteidige den Vorposten in der Elitekammer gegen drei Wellen'];

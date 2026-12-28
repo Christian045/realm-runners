@@ -1,15 +1,15 @@
-import {initChronicle,checkpoint,legOf} from './odyssey.js?v=0.121.0';
-import {normalizeRifts,launch,build,settle} from './endgame.js';
-import {campaign,depart,rescue,constructPlan} from './campaign.js';
-import {economy,produce,construct,assign} from './economy.js?v=0.121.0';
-import {ITEM_BASES} from './loot.js?v=0.121.0';
+import {initChronicle,checkpoint,legOf} from './odyssey.js?v=0.122.0';
+import {normalizeRifts,launch,build,settle} from './endgame.js?v=0.122.0';
+import {campaign,depart,rescue,constructPlan} from './campaign.js?v=0.122.0';
+import {economy,produce,construct,assign} from './economy.js?v=0.122.0';
+import {ITEM_BASES} from './loot.js?v=0.122.0';
 
 export const sites=[
  {id:'chest',name:'Lagertruhe',x:119,y:160},
  {id:'portal',name:'Portalhalle',x:360,y:137},
  {id:'market',name:'Händler',x:597,y:160},
  {id:'fire',name:'Lagerfeuer',x:360,y:310},
- {id:'board',name:'Auftragsbrett',x:587,y:353},
+ {id:'board',name:'Questtafel',x:587,y:353},
  {id:'hall',name:'Rathaus',x:125,y:353}
 ];
 export function walkable(x,y){
@@ -96,11 +96,11 @@ export function townAction(profile,action,id,now=Date.now()){
   if(t.atlas.progress!==6||t.atlas.replay!=null)throw Error('Chronik bereits aktiv.');
   t.atlas.replay=0;return;
  case 'errand':{
-  if(!Number.isInteger(id)||id<0||id>Math.min(5,t.atlas.progress))throw Error('Auftrag gesperrt.');
+  if(!Number.isInteger(id)||id<0||id>Math.min(5,t.atlas.progress))throw Error('Quest noch gesperrt.');
   const state=t.atlas.errands[id];
   if(state===0)t.atlas.errands[id]=1;
   else if(state===2){t.atlas.errands[id]=3;t.atlas.stock[id]+=2;h.shards+=6}
-  else throw Error('Auftrag nicht verfügbar.');
+  else throw Error('Quest nicht verfügbar.');
   return;
  }
  case 'patron':{

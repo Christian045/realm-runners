@@ -1,5 +1,5 @@
-import {regions} from './campaign.js';
-import {goals,tasks,modifiers,works,payout,rewardText} from './endgame.js';
+import {regions} from './campaign.js?v=0.122.0';
+import {goals,tasks,modifiers,works,payout,rewardText} from './endgame.js?v=0.122.0';
 import {CLASSES} from './data.js';
 import {ENEMY_NAMES} from './statistics.js';
 
@@ -13,7 +13,7 @@ export function riftMenu({t,h,line,button,start,construct}){
   return s;
  };
  const region=select('Region',regions.map(r=>r.name));
- const goal=select('Auftrag',goals);
+ const goal=select('Ziel',goals);
  const rank=select('Rang',Array.from({length:a.rank},(_,i)=>String(i+1)),a.rank-1);
  const first=select('Widerstand',['Standard',modifiers[0][0],modifiers[1][0]]);
  const second=select('Offensive',['Standard',modifiers[2][0],modifiers[3][0]]);

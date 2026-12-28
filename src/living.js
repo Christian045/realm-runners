@@ -1,5 +1,5 @@
-import {names,plans} from './economy.js?v=0.121.0';
-import {regions} from './campaign.js';
+import {names,plans} from './economy.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
 
 const people=[
  ['Fenja','Läuferin','Ich bin den Pfad dreimal gelaufen. Die Abdrücke gehen in den Wald, aber keine kommen zurück.','Was hast du gesehen?','Blaue Funken auf den Steinen. Sobald alle Ziele erfüllt sind, taucht dort dein Rückweg auf.'],

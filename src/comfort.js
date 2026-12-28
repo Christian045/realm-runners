@@ -31,7 +31,7 @@ export function comfort({game,input,audio,renderer,heroes,town}){
    b.onclick=async()=>{try{await fn(b)}catch(e){message.textContent=e.message}};
    return b;
   }
-  add(head,'strong',service||'Dungeon Reborn');button(head,'Schließen',()=>d.close());
+  add(head,'strong',service||'Einstellungen');button(head,'Schließen',()=>d.close());
   function tab(name,draw){
    return button(nav,name,b=>{
     for(const n of nav.children)n.setAttribute('aria-pressed',String(n===b));
@@ -48,7 +48,7 @@ export function comfort({game,input,audio,renderer,heroes,town}){
    const volume=select('Lautstärke',[0,25,50,75,100],n=>n+' %',v.volume);
    const cap=select('Bildlimit',[30,60,120],n=>n+' FPS',v.cap);
    const quiet=select('Effekte',[0,1],n=>n?'Weniger Partikel, kein Beben':'Normal',+v.quiet);
-   add(page,'h3','Tasten im Dungeon');
+   add(page,'h3','So steuerst du deinen Helden');
    const keys=Object.entries(actions).map(([k,name])=>[k,select(name,available,label,v.keys[k])]);
    add(page,'p','Pfeile, Shift, E und J bleiben zusätzlich verfügbar. Escape pausiert.');
    button(page,'Speichern',()=>{

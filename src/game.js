@@ -1,10 +1,11 @@
-import {hitPower,dashPower,trophy,regional} from './relics.js?v=0.121.0';
-import {describeStats,itemValue} from './loot.js?v=0.121.0';
-import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.121.0';
-import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.121.0';
-import {begin,tune,advance,result} from './endgame.js';
-import {regions,pattern,prepareRegion,applyPlans} from './campaign.js';
-import {rollGear} from './workshop.js?v=0.121.0';
+import {expeditionPlan,spawnParty} from './expedition.js';
+import {hitPower,dashPower,trophy,regional} from './relics.js?v=0.122.0';
+import {describeStats,itemValue} from './loot.js?v=0.122.0';
+import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.122.0';
+import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.122.0';
+import {begin,tune,advance,result} from './endgame.js?v=0.122.0';
+import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.122.0';
+import {rollGear} from './workshop.js?v=0.122.0';
 import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
 import {breakNearby} from './scenery.js?v=0.81.1';
@@ -21,12 +22,12 @@ import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
-import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.121.0';
+import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.122.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
 import {createWardenState} from './warden.js?v=0.25.0';
-import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.121.0';
+import {generateItem,equipItem,applyTalents,buyTalent} from './loot.js?v=0.122.0';
 import {hasAffix,onDash,beforeHit,afterHit,onHurt,onKill,statusTick} from './affixes.js?v=0.21.0';
 import {CHALLENGES,challengeUnlocked,applyRunChallenge,enemyExtraCount,challengeScale,challengeReward,awardAchievements} from './motivation.js?v=0.21.0';
 import {validSpecialization,specializationUnlocked,applySpecialization} from './specializations.js?v=0.84.0';
@@ -204,6 +205,7 @@ export class Game {
   return item;
  }
  start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[],contract=null,mission=null){
+  this.expedition=mission?expeditionPlan(seed,mission.party??[{id:'local',kind}]):null;
   this.journey=mission?{...chapter(regionId,mission.step,mission.leg,mission.mode),stock:mission.stock,sideActive:mission.sideActive,recycle:mission.recycle??0}:null;
   this.lootLog=[];this.rift=begin(contract);
   this.region=forestId?regions[regionId]:null;this.questDone=false;
@@ -214,7 +216,7 @@ export class Game {
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
   this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region});this.random=seeded(seed^0xa5b4c382);
   if(this.region)prepareRegion(this.dungeon,this.region);
-  if(this.journey)prepareChapter(this);
+  if(this.journey){this.spawns=spawnParty(this.expedition,this.dungeon);prepareChapter(this)}else this.spawns=[];
   if(this.rift){
    for(const room of this.dungeon.rooms){
     if(room.type==='combat'&&this.rift.goal===2)room.discovered=true;
@@ -224,7 +226,8 @@ export class Game {
   }
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')this.dungeon.rooms[id].discovered=true;
   const base=CLASSES[kind],bonus=this.progress.upgrades;
-  this.player={x:this.dungeon.start.x,y:this.dungeon.start.y,radius:14,kind,
+  const spawn=this.spawns[0]??this.dungeon.start;
+  this.player={x:spawn.x,y:spawn.y,radius:14,kind,
    maxHp:base.hp+bonus.vitality*12,hp:base.hp+bonus.vitality*12,
    speed:base.speed,damage:base.damage*(1+bonus.strength*.08),attackDelay:base.cooldown,
    reach:base.range,crit:0,leech:0,guard:0,dashTimer:0,dashCooldown:0,
@@ -295,6 +298,10 @@ export class Game {
   const localX=this.player.x/TILE-room.gx*ROOM_W;
   const localY=this.player.y/TILE-room.gy*ROOM_H;
   if(localX<2.8||localX>ROOM_W-2.8||localY<2.8||localY>ROOM_H-2.8)return;
+  if(room.type==='boss'&&this.journey?.region===5&&this.dungeon.rooms.filter(v=>v.type==='combat'&&v.cleared).length<this.journey.need){
+   if(!room.warned){this.createEffect('text',room.cx,room.cy-70,'Vareks Siegel · Folge erst der Goldspur','#ffd277',3);room.warned=true}
+   return;
+  }
   room.visited=true;room.discovered=true;
   if(Object.values(this.player.equipment||{}).some(i=>i?.rarity==='mythic'))
    this.player.shield=Math.max(15,this.player.shield||0);
@@ -354,6 +361,7 @@ export class Game {
  }
  spawnRoom(room){
   const boss=room.type==='boss';
+  if(room.spring)this.createEffect('text',room.cx,room.cy-150,'Befreie die Quelle für 30 % Leben','#74ffbf',2);
   if(room.hoard)this.createEffect('text',room.cx,room.cy-150,'Schatzwache · Bonusbeute','#ffe58c',2);
   const eliteRoom=room.task==='hunt'||room.hoard||room.type==='elite';
   const plan=this.tower?towerEncounterPlan(this.floorDepth,room.type,this.random()):null;

@@ -1,7 +1,7 @@
 import {ITEM_SETS,setPieces} from './buildcraft.js';
-import {generateItem} from './loot.js?v=0.121.0';
-import {enrich} from './workshop.js?v=0.121.0';
-import {regions} from './campaign.js';
+import {generateItem} from './loot.js?v=0.122.0';
+import {enrich} from './workshop.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
 
 export const relics=[
  ['Dornenschwur','Jeder fünfte Treffer gibt 8 Schild.','hp',6,'LP','bastion'],

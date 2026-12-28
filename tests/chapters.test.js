@@ -48,6 +48,10 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   assert.equal(g.dungeon.rooms.some(r=>r.type==='boss'),step===2&&leg===5);
   const rooms=g.dungeon.rooms.filter(r=>r.type==='combat');
   if(step&&leg===5)rooms.unshift(g.dungeon.rooms.find(r=>r.type===(step===1?'elite':'boss')));
+  if(n===107){
+   const b=rooms.shift();Object.assign(g.player,{x:b.cx,y:b.cy});g.entrance(b);
+   assert.equal(b.visited,false);assert.equal(g.getActiveBoss(),null);rooms.push(b);
+  }
   if(!step&&!leg){
    const chest=g.dungeon.rooms.find(r=>r.type==='treasure');
    Object.assign(g.player,{x:chest.cx,y:chest.cy});g.entrance(chest);g.selectUpgrade(g.upgradeChoices[0].id);
@@ -71,7 +75,7 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
    }
    assert.ok(room.cleared);
    if(room.type==='boss'){
-    assert.ok(!g.exitPortal);assert.ok(g.loot.some(d=>d.item?.slot===g.journey.target)||g.player.inventory.some(d=>d.slot===g.journey.target));
+    assert.equal(!!g.exitPortal,n===107);assert.ok(g.loot.some(d=>d.item?.slot===g.journey.target)||g.player.inventory.some(d=>d.slot===g.journey.target));
    }
    if(g.exitPortal)break;
   }

@@ -1,11 +1,11 @@
 import {editSet,validateSets} from './loadouts.js';
-import {validateGear,work,slots,tiers} from './workshop.js?v=0.121.0';
+import {validateGear,work,slots,tiers} from './workshop.js?v=0.122.0';
 import {validateBuild,attach,blank} from './discipline.js';
-import {produce} from './economy.js?v=0.121.0';
-import {normalizeTown,townAction,award} from './settlement.js?v=0.121.0';
+import {produce} from './economy.js?v=0.122.0';
+import {normalizeTown,townAction,award} from './settlement.js?v=0.122.0';
 import {CLASSES} from './data.js';
 import {defaultProgress,normalizeProgress} from './progression.js';
-import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.121.0';
+import {ITEM_BASES,RARITIES,equipItem} from './loot.js?v=0.122.0';
 import {AFFIXES} from './affixes.js';
 import {ITEM_SETS} from './buildcraft.js';
 

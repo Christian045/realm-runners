@@ -1,8 +1,9 @@
-import {sideGoals,timeLabel,acts,modes,enemyLabels,legOf} from './odyssey.js?v=0.121.0';
-import {weaponName,relics} from './relics.js?v=0.121.0';
-import {regions,costs} from './campaign.js';
-import {chapter} from './chapters.js?v=0.121.0';
-import {slots} from './workshop.js?v=0.121.0';
+import {instructions} from './quest-guide.js';
+import {sideGoals,timeLabel,acts,modes,enemyLabels,legOf} from './odyssey.js?v=0.122.0';
+import {weaponName,relics} from './relics.js?v=0.122.0';
+import {regions,costs} from './campaign.js?v=0.122.0';
+import {chapter} from './chapters.js?v=0.122.0';
+import {slots} from './workshop.js?v=0.122.0';
 
 export function portal({card,t,h,line,button,select,start,build,tab}){
  const a=t.atlas,guide=a.replay==null?null:Math.floor(a.replay/3);
@@ -28,19 +29,26 @@ export function portal({card,t,h,line,button,select,start,build,tab}){
  const act=acts[i];
  const banner=line('','div');banner.className='vista v'+i;
  const title=document.createElement('strong');title.textContent='Akt '+(i+1)+' · '+m.place+' · Etappe '+(leg+1)+'/6';banner.append(title);
- line(m.story);line(m.goal+' · '+m.size+' Räume','b');
- line('Gegner · '+enemyLabels[i]+' · '+act.warden+' · '+r.boss);
+ line(m.story);
+ line(instructions[m.kind]+' Sichere '+m.need+' Räume.','b');
+ line('Folge der goldenen Linie auf der Karte. Das lila Tor bringt dich zurück.');
+ const info=line('','details');
+ info.append(line('Gegner, Beute und Schwierigkeit','summary'));
+ const detail=(...args)=>{const el=line(...args);info.append(el);return el};
+ detail('★ Schatzwache für extra Beute · + Heilquelle für Leben');
+ detail(m.goal+' · '+m.size+' Räume');
+ detail('Gegner · '+enemyLabels[i]+' · '+act.warden+' · '+r.boss);
  if(!cleared)line('Geschichte · Besiege '+r.boss+', um die höheren Schwierigkeiten dieser Welt freizuschalten.','b');
  const choices=cleared?line('','nav'):null;
  if(cleared)for(const [j,v] of modes.entries()){
   const b=button(v.name,()=>select({region:i,step,mode:j,choice:tab.choice}));
   b.setAttribute('aria-pressed',mode===j);choices.append(b);
  }
- line('Schwierigkeit · '+Math.round(modes[mode].hp*100)+' % LP · '+Math.round(modes[mode].damage*100)+' % Schaden'+(mode===2?' · +1 Beutestufe bis Stufe 11':''));
- line('Rückportal · '+m.gold+' Gold + bis zu 22 Münzen'+(leg===5?' · '+(step===2?2:1)+' × '+r.material:'')+' · 3 Holz, 2 Stein und 1 Eisen je Raum');
- if(m.kind!=='boss')line('Etappenbeute ab Selten · '+r.material+' · '+relics[i].bonus);
- line('Boss · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch');
- line('Zusätzlich beim Boss · '+weaponName(i,h.kind)+' · '+relics[i].power,'b').className='myth';
+ detail('Schwierigkeit · '+Math.round(modes[mode].hp*100)+' % LP · '+Math.round(modes[mode].damage*100)+' % Schaden'+(mode===2?' · +1 Beutestufe bis Stufe 11':''));
+ detail('Rückportal · '+m.gold+' Gold + bis zu 22 Münzen'+(leg===5?' · '+(step===2?2:1)+' × '+r.material:'')+' · 3 Holz, 2 Stein und 1 Eisen je Raum');
+ if(m.kind!=='boss')detail('Etappenbeute ab Selten · '+r.material+' · '+relics[i].bonus);
+ detail('Boss · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch');
+ detail('Zusätzlich beim Boss · '+weaponName(i,h.kind)+' · '+relics[i].power,'b').className='myth';
  if(a.errands[i]===2)line('Belohnung im Reisetagebuch abholen.');
  if(a.errands[i]===1)line('Nebenquest · '+act.side+' · '+sideGoals[i]);
  if(i===0&&step===0&&!t.smith)line('Borin bringt 20 Holz, 12 Stein und 9 Eisen für die Schmiede mit.');
@@ -54,7 +62,8 @@ export function portal({card,t,h,line,button,select,start,build,tab}){
  if(a.choices[i]!=null)line('Bündnis · '+(a.choices[i]?act.yieldName+' · +2 Eisen':act.shield+' · +6 LP'));
   const b=button((i?r.name:'Wald')+' betreten',()=>start(i,step,leg,mode,choice));b.className='embark';b.disabled=step===2&&choice==null;
   if(t.meal)line('Eintopf eingepackt · +15 LP');
- line(r.boss+' · '+(cleared?r.story:'Rettung · '+r.npc));
+ detail(r.boss+' · '+(cleared?r.story:'Rettung · '+r.npc));
+ if(!cleared)return;
  line((a.built.includes(i)?'✓ ':'')+r.plan+' · '+r.bonus+' auf Portalreisen','b');
  if(!a.built.includes(i)){
   const price=costs(i);

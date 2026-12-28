@@ -5,7 +5,7 @@ export const regions=[
  ['Verseuchte Sümpfe','Moderherz','Alchemistin','Mondkraut','Kräutergarten','+1 % Lebensraub','flooded','#d3ea62','Sporenring','Der Nebel stammt aus einer zerbrochenen Rune im Eis.','Gegengift'],
  ['Frostgebirge','Frostwächter','Runenmeister','Eiskristall','Frostpfad','+8 Tempo','flooded','#83e7ff','Eiskreuz','Das Siegel trägt das Wappen der Kathedrale. Jemand öffnete es von innen.','Runentafel'],
  ['Gefallene Kathedrale','Siegelhüter','Gelehrte','Seelenessenz','Reliquiar','+3 % Schutz','crypt','#ffdf96','Siegelkreis','Der Rat wollte alle Portale zugleich öffnen. Der Kern zerbrach unter der Last.','Chronik'],
- ['Abgrund','Bruchkern','Portalhüterin','Bruchsplitter','Portalanker','+4 % Krit','fungal','#dc96ff','Bruchspirale','Sechs Fragmente halten den Bruch stabil. Aschenwacht ist frei. Alle Wege bleiben offen.','Ankerstein']
+ ['Abgrund','Varek, König des Bruchs','Portalhüterin','Bruchsplitter','Portalanker','+4 % Krit','fungal','#dc96ff','Bruchspirale','Varek ist besiegt. Alle sechs Splitter sind wieder vereint. Aschenwacht ist frei.','Ankerstein']
 ].map(([name,boss,npc,material,plan,bonus,biome,color,attack,story,quest],id)=>({id,name,boss,npc,material,plan,bonus,biome,color,attack,story,quest}));
 const check=(ok,message='Ungültiger Portalstand')=>{if(!ok)throw Error(message)};
 export function campaign(t){
@@ -70,6 +70,21 @@ export function pattern(game,e,dt){
   const x=p.x+dx,y=p.y+dy,time=1.55+delay;
   if(game.dungeon.canMove(x,y,5))game.hazards.push({x,y,radius,time,maxTime:time,damage:12+2*r.id,color:r.color,regional:true});
  };
+ if(r.id===5&&game.journey?.kind==='boss'){
+  // The boss alternates expanding rings with a rotating cross. Leave two escape lanes.
+  const rage=e.hp<=e.maxHp*.35;
+  b.cast=(b.cast||0)+1;
+  b.pulse=rage?3.5:4.7;
+  const ring=b.cast%2===1;
+  for(let j=0;j<(ring?10:4);j++){
+   if(ring&&j%5===b.cast%5)continue;
+   const a=j*2*Math.PI/(ring?10:4)+b.cast*.35;
+   for(const radius of (ring?[110]:[64,128,192]))mark(Math.cos(a)*radius,Math.sin(a)*radius,32,radius/300);
+  }
+  if(rage||!ring)mark(0,0,42);
+  game.createEffect('text',p.x,p.y-78,ring?(rage?'Durch die Lücke!':'Bleib in der Mitte!'):'Raus aus dem Kreuz!',r.color,1.3);
+  return;
+ }
  mark(0,0,r.id===1?80:47);
  for(let j=0;j<[2,2,6,4,6,7][r.id];j++){
   const angle=j*Math.PI/[1,1,3,2,3,3][r.id]+(r.id===1?Math.PI/2:0);

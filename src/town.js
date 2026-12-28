@@ -1,19 +1,20 @@
-import {journal} from './journal.js?v=0.121.0';
-import {border,camera,origin,exterior,districtAt,landscape,links,weather,worldPoint} from './districts.js?v=0.121.0';
-import {outside} from './quarter.js?v=0.121.0';
-import {innArt} from './inn.js?v=0.121.0';
-import {regions} from './campaign.js';
-import {places,gates,free,districts,bridge} from './quarter.js?v=0.121.0';
+import {nextQuest} from './quest-guide.js';
+import {journal} from './journal.js?v=0.122.0';
+import {border,camera,origin,exterior,districtAt,landscape,links,weather,worldPoint} from './districts.js?v=0.122.0';
+import {outside} from './quarter.js?v=0.122.0';
+import {innArt} from './inn.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.122.0';
+import {places,gates,free,districts,bridge} from './quarter.js?v=0.122.0';
 import {atelier} from './atelier.js';
-import {riftMenu} from './rift-menu.js';
-import {daylight,residents,life,tavern} from './living.js?v=0.121.0';
-import {portal} from './portal.js?v=0.121.0';
-import {armory} from './armory.js?v=0.121.0';
-import {council} from './council.js?v=0.121.0';
-import {stages} from './economy.js?v=0.121.0';
+import {riftMenu} from './rift-menu.js?v=0.122.0';
+import {daylight,residents,life,tavern} from './living.js?v=0.122.0';
+import {portal} from './portal.js?v=0.122.0';
+import {armory} from './armory.js?v=0.122.0';
+import {council} from './council.js?v=0.122.0';
+import {stages} from './economy.js?v=0.122.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.121.0';
+import {townArt,labels} from './town-art.js?v=0.122.0';
 
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -33,7 +34,7 @@ export function route(p,x,y,area=0){
 export function settlement(heroes,game,renderer,input){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
- ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button>Hauptmenü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="quests">Aufträge</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
+ ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button aria-label="Hauptmenü" title="Hauptmenü">☰ Menü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="quests">Quests</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
  document.body.append(ui);
  const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
  const painter=Object.create(renderer);painter.ctx=ctx;
@@ -50,13 +51,10 @@ export function settlement(heroes,game,renderer,input){
    const sym=document.createElement('i');sym.setAttribute('aria-hidden','true');sym.className='material mat'+i;el.prepend(sym);
    const val=document.createElement('b');val.textContent=t[['wood','stone','iron','gold'][i]].toLocaleString('de-DE');el.append(val);return el;
   }));
-  ui.querySelector('p').textContent=area===5?'Berühre ein Tor für Welt, Gegner und Beute. Graue Siegel zeigen gesperrte Wege.':
-   area===6?'Handwerk · Weise Bewohner zu oder verbessere Waffen an der Esse. Im Westen liegt die Gilde.':
-   area===3?'Wohnhof · Hier entstehen deine Wohnhäuser. Im Osten liegt der Hafen.':
-   area===4?'Hafen · Das Kontor handelt mit Rohstoffen. Die Fähre bringt dich zurück.':
-   area===2?'Zur goldenen Laterne · Hol dir Proviant am Tresen oder triff deine Helden am Stammtisch.':area?'Taverne im Südosten · Über die Ostbrücke geht es zum Handwerk.':
-   !t.smith?'Portalhalle im Norden · Auftragsbrett im Südosten · Südbrücke zum Wohnhof.':
-   !t.forge?'Borin ist zurück. Baue seine Schmiede im Südosten.':t.atlas.progress===6?'Portalhalle · Alle Regionen und Rangaufträge offen.':'Portalhalle · Kapitel '+(1+t.atlas.progress*3+t.atlas.step)+'/18 · Schmiede im Handwerkerviertel · Südbrücke zum Wohnhof.';
+  const q=nextQuest(t);
+  ui.querySelector('p').textContent=area===2?'Tippe auf den Tresen für Proviant. Der Eintopf gibt dir mehr Leben.':
+   area===5?(q.done?q.hint:'Dein Ziel · '+q.hint+' · Tippe auf das Tor.'):
+   '✦ '+q.title+' · '+q.hint;
  };
  function command(action,id){
   book.town(action,id);update();
@@ -74,7 +72,7 @@ export function settlement(heroes,game,renderer,input){
  }
  function cross(){moveTo(...[[1,150,243],[4,240,217],[1,556,384],[0,240,380],[3,605,240],[0,360,182],[1,619,246]][area])}
  ui.querySelector('#crossing').onclick=cross;
- ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Reisetagebuch'});
+ ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Meine Quests'});
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
  function leave(){ui.close();input.resetTransient()}
  ui.querySelector('header button').onclick=leave;
@@ -97,6 +95,10 @@ export function settlement(heroes,game,renderer,input){
   if(s.id==='boat'){moveTo(0,360,223);return}
 
   if(Number.isInteger(s.region)){show({name:s.name,id:'atlas'},{region:s.region});return}
+  if(s.id==='learn'){
+   const v=outside.find(v=>v.id===s.site);
+   moveTo(v.area,v.x-origin(v.area).x,v.y-origin(v.area).y+46);return;
+  }
   if(s.id==='guide'){
    const i=t.atlas.replay==null?Math.min(t.atlas.progress,5):Math.floor(t.atlas.replay/3);
    const v=places[5][i];moveTo(5,v.x,v.y+44);return;
@@ -108,10 +110,10 @@ export function settlement(heroes,game,renderer,input){
    line('„'+s.say+'“');
    const reply=line('');
    button(s.ask,()=>reply.textContent='„'+s.answer+'“');
-   button('Aufträge im Dorf',()=>show({id:'board',name:'Reisetagebuch'}));
+   button('Quests ansehen',()=>show({id:'board',name:'Meine Quests'}));
    button('Zur Taverne',()=>{moveTo(1,556,384);show(places[1].find(v=>v.id==='inn'))});
   }else if(s.id==='travel'){
-   line('Du landest vor dem Ziel. Mit E oder dem linken Knopf kannst du es benutzen.');
+   line('Du landest vor dem Ziel. Drücke E oder tippe unten links.');
    for(const i of [0,1,6,3,4]){
     const group=places[i];
     line(districts[i],'h3');
@@ -154,7 +156,7 @@ export function settlement(heroes,game,renderer,input){
   }else if(s.id==='bar'){
    tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});
   }else if(s.id==='ranks'&&t.atlas.progress===6){
-   button('Zurück zum Tagebuch',()=>show({id:'board',name:'Reisetagebuch'}));
+   button('Zurück zum Tagebuch',()=>show({id:'board',name:'Meine Quests'}));
    riftMenu({t,h,line,button,construct:i=>{command('monument',i);show(s,'Rang')},start:q=>{
     command('rift',q);leave();game.tower=false;game.endless=false;game.runMode='normal';
     game.start(hero.kind,Date.now()>>>0,t.expedition,q.region,t.atlas.built,{...q,works:t.rifts.works});
@@ -166,7 +168,7 @@ export function settlement(heroes,game,renderer,input){
     build:i=>{command('plan',i);show(s,{region:i})},start:(region,step,leg,mode,choice)=>{
      const meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
      command('depart',{region,step,mode,leg,choice});leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{party:[{id:h.id,kind:h.kind}],step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
     }});
   }else if(s.id==='market'){
    line('Baustoffe · Holz oder Stein für 10 Gold · Eisen für 14 Gold');
