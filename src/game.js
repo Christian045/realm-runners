@@ -1,3 +1,4 @@
+import {regions,pattern,prepareRegion,applyPlans} from './campaign.js';
 import {rollGear} from './workshop.js';
 import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
@@ -65,7 +66,7 @@ export class Game {
   this.alchemyAiming=false;this.alchemyTarget=null;this.queuedAlchemyThrow=null;this.alchemyThrowTarget=null;
  }
  notify(){if(this.progress.persist&&this.player&&['inventory','menu'].includes(this.mode))this.saveStatistics();if(this.mode!=='playing'){this.alchemyAiming=false;this.queuedAlchemyThrow=null;if(this.player?.kind==='alchemist')this.player.flaskTarget=null;}this.onChange(this)}
- saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated}:null):saveProgress(this.progress)}
+ saveStatistics(){return this.progress.persist?this.progress.persist(this.player,this.forestId?{id:this.forestId,rooms:this.clearCount,boss:this.bossDefeated,elite:this.questDone}:null):saveProgress(this.progress)}
  setServant(id){
   if(this.mode!=='menu'||!['bat','imp','spirit','guardian','ranger'].includes(id))return false;
   this.servantChoice=id==='guardian'?'bat':id==='ranger'?'imp':id;this.notify();return true;
@@ -185,13 +186,15 @@ export class Game {
   this.createEffect('ring',x,y,'#bfa3ff',.7,31);
   return item;
  }
- start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null){
+ start(kind=this.progress.selectedClass,seed=(Date.now()>>>0),forestId=null,regionId=0,built=[]){
+  this.region=forestId?regions[regionId]:null;this.questDone=false;
   this.forestId=forestId;
   if(!CLASSES[kind])kind='warrior';
   this.progress.selectedClass=kind;saveProgress(this.progress);
   this.floorDepth=1;this.runSeed=seed;this.shake=0;this.hitstop=0;this.hazards=[];this.achievementsEarned=[];this.libraryKey=false;
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
   this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId});this.random=seeded(seed^0xa5b4c382);
+  if(this.region)prepareRegion(this.dungeon,this.region);
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')this.dungeon.rooms[id].discovered=true;
   const base=CLASSES[kind],bonus=this.progress.upgrades;
   this.player={x:this.dungeon.start.x,y:this.dungeon.start.y,radius:14,kind,
@@ -205,6 +208,7 @@ export class Game {
    equipment:{weapon:null,armor:null,charm:null,amulet:null,ring1:null,ring2:null},
     statuses:{poison:0,burn:0,stun:0,slow:0,rot:0,mark:0,markSource:null}};
   this.progress.restore?.(this.player);
+  if(this.region)applyPlans(this.player,built);
   applyTalents(this.player,this.progress);
   applySpecialization(this.player,specializationUnlocked(this.progress,this.specialization)?this.specialization:'standard');
   applyRunChallenge(this,this.runMode);
@@ -332,7 +336,7 @@ export class Game {
   const variants=room.biome==='fungal'?['mushroom','slime','hexer','assassin','cultist','brute','burrower','chanter']:
    room.biome==='flooded'?['archer','scout','slime','assassin','wraith','hexer','burrower']:
    ['goblin','bulwark','scout','hexer','assassin','sentinel','brute','chanter'];
-  const warden=boss&&!this.tower&&this.dungeon.seed%3===2;
+  const warden=boss&&!this.tower&&(this.region?[1,3,4].includes(this.region.id):this.dungeon.seed%3===2);
   const offsets=[[ -145,-90],[145,90],[140,-90],[-140,90],[0,-100],[0,110],[-150,0],[150,0]];
   const roster=this.tower?this.currentTowerStage().roster:variants;
   const backline=this.tower&&this.floorDepth>=2?
@@ -360,7 +364,7 @@ export class Game {
    const eliteMods=['swift','guardian','arcane','volatile','vampiric'];
    const eliteMod=elite?eliteMods[Math.floor(this.random()*eliteMods.length)]:null;
    // Normal mode gets more complex formations, not disproportionate HP inflation.
-   const scale=(1+this.clearCount*(this.tower?.075:.10)+
+   const scale=(1+(this.region?.id||0)*.075+this.clearCount*(this.tower?.075:.10)+
     Math.max(0,this.floorDepth-1)*(this.tower?.115:.23))*
     (elite?2.25:1)*challengeScale(this);
    const hpScale=eliteMod==='guardian'?1.35:1;
@@ -381,9 +385,12 @@ export class Game {
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0},
     ...(boss?{arrival:.72,boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
   }
+  if(boss&&this.region){
+   const e=this.enemies.at(-1);e.boss.name=this.region.boss;e.campaignArt=[2,4,5,9,10,11][this.region.id];
+  }
   if(normalPlan?.tier>=3)this.playSound('danger');
   this.createEffect('text',room.cx,room.cy-110,
-   boss?(this.tower?this.currentTowerStage().boss:warden?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG'):
+   boss?(this.region?this.region.boss:this.tower?this.currentTowerStage().boss:warden?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG'):
    eliteRoom?'ELITEKAMMER':'KAMMER VERSIEGELT','#f8c78f',1.05);
  }
  spawnReinforcements(room){
@@ -680,9 +687,10 @@ export class Game {
    pending.cleared=true;this.clearCount++;
    if(pending.type==='boss'){
     this.bossDefeated=true;
+    if(this.region)this.hazards=this.hazards.filter(h=>!h.regional);
     if(this.forestId){
      this.saveStatistics();
-     this.createEffect('text',pending.cx,pending.cy-134,'SCHMIED BEFREIT · ZUM PORTAL','#ffd486',3);
+     this.createEffect('text',pending.cx,pending.cy-134,this.region.npc+' gerettet','#ffd486',3);
     }
     this.exitPortal={x:pending.cx,y:pending.cy,arming:1.1,ready:false};
     this.createEffect('ring',pending.cx,pending.cy,'#b7a9ff',1.4,85);
@@ -692,6 +700,9 @@ export class Game {
    this.createEffect('text',pending.cx,pending.cy-110,'KAMMER GESÄUBERT','#a9f1b4',1.4);
    if(this.forestId){
     this.saveStatistics();
+    if(pending.quest&&!this.bossDefeated){
+     this.questDone=true;this.createEffect('text',pending.cx,pending.cy-178,pending.quest+' gefunden','#ffdb84',2);
+    }
     this.createEffect('text',pending.cx,pending.cy-145,'+3 Holz · +2 Stein · +1 Eisen','#ffda91',2);
    }
    if(pending.type==='elite')this.dropGear(pending.cx,pending.cy,true);
@@ -1116,7 +1127,7 @@ export class Game {
   }
   onKill(this,e);
   if(e.type!=='boss')towerRelicKill(this);
-  this.effects.push({type:'death',bossView:e.boss?(e.boss.charge?.dir||e.boss.telegraph?.dir||(e.strikeLeft>0&&e.strikeDir)||e.gaze):undefined,impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
+  this.effects.push({type:'death',campaignArt:e.campaignArt,bossView:e.boss?(e.boss.charge?.dir||e.boss.telegraph?.dir||(e.strikeLeft>0&&e.strikeDir)||e.gaze):undefined,impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
    color:'#d9e5e9',life:e.type==='boss'?.85:.58,maxLife:e.type==='boss'?.85:.58});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
@@ -1230,7 +1241,7 @@ export class Game {
     e.arrival=Math.max(0,(e.arrival||0)-dt);
     e.gaze=normalized(p.x-e.x,p.y-e.y);
     e.strikeLeft=Math.max(0,(e.strikeLeft||0)-dt);
-    updateBoss(this,e,dt);
+    pattern(this,e,dt);updateBoss(this,e,dt);
     if(warning&&!e.boss.telegraph&&e.boss.transition<=0){
      e.strikeLeft=.32;e.strikeDir=warning.dir;e.strikeType=warning.type;
     }

@@ -5,7 +5,7 @@ let lootSheet;
 import {attackWarnings,dashTrail,attackRhythm} from './combat-feedback.js?v=0.83.0';
 import {framing,drawMarkers,portalCue} from './visibility.js?v=0.82.0';
 import {drawWorld} from './world-art.js?v=0.84.0';
-import {drawBoss,bossBarY} from './boss-art.js?v=0.80.1';
+import {drawBoss,bossBarY} from './boss-art.js?v=0.105.0';
 import {drawEnemy,enemyTop} from './enemy-art.js?v=0.80.1';
 import {paintFlight,paintLobGuide} from './alchemist-flask.js?v=0.93.0';
 import {alchemistShot} from './alchemist.js?v=0.93.0';
@@ -82,6 +82,16 @@ export class Renderer {
   if(!painted)drawAnchoredDressings(c,game);
   drawDynamicLighting(c,game);
   this.fogOfWar(game);
+  if(game.region){
+   const r=game.region,cam=game.camera;c.save();c.fillStyle=r.color;c.globalAlpha=.065;
+   c.fillRect(cam.x,cam.y,cam.w,cam.h);c.globalAlpha=.6;c.strokeStyle=r.color;c.lineWidth=3;
+   for(const room of game.dungeon.rooms){
+    if(!room.discovered||room.cleared||!(room.quest||room.rescue))continue;
+    c.save();c.translate(room.cx,room.cy);
+    for(let i=0;i<6;i++){c.rotate(Math.PI/3);c.strokeRect(-5,64,10,room.quest?12:26)}
+    c.restore();
+   }c.restore();
+  }
   drawBossWarnings(c,game);
   if(game.exitPortal){
    const p=game.exitPortal,t=game.time;

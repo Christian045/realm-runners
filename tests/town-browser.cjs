@@ -98,6 +98,31 @@ const key='realm-runners-campaign-v2';
     await p.waitForSelector('#town section :text("12 Holz/h")');
     await p.reload();await enter();await go(125,330);await click('Bewohner');
     assert.equal(await p.locator('#town select').first().inputValue(),'wood');
+    await p.reload();await enter();
+    for(const [j,label] of ['Verlassene Minen','Verseuchte Sümpfe','Frostgebirge','Gefallene Kathedrale','Abgrund'].entries()){
+     await go(360,102);await click(label+' betreten');
+     await p.waitForFunction(id=>window.testGame.region?.id===id&&window.testGame.mode==='playing',j+1);
+     await p.evaluate(()=>{
+      const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
+      Object.assign(g.player,{x:b.cx-90,y:b.cy});g.entrance(b);
+     });
+     await p.waitForSelector('#bossHud:not(.hidden)');
+     await p.evaluate(()=>{
+      const g=window.testGame,b=g.dungeon.rooms[g.dungeon.bossId];
+      for(let j=0;j<1200&&!g.exitPortal;j++){
+       for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,80,{x:1,y:0});
+       g.update(1/60);
+      }
+      if(!g.exitPortal)throw Error('Missing return portal');
+      Object.assign(g.player,{x:b.cx+105,y:b.cy});
+      for(let j=0;j<90;j++)g.update(1/60);
+      g.player.x=b.cx;g.update(1/60);
+     });
+     await enter();
+     assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.progress,key),j+2);
+    }
+    await go(360,102);await click('Palisade bauen');
+    assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).town.atlas.built,key),[0]);
     assert.deepEqual(errors,[]);console.log(engine.name(),i,'OK');await p.close();
    }
   }finally{await browser.close()}

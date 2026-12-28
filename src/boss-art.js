@@ -8,6 +8,7 @@ const sheets=typeof Image==='undefined'?[]:[0,1,2].map(n=>{
  return img;
 });
 export function bossIndex(e){
+ if(e.campaignArt)return e.campaignArt;
  if(e.type==='death'){
   if(e.kind==='slimeking')return 0;
   if(e.kind==='warden')return 1;

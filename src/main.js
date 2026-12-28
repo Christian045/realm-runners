@@ -1,14 +1,14 @@
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.104.0';
-import {heroMenu} from './hero-menu.js?v=0.104.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.104.0';
+import {settlement} from './town.js?v=0.105.0';
+import {heroMenu} from './hero-menu.js?v=0.105.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.105.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.83.0';
-import {Game} from './game.js?v=0.104.0';
-import {Renderer} from './render.js?v=0.104.0';
+import {Game} from './game.js?v=0.105.0';
+import {Renderer} from './render.js?v=0.105.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.90.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -307,7 +307,7 @@ function refreshPanel(){
    btn('restart','NOCH EIN RUN','primary')+btn('sound',audio.enabled?'♪ TON AN':'♪ TON AUS')+btn('menu','ZUM HAUPTMENÜ');
  }
  if(game.forestId&&['paused','dead','victory'].includes(game.mode)){
-  panel.insertAdjacentHTML('afterbegin',(game.bossDefeated?'<p>Schmied befreit · Baumaterial gesichert</p>':'')+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
+  panel.insertAdjacentHTML('afterbegin',(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':'')+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
   panel.querySelector('[data-action="restart"]')?.remove();
  }
  // Screen-specific title sizing prevents long German headings from overflowing.

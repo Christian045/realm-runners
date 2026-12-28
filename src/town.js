@@ -1,7 +1,8 @@
+import {regions,costs} from './campaign.js';
 import {armory} from './armory.js';
 import {council} from './council.js';
 import {stages} from './economy.js';
-import {sites,walkable} from './settlement.js?v=0.102.0';
+import {sites,walkable} from './settlement.js?v=0.105.0';
 import {advanceLocomotion} from './locomotion.js';
 import {townArt,labels} from './town-art.js?v=0.102.0';
 
@@ -56,11 +57,29 @@ export function settlement(heroes,game,renderer,input){
   if(s.id==='hall'){
    council(card,t,command,next=>show(s,next),tab);
   }else if(s.id==='portal'){
-   line('Verfluchter Wald · 8 Räume. Besiege den Boss und betrete das Rückportal. Gesicherte Beute bleibt auch bei einer Niederlage erhalten.');
-   button('Wald betreten',()=>{
-    command('depart');leave();game.tower=false;game.endless=false;game.runMode='normal';
-    game.start(hero.kind,Date.now()>>>0,t.expedition);
-   });
+   const a=t.atlas;
+   line(a.progress===6?'Bruch stabilisiert · Portalnetz vollständig':'Portalfragmente · '+a.progress+'/6','h3');
+   line('Besiege den Gebietsboss und nutze das Rückportal. Gesicherte Funde bleiben bei Niederlage erhalten.');
+   for(const r of [...regions].reverse()){
+    const i=r.id;
+    if(i>a.progress){line('🔒 '+r.name+' · nach '+regions[i-1].boss);continue}
+    line(r.name+' · '+r.boss,'h3').style.color=r.color;
+    line('Rettung · '+r.npc+' · 2 × '+r.material);
+    line(a.quests.includes(i)?'✓ '+r.quest+' geborgen':'Optional · '+r.quest+' vor dem Boss in der Elitekammer bergen. Einmalig +5 Eisen und +1 '+r.material+'.');
+    button(i?r.name+' betreten':'Wald betreten',()=>{
+     command('depart',i);leave();game.tower=false;game.endless=false;game.runMode='normal';
+     game.start(hero.kind,Date.now()>>>0,t.expedition,i,t.atlas.built);
+    });
+    if(i<a.progress){
+     line(r.npc+' · „'+r.story+'“');
+     if(a.built.includes(i))line('✓ '+r.plan+' · '+r.bonus);
+     else{
+      line(costs(i).map((n,j)=>regions[j].material+' '+a.stock[j]+'/'+n).join(' · '));
+      buy(r.plan+' bauen · '+r.bonus,'plan',i);
+     }
+    }
+   }
+   line('Baupläne gelten für alle Helden auf Portalreisen.');
   }else if(s.id==='market'){
    line('Baustoffe · je 10 Gold');
    buy((5+t.levels.market)+' Holz','wood');buy((5+t.levels.market)+' Stein','stone');buy((2+t.levels.market)+' Eisen','iron');

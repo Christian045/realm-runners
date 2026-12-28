@@ -1,3 +1,4 @@
+import {campaign,depart,rescue,constructPlan} from './campaign.js';
 import {economy,produce,construct,assign} from './economy.js';
 import {ITEM_BASES} from './loot.js';
 
@@ -21,15 +22,15 @@ export function normalizeTown(t){
   t[k]??=false;
   if(typeof t[k]!=='boolean')throw Error('Ungültiger Ausbau');
  }
- economy(t);
+ economy(t);campaign(t);
  if(t.forge&&!t.smith)throw Error('Schmied fehlt');
 }
-export function award(t,{id,rooms,boss}){
+export function award(t,{id,rooms,boss,elite}){
  if(t.expedition!==id||t.cleared||rooms<t.rooms)return;
  const count=rooms-t.rooms;
  t.rooms=rooms;t.wood+=count*3;t.stone+=count*2;t.iron+=count;
  if(boss){
-  t.cleared=true;t.smith=true;t.wins++;
+  rescue(t,elite);t.cleared=true;t.smith=true;t.wins++;
   t.wood+=5*t.levels.portal;t.stone+=3*t.levels.portal;t.iron+=2*t.levels.portal;
   t.wood+=20;t.stone+=12;t.iron+=9;
  }
@@ -55,7 +56,8 @@ export function townAction(profile,action,id,now=Date.now()){
   const item={id:crypto.randomUUID(),baseId:b.id,kind:h.kind,slot:b.slot,name:b.name,rarity:'common',level:1,classes:b.classes,stats:{damage:3}};
   h.bag.push(item);h.equipped.weapon=item.id;h.issued=true;return;
  }
- case 'depart':t.expedition++;t.rooms=0;t.cleared=false;return;
+ case 'plan':constructPlan(t,id);return;
+ case 'depart':depart(t,id);t.expedition++;t.rooms=0;t.cleared=false;return;
  case 'build':
   if(!t.smith||t.forge)throw Error('Bau nicht verfügbar.');
   pay(20,12,4,0);t.forge=true;return;
