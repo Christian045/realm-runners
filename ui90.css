@@ -433,3 +433,5 @@
 body:has(#town[open]) #questTip,body:has(#overlay:not(.hidden)) #questTip{display:none}
 @media(max-width:700px){#questTip{top:64px;left:6px;font-size:11px;max-width:49vw}}
 @media(max-height:470px){#questTip{display:none}}
+#town section.cityPlan{width:min(96vw,1080px)}
+#town section.cityPlan canvas{width:100%;height:auto;max-width:100%;cursor:pointer;image-rendering:auto;touch-action:pan-y;border-radius:8px}

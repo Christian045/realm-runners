@@ -6,7 +6,7 @@ import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.122.0';
+import {settlement} from './town.js?v=0.123.0';
 import {heroMenu} from './hero-menu.js?v=0.122.0';
 import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.122.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';

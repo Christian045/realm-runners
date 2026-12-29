@@ -1,4 +1,4 @@
-import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.122.0';
+import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.123.0';
 import {tables} from './inn.js?v=0.122.0';
 import {sites} from './settlement.js?v=0.122.0';
 export const guild=[
@@ -10,31 +10,21 @@ export const guild=[
 ];
 export const districts=['Marktplatz','Gildenviertel','Goldene Laterne','Wohnviertel','Hafen','Portalhalle','Handwerkerviertel'];
 export const places=[sites,guild,tables,homes,docks,arches,yards];
-export const gates=[{id:'east',name:'Gildenviertel ›',x:654,y:249},{id:'west',name:'‹ Marktplatz',x:66,y:249},{id:'out',name:'‹ Zum Dorf',x:360,y:394}];
-gates.push({x:240,y:160},{x:240,y:160},{id:'out',name:'‹ Zum Markt',x:242,y:402},{x:66,y:246});
+export const gates={
+ 2:{id:'out',name:'‹ Zum Dorf',x:360,y:394},
+ 5:{id:'out',name:'‹ Zum Markt',x:242,y:402}
+};
 export const outside=exterior.flatMap(i=>places[i].map(s=>worldPoint(i,s)));
 export function free(x,y,area=0){
  if(area===-1)return road(x,y)&&!outside.some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);
  return x>=48&&y>=125&&x<=672&&y<=415&&!places[area].some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);
 }
-export function bridge(c,area,near){
+export function drawExit(c,area){
  const gate=gates[area];
  c.save();c.translate(gate.x,gate.y);
- if(area===2||area===5){
-  c.fillStyle='#201825';c.fillRect(-60,-14,120,28);c.fillStyle='#ffde9e';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(gate.name,0,5);c.restore();return;
- }
- c.fillStyle='#153e53';c.fillRect(-28,-39,56,89);
- for(let i=0;i<11;i++){
-  c.fillStyle=i%2?'#845534':'#a97545';c.fillRect(i*9-49,-25,8,56);
- }
- for(const y of [-27,29]){
-  c.fillStyle='#432a24';c.fillRect(-53,y,106,5);
-  for(const x of [-46,38]){
-   c.fillRect(x,y-9,9,16);c.fillStyle='#ffda78';c.fillRect(x+1,y-10,7,5);c.fillStyle='#432a24';
-  }
- }
- c.fillStyle='#101b2c';c.fillRect(-63,-62,126,25);c.textAlign='center';c.font='bold 14px system-ui';
- c.fillStyle=near===gate?'#fff':'#ffe19f';c.fillText(gate.name,0,-45);c.restore();
+ c.fillStyle='#201825';c.fillRect(-60,-14,120,28);
+ c.fillStyle='#ffde9e';c.font='bold 14px system-ui';c.textAlign='center';
+ c.fillText(gate.name,0,5);c.restore();
 }
 export function guildArt({box,oval,hut,lantern}){
  // Raised slate courtyard and a carpet leading to the guild.

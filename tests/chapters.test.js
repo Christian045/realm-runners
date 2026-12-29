@@ -191,3 +191,17 @@ test('one forge, residential plots and accessible fast travel landings',()=>{
  for(const v of outside)assert.ok(free(v.x,v.y+46,-1),v.name);
  for(let i=0;i<6;i++)assert.equal(free(302+66*i,460+320,-1),false);
 });
+
+test('open streets cross former boundaries and the pier ends at the sea',()=>{
+ for(const x of [720,1440])for(let y=214;y<=438;y+=8)assert.ok(free(x,y,-1));
+ for(let x=80;x<1500;x+=8)assert.ok(free(x,460,-1));
+ assert.ok(free(1080,854,-1));
+ for(const x of [880,1080,1320,1850])assert.equal(free(x,880,-1),false);
+});
+test('city plan walks to a usable position at every destination',()=>{
+ for(const s of outside){
+  const end=route({x:360,y:228},s.x,s.y+44,-1).at(-1);
+  assert.ok(Math.hypot(end.x-s.x,end.y-s.y-44)<6,s.name);
+  assert.equal(districtAt(end.x,end.y),s.area,s.name);
+ }
+});

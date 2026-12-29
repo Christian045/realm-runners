@@ -78,11 +78,13 @@ export function sprite(c,p,time){
  if(p.index%3===2)box(-3,-14,8,4,hair);
  c.restore();
 }
-export function life(c,folk,night,time,near){
+export function life(c,folk,night,time,near,shade=true){
  c.save();
  for(const p of folk)sprite(c,p,time);
+ if(shade){
  c.fillStyle='rgba(9,16,63,'+night*.53+')';c.fillRect(0,0,720,460);
  c.fillStyle='rgba(255,131,46,'+(.12*Math.sin(night*Math.PI))+')';c.fillRect(0,0,720,460);
+ }
  c.globalCompositeOperation='lighter';
  for(const x of [60,180,540,660])for(const y of [138,324]){
   const light=c.createRadialGradient(x,y,1,x,y,66+3*Math.sin(time*4+x));

@@ -43,7 +43,7 @@ const key='realm-runners-campaign-v2';
     await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).heroes[0].build.seal>0,key);
     const enter=()=>press('[data-action=town]');
     const click=label=>p.locator('#town section button').filter({hasText:label}).first().click();
-    async function go(x,y,bridge=false){
+    async function go(x,y){
      const map=p.locator('#town > canvas');await map.waitFor();
      await p.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))));
      await map.scrollIntoViewIfNeeded();
@@ -62,7 +62,7 @@ const key='realm-runners-campaign-v2';
      await p.waitForSelector('#town > canvas[data-last-tap]',{timeout:4000});
      const [wx,wy]=JSON.parse(await map.getAttribute('data-last-tap'));
      assert.ok(Math.hypot(wx-x,wy-y)<10,'Expected '+x+','+y+' got '+wx+','+wy);
-     if(!bridge)await p.waitForSelector('#town section:not([hidden])');
+     await p.waitForSelector('#town section:not([hidden])');
      if(i===0&&x===360&&y===139)await p.screenshot({path:'test-output/tresen-'+engine.name()+'.png'});
     }
     assert.ok(await p.locator('#town canvas').evaluate(el=>{
@@ -236,10 +236,13 @@ const key='realm-runners-campaign-v2';
     await p.waitForSelector('#comfort output:text("gespeichert")');
     assert.equal(await p.locator('#comfort nav').count(),0);
     await useOption('Schließen');await enter();
-    await go(650,246,true);
+    await press('#crossing');
+    await p.waitForSelector('#town .cityPlan canvas');
+    await p.locator('#town summary').filter({hasText:'Gildenviertel'}).click();
+    await click('Gildenhalle');
     await p.waitForSelector('#town header strong:text("Gildenviertel")');
     if(i===0)await p.screenshot({path:'test-output/guild-'+engine.name()+'.png'});
-    await p.waitForSelector('#town > canvas[data-walking=false]');await go(1080,125);await click('Builds verwalten');await useOption('Build speichern');
+    await p.waitForSelector('#town > canvas[data-walking=false]');await go(1080,179);await click('Builds verwalten');await useOption('Build speichern');
     assert.ok(await p.locator('#comfort').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await useOption('Schließen');await travel('archive');await click('Bestiarium öffnen');
     await p.fill('#comfort input','Goblin');await p.waitForSelector('#comfort h3:text("Goblin")');

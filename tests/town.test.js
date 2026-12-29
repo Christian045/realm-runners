@@ -56,9 +56,9 @@ for(const k of Object.keys(CLASSES))test(k+' · rescue, craft, reload, defeat, s
 });
 
 import {places,gates,free} from '../src/quarter.js';
-test('both districts connect every destination to the bridge and all other doors',()=>{
+test('doors connect within each district and interiors have reachable exits',()=>{
  for(const [area,group] of places.entries()){
-  const targets=[...group.map(s=>({x:s.x,y:s.y+34})),gates[area]];
+  const targets=[...group.map(s=>({x:s.x,y:s.y+34}))];if(gates[area])targets.push(gates[area]);
   for(const start of targets)for(const end of targets){
    const path=route(start,end.x,end.y,area),last=path.at(-1)||start;
    assert.ok(free(start.x,start.y,area));

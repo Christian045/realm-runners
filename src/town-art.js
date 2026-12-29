@@ -1,4 +1,4 @@
-import {guildArt,guildLife,places} from './quarter.js?v=0.122.0';
+import {guildArt,guildLife,places} from './quarter.js?v=0.123.0';
 
 import {seeded} from './dungeon.js?v=0.101.0';
 
@@ -13,39 +13,6 @@ export function townArt(area=0){
    box(x-span,y+j,2*span+1,1,color);
   }
  }
- function pine(x,y,h){
-  oval(x,y,13,4,'#102322');box(x-2,y-14,4,15,'#352926');
-  for(let i=0;i<4;i++){
-   const top=y-5-h*.28-i*h*.19;
-   for(let j=0;j<h*.34;j++){
-    const w=Math.round(j*(.93-i*.09))+Math.floor(rand()*3);
-    box(x-w,top+j,w*2+1,3,'#0e2426');
-    box(x-w,top+j,w,1,i%2?'#235044':'#1c413d');
-    box(x-w,top+j,Math.ceil(rand()*4),1,i%2?'#467459':'#315f50');
-   }
-  }
- }
- box(0,0,360,230,'#263f35');
- for(let i=0;i<4600;i++){
-  const x=rand()*360,y=rand()*230;
-  box(x,y,2+Math.floor(rand()*6),1+Math.floor(rand()*3),['#324c3a','#1d3733','#40573a','#243c32'][i%4]);
- }
- for(let y=59;y<231;y+=5)for(let x=(y%2)*5;x<360;x+=10){
-  // A single promenade, short front walks and a dedicated southern bridge.
-  const north=area?[63,180,296]:[59,180,299],south=area?[79,278]:[62,294];
-  const lane=y>=111&&y<=133&&x>=(area?0:47);
-  const approach=y<111&&y>=71&&north.some(n=>Math.abs(x-n)<10);
-  const apron=y>=130&&y<=197&&south.some(n=>Math.abs(x-n)<10);
-  const bend=y>=186&&y<=201&&x>=(area?71:54)&&x<=124;
-  const exit=y>=193&&Math.abs(x-118)<12;
-  if(lane||approach||apron||bend||exit||!area&&Math.hypot(x-178,y-153)<26){
-   box(x,y,10,5,'#414038');box(x,y,9,4,['#615c4c','#736955','#544f44','#665e4d'][Math.floor(rand()*4)]);
-   box(x,y,7,1,'#81765c');
-  }
- }
- for(let y=20;y<=61;y+=14)for(let x=0;x<375;x+=11+rand()*9)pine(x,y,33+rand()*16);
- for(let y=65;y<250;y+=12){if(y<111||y>168){pine(3+rand()*8,y,39);pine(352+rand()*6,y,42)}}
- for(let x=8;x<360;x+=12)if(Math.abs(x-120)>21)pine(x,247+rand()*6,34);
  for(const x of [19,104,121,229,249,338])for(const y of [89,137,182]){
   for(let n=0;n<11;n++){
    const u=x+rand()*12,v=y+rand()*6;

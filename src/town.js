@@ -1,20 +1,21 @@
+import {terrain} from './streets.js';
 import {nextQuest} from './quest-guide.js';
 import {journal} from './journal.js?v=0.122.0';
-import {border,camera,origin,exterior,districtAt,landscape,links,weather,worldPoint} from './districts.js?v=0.122.0';
-import {outside} from './quarter.js?v=0.122.0';
+import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.123.0';
+import {outside} from './quarter.js?v=0.123.0';
 import {innArt} from './inn.js?v=0.122.0';
 import {regions} from './campaign.js?v=0.122.0';
-import {places,gates,free,districts,bridge} from './quarter.js?v=0.122.0';
+import {places,gates,free,districts,drawExit} from './quarter.js?v=0.123.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js?v=0.122.0';
-import {daylight,residents,life,tavern} from './living.js?v=0.122.0';
+import {daylight,residents,life,tavern} from './living.js?v=0.123.0';
 import {portal} from './portal.js?v=0.122.0';
 import {armory} from './armory.js?v=0.122.0';
 import {council} from './council.js?v=0.122.0';
 import {stages} from './economy.js?v=0.122.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.122.0';
+import {townArt,labels} from './town-art.js?v=0.123.0';
 
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -47,14 +48,14 @@ export function settlement(heroes,game,renderer,input){
  document.body.append(ui);
  const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
  const painter=Object.create(renderer);painter.ctx=ctx;
- const maps=[];let area=0,services;
+ const maps=[];let area=0,services,ground;
  let view={x:0,y:0};
  const inside=()=>area===2||area===5;
  let folk=[],t,player,near,path=[],destination,keys=new Set();
  const update=()=>{
   t=book.state.town;progress.gold=t.gold;
   ui.querySelector('strong').textContent='Aschenwacht · '+districts[area]+' · '+stages[t.stage];
-  ui.querySelector('#crossing').textContent=['Gildenviertel ›','Zum Hafen ↓','‹ Zur Gilde','↑ Zum Markt','‹ Wohnviertel','‹ Zum Markt','‹ Zur Gilde'][area];
+  ui.querySelector('#crossing').textContent=inside()?'Nach draußen':'Stadtplan';
   ui.querySelector('#stock').replaceChildren(...['Holz','Stein','Eisen','Gold'].map((name,i)=>{
    const el=document.createElement('span');el.textContent=name+' ';
    const sym=document.createElement('i');sym.setAttribute('aria-hidden','true');sym.className='material mat'+i;el.prepend(sym);
@@ -79,7 +80,11 @@ export function settlement(heroes,game,renderer,input){
   Object.assign(player,{...worldPoint(i,{x,y}),moving:false,walkCycle:0,walkDistance:0});
   view=camera(player,inside(),canvas.width,canvas.height);update();
  }
- function cross(){moveTo(...[[1,150,243],[4,240,217],[1,556,384],[0,240,380],[3,605,240],[0,360,182],[1,619,246]][area])}
+ function cross(){
+  if(area===2)return moveTo(1,556,397);
+  if(area===5)return moveTo(0,360,182);
+  show({id:'map',name:'Stadtplan'});
+ }
  ui.querySelector('#crossing').onclick=cross;
  ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Meine Quests'});
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
@@ -107,6 +112,38 @@ export function settlement(heroes,game,renderer,input){
   if(s.id==='learn'){
    const v=outside.find(v=>v.id===s.site);
    moveTo(v.area,v.x-origin(v.area).x,v.y-origin(v.area).y+46);return;
+  }
+  if(s.id==='map'){
+   card.className='cityPlan';
+   line('Du bist der weiße Punkt. Wähle ein Ziel, um dorthin zu laufen.');
+   const map=line('','canvas');map.width=1080;map.height=460;
+   ground??=terrain();const c=map.getContext('2d');c.drawImage(ground,0,0);
+   c.font='bold 17px system-ui';c.textAlign='center';
+   function pin(x,y,color){
+    c.fillStyle='#13202a';c.beginPath();c.arc(x/2,y/2,10,0,Math.PI*2);c.fill();
+    c.fillStyle=color;c.beginPath();c.arc(x/2,y/2,7,0,Math.PI*2);c.fill();
+   }
+   for(const v of outside){
+    pin(v.x,v.y,'#ffce72');
+    const w=c.measureText(v.name).width+14;
+    c.fillStyle='#0d1925ea';c.fillRect(v.x/2-w/2,v.y/2-35,w,24);
+    c.fillStyle='#fff0c8';c.fillText(v.name,v.x/2,v.y/2-17);
+   }
+   pin(player.x,player.y,'white');
+   function walk(v){
+    card.hidden=true;destination=null;keys.clear();
+    path=route(player,v.x,v.y+44,-1);
+   }
+   map.onclick=e=>{
+    const rect=map.getBoundingClientRect(),x=(e.clientX-rect.left)*2160/rect.width,y=(e.clientY-rect.top)*920/rect.height;
+    const dist=v=>Math.hypot(v.x-x,v.y-24-y);
+    walk([...outside].sort((a,b)=>dist(a)-dist(b))[0]);
+   };
+   for(const i of [0,1,6,3,4]){
+    const d=line('','details');d.append(line(districts[i],'summary'));
+    for(const v of outside.filter(v=>v.area===i))d.append(button(v.name,()=>walk(v)));
+   }
+   return;
   }
   if(s.id==='guide'){
    const i=t.atlas.replay==null?Math.min(t.atlas.progress,5):Math.floor(t.atlas.replay/3);
@@ -223,11 +260,6 @@ export function settlement(heroes,game,renderer,input){
   let r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*canvas.width/r.width,y=view.y+(e.clientY-r.top)*canvas.height/r.height;
   const gate=inside()?gates[area]:null;
   destination=gate&&Math.abs(x-gate.x)<64&&Math.abs(y-gate.y)<22?gate:(inside()?places[area]:outside).find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
-  if(!inside()&&!destination){
-   if(Math.abs(x-1440)<82&&Math.abs(y-246)<30)x=player.x<1440?1525:1355;
-   if(Math.abs(x-720)<82&&Math.abs(y%460-246)<30)x=player.x<720?805:635;
-   if(Math.abs(x%720-240)<32&&y>397&&y<590)y=player.y<460?615:376;
-  }
   const person=folk.find(v=>Math.abs(x-v.wx)<16&&y>v.wy-66&&y<v.wy+2);
   if(person&&!destination){show(person);return}
   path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,inside()?area:-1);
@@ -291,13 +323,23 @@ export function settlement(heroes,game,renderer,input){
    const o=origin(i);return o.x<view.x+w&&o.x+720>view.x&&o.y<view.y+h&&o.y+460>view.y;
   });
   folk=[];ctx.save();ctx.translate(-view.x,-view.y);
+  if(!inside()){
+   ground??=terrain();ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(ground,0,0,2160,920);
+  }
   for(const i of visible){
    const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
    if(i<3){maps[i]??=i===2?innArt():townArt(i);maps[i](ctx,t,time)}
    else landscape(i,ctx,t,time);
    ctx.restore();
   }
-  if(!inside())links(ctx);else bridge(ctx,area,near);
+  const wet=Math.floor(Date.now()/90000)%4===1;
+  if(inside())drawExit(ctx,area);
+  else{
+   ctx.fillStyle='rgba(9,16,63,'+sun.dark*.53+')';ctx.fillRect(view.x,view.y,w,h);
+   ctx.fillStyle='rgba(255,131,46,'+(.12*Math.sin(sun.dark*Math.PI))+')';ctx.fillRect(view.x,view.y,w,h);
+   if(wet){ctx.fillStyle='#15325436';ctx.fillRect(view.x,view.y,w,h)}
+  }
   for(const i of visible){
    const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
    const group=residents(t,i,time,sun.hour);
@@ -305,8 +347,8 @@ export function settlement(heroes,game,renderer,input){
    const npc=group.find(v=>Math.hypot(v.wx-p.x,v.wy-p.y)<35);
    if(!near&&!destination&&npc)near=npc;
    ctx.beginPath();ctx.rect(0,0,720,460);ctx.clip();
-   if(i!==5)life(ctx,group,inside()?0:sun.dark,time,npc);
-   if(!inside())weather(ctx,time,Math.floor(Date.now()/90000)%4===1,i);
+   if(i!==5)life(ctx,group,inside()?0:sun.dark,time,npc,inside());
+   if(!inside())weather(ctx,time,wet,i);
    labels(ctx,t,places[i].find(v=>v.id===near?.id),i);
    ctx.restore();
   }

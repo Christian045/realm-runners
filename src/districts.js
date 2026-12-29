@@ -1,3 +1,4 @@
+import {land,plots} from './streets.js';
 import {regions} from './campaign.js';
 
 export const homes=[
@@ -20,19 +21,14 @@ export const yards=[
  {id:'mine',name:'Eisenmine',x:360,y:345}
 ];
 export const exterior=[0,1,3,4,6];
-export const origin=i=>({x:i===6?1440:i===1||i===4?720:0,y:i===3||i===4?460:0});
-export const districtAt=(x,y)=>x>=1440?6:(x>=720?1:0)+(y>=460?3:0);
-export const worldPoint=(i,p)=>({...p,x:p.x+origin(i).x,y:p.y+origin(i).y,area:i});
-export function road(x,y){
- if(x<40||x>2112||(x>1400&&y>415)||y<110||y>872)return false;
- const a=x%720,b=y%460;
- if(Math.abs(x-1440)<64&&Math.abs(y-246)<24)return true;
- if(Math.abs(x-720)<64&&Math.abs(b-246)<24)return true;
- if(y>=402&&y<=600&&Math.abs(a-240)<25)return true;
- if(x<720&&y>=460&&a>269&&a<670&&b>284&&b<350)return false;
- if(x>=720&&y>=460&&b>284&&Math.abs(a-360)>74)return false;
- return a>=48&&a<=672&&b>=125&&b<=415;
+export const origin=i=>({x:i===6?1440:i===1||i===4?720:0,y:i===6?157:i===1?54:i===3||i===4?460:0});
+export function districtAt(x,y){
+ if(x>1430+28*Math.sin(y/75))return 6;
+ const east=x>722+32*Math.sin(y/68);
+ return y>(east?500:456)+26*Math.cos(x/93)?(east?4:3):(east?1:0);
 }
+export const worldPoint=(i,p)=>({...p,x:p.x+origin(i).x,y:p.y+origin(i).y,area:i});
+export const road=land;
 export function camera(p,interior,w=720,h=460){
  const axis=(v,size,span)=>span>=size?Math.round((size-span)/2):Math.round(Math.max(0,Math.min(size-span,v-span/2)));
  return {x:axis(p.x,interior?720:2160,w),y:axis(p.y,interior?460:920,h)};
@@ -115,16 +111,7 @@ export function landscape(i,c,t,time){
   return;
  }
  const port=i===4;
- b(0,0,720,460,port?'#214a59':'#314b39');
- for(let k=0;k<1250;k++){
-  const x=k*137%719,y=k*193%457;
-  b(x,y,port?14:7,2,port?(k%3?'#285d6a':'#397583'):(k%3?'#496544':'#243e31'));
- }
  if(i===6){
-  for(let y=110;y<390;y+=12)for(const x of [120,360,590]){
-   if(x!==360&&y>250)continue;
-   for(let j=-2;j<2;j++)b(x+14*j,y,13,11,j%2?'#826451':'#705347');
-  }
   for(const [x,k,color] of [[120,'forge','#85423e'],[360,'stone','#75828f'],[590,'wood','#b27742']]){
    if(k==='forge'&&!t.forge){
     for(let j=0;j<4;j++){b(72+j*31,119,6,47,'#ad7f54');b(66,126+j*9,108,5,'#65432e')}
@@ -154,12 +141,7 @@ export function landscape(i,c,t,time){
   for(const x of [344,374])b(x,345,4,44,'#a5a6aa');
   for(let j=0;j<5;j++)b(339,347+j*9,44,4,'#865938');
  }else if(port){
-  for(let j=0;j<24;j++){
-   const x=j*31;const h=(j*19)%52;
-   b(x,48-h,33,40+h,'#193741');b(x+8,40-h,6,9+h,'#203c45');
-   b(x,66,33,3,'#628b8b');
-  }
-  for(let j=0;j<39;j++)b(41+j*16,85,15,212,j%2?'#80583f':'#92674a');
+  for(let j=0;j<39;j++)b(41+j*16,261,15,36,j%2?'#80583f':'#92674a');
   for(let j=0;j<10;j++)b(272+j*18,282,17,134,j%2?'#946845':'#7c5236');
   for(let j=0;j<18;j++){
    const x=48+36*j;if(x>263&&x<460)continue;
@@ -182,23 +164,13 @@ export function landscape(i,c,t,time){
   b(556,45,58,18,'#ffdf75');b(551,38,68,8,'#29273a');
   halo(c,585,53,70+9*Math.sin(time),'#ffd466ac');
  }else{
-  for(let x=14;x<720;x+=14)for(let y=107;y<460;y+=9){
-   if(Math.min(Math.abs(x-240),Math.abs(y-393)+Math.max(0,x-240),Math.abs(x-581)+Math.max(0,y-240),Math.abs(x-118),Math.abs(x-360)+Math.max(0,y-248))<23){
-    b(x,y,13,8,'#685e49');b(x+1,y,11,2,'#8e7c5e');
-   }
-  }
-  for(let j=0;j<65;j++){
-   const x=(j*151)%720,y=285+j*23%84;
-   if([120,240,580].some(n=>Math.abs(x-n)<58))continue;
-   b(x,y,6,8,'#619050');b(x+1,y-2,4,5,j%2?'#e1b354':'#ee937c');
-  }
-  // Six surveyed plots south of the lane, clear of the bridge and garden.
   cottage(c,124,166,'#954b37',t.levels.homes);
   cottage(c,120,350,'#8e6246',t.stage);
   for(let j=0;j<6;j++){
-   const x=302+j*66;
+   const x=plots[j].x;
+   c.save();c.translate(0,plots[j].y-780);
    b(x-31,284,63,72,'#223b33');b(x-29,287,59,65,'#536548');
-   b(x-7,266,14,27,'#88765a');
+
    if(j<t.levels.homes){
     c.save();c.translate(x,291);c.scale(.49,.49);c.translate(0,94);
     cottage(c,0,0,['#97513b','#65769b','#528273'][j%3],0);c.restore();
@@ -207,6 +179,7 @@ export function landscape(i,c,t,time){
     for(let k=0;k<4;k++)b(x-25+k*15,330,4,14,'#ad8858');
     b(x-25,335,51,3,'#765132');
    }
+   c.restore();
   }
   b(85,314,68,31,'#4c3030');
   for(let j=0;j<4;j++)b(89,316+7*j,61-j*4,5,'#bd8242');
@@ -216,28 +189,11 @@ export function landscape(i,c,t,time){
   for(let j=0;j<4;j++)b(310+j*8,155-11*j,100-j*16,14,j%2?'#909491':'#424b55');
   b(331,116,58,9,'#63d6cf');for(let j=0;j<9;j++)b(336+j*6,103+8*Math.sin(time*3+j),3,18,'#8de6ed');
  }
- if(!port)for(const x of (i===3?[33,695]:[33,450,670]))for(const y of [301,424]){
-  for(let j=0;j<4;j++){
-   b(x-j*6,y-58+j*12,18+j*12,17,'#193833');b(x-j*6,y-58+j*12,14+j*6,7,'#45744e');
-  }
- }
- for(let x=0;x<720;x+=24)for(let y=221;y<269;y+=12)b(x,y,23,11,port?'#aa8055':'#767164');
-}
-export function links(c){
- const b=brush(c);
- for(const [x0,y] of [[720,246],[720,706],[1440,246]]){
-  for(let x=x0-77;x<x0+77;x+=11)b(x,y-26,10,54,'#92613b');
-  for(const dy of [-29,27])b(x0-82,y+dy,164,5,'#4e2f26');
- }
- for(const x of [240,960]){
-  for(let y=385;y<600;y+=11)b(x-28,y,56,10,'#9c704b');
-  for(const dx of [-31,27])b(x+dx,382,5,221,'#54342b');
- }
 }
 export function weather(c,time,wet,area){
  const b=brush(c);
  if(wet){
-  b(0,0,720,460,'#15325436');
+
   for(let j=0;j<120;j++)b((j*79+720-time*65%720)%720,(j*139+time*312)%460,2,9,'#9fc9df89');
  }else for(let j=0;j<16;j++)b((j*127+time*15)%720,210+Math.sin(time+j)*85,4,2,'#e6b353');
  if(area===4)return;
