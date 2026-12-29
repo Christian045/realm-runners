@@ -206,11 +206,11 @@ test('city plan walks to a usable position at every destination',()=>{
  }
 });
 
-import {woodland,waystone,forestEntry,forestTarget,patrol} from '../src/wildwood.js';
+import {woodland,forestEntry,forestTarget,patrol} from '../src/wildwood.js';
 import {trail} from '../src/quest-guide.js';
 import {pattern} from '../src/campaign.js';
 const woods=n=>chapter(0,Math.floor(n/6),n%6,0);
-test('forest paths, gates and stone destinations work for every stage and seed',()=>{
+test('forest paths, gates and objectives work for every stage and seed',()=>{
  for(let n=0;n<18;n++)for(const seed of [0,42,9876,0xffffffff]){
   const m=woods(n),d=woodland(seed,m),g={dungeon:d,player:{...d.start},journey:m,playSound(){}};
   assert.ok(d.tracks.length>d.rooms.length);
@@ -220,7 +220,7 @@ test('forest paths, gates and stone destinations work for every stage and seed',
   assert.equal(d.canMove(d.rooms[21].cx,d.rooms[21].cy),false);
   for(const id of m.targets){
    const r=d.rooms[id];
-   assert.equal(trail(g).at(-1),r);
+   if(!n)assert.equal(trail(g).at(-1),r);else assert.deepEqual(trail(g),[]);
    assert.equal(forestTarget(g),r);
    assert.ok(d.canMove(r.cx,r.cy,16));
    Object.assign(g.player,{x:r.cx,y:r.cy});r.cleared=true;
@@ -228,13 +228,7 @@ test('forest paths, gates and stone destinations work for every stage and seed',
   d.mineOpen=n===17;
   for(const track of d.tracks)for(const {x,y} of track.points)
    assert.ok(d.canMove(x,y,16),'track '+track.a+' → '+track.b+' at '+x+','+y);
-  for(const [j,id] of d.stones.entries()){
-   const r=d.rooms[id],to=d.rooms[d.stones[(j+1)%d.stones.length]];
-   Object.assign(g.player,{x:r.cx-126,y:r.cy+84});
-   assert.ok(d.canMove(g.player.x,g.player.y,16));
-   waystone(g,.7);assert.equal(g.player.y,r.cy+84);
-   waystone(g,.8);if(n)assert.equal(g.player.x,to.cx);
-  }
+  assert.equal(d.stones,undefined);
  }
 });
 test('sealed mine, three root attacks, patrol awareness and no premature Titan',()=>{
@@ -277,4 +271,48 @@ for(const seed of [1701,44,3501,13])for(const k of Object.keys(CLASSES))test(k+'
   if(g.mode==='upgrade')g.selectUpgrade(g.upgradeChoices[0].id);
  }
  assert.ok(g.exitPortal,[k,g.mode,g.time,p.hp,p.x,p.y,g.clearCount,g.enemies.length].join(' '));
+});
+
+test('three independent open areas, no locked paths, only the tutorial draws a line',()=>{
+ const layouts=new Set();
+ for(const n of [0,6,12]){
+  const m=woods(n),d=woodland(345,m);
+  const g={journey:m,dungeon:d,player:{...d.start}};
+  assert.equal(d.width*d.height,120*88);
+  assert.ok(d.tiles.filter(t=>!t).length>6000);
+  layouts.add(d.rooms.map(r=>r.cx+'/'+r.cy).join(','));
+  d.arena=d.rooms[1];
+  for(const r of d.rooms)if(r.id!==21)assert.ok(d.canMove(r.cx,r.cy,14,true));
+  assert.equal(trail(g).length>0,n===0);
+ }
+ assert.equal(layouts.size,3);
+});
+for(const k of Object.keys(CLASSES))test(k+' · packs exist before entry, retreat, reverse objectives, no chest reset',()=>{
+ const data=new Map(),book=roster({getItem:key=>data.get(key)??null,setItem:(key,v)=>data.set(key,v)});
+ book.create('Scout',k);book.town('visit');
+ const g=new Game(book.active.progress,{movement:()=>({x:0,y:0}),aiming:()=>({x:1,y:0}),attacking:()=>false,consumeDash:()=>false,consumeAbility:()=>false});
+ g.start(k,122,1,0,[],null,{step:0,leg:1,mode:0});
+ const d=g.dungeon,rooms=d.rooms;
+ const go=r=>{Object.assign(g.player,{x:r.cx,y:r.cy});g.entrance(r)};
+ const first=rooms[9],pack=first.pack;
+ assert.ok(pack.length&&pack.every(e=>d.canMove(e.x,e.y,e.radius)));
+ assert.equal(g.enemies.length,0);
+ go(first);assert.ok(pack.every(e=>g.enemies.includes(e)));
+ go(rooms[3]);g.update(.03);assert.ok(pack.every(e=>!g.enemies.includes(e)));
+ go(first);g.update(.03);assert.ok(pack.every(e=>g.enemies.includes(e)));
+ for(const r of [first,rooms[8]]){
+  go(r);
+  for(let i=0;i<180&&!r.cleared;i++){
+   for(const e of [...g.enemies])if(e.hp>0)g.hitEnemy(e,120,{x:1,y:0});
+   g.update(1/30);
+   if(g.mode==='upgrade')g.selectUpgrade(g.upgradeChoices[0].id);
+  }
+  assert.ok(r.cleared);
+ }
+ assert.ok(g.exitPortal);
+ go(rooms[6]);assert.ok(rooms[6].cleared);
+ const next=woodland(997,woods(2),d);
+ assert.ok(next.rooms[6].spent&&next.rooms[6].visited);
+ assert.equal(next.rooms[5].pack,rooms[5].pack);
+ assert.equal(next.start.x,g.exitPortal.x);
 });

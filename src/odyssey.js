@@ -105,7 +105,7 @@ export function hazards(g,dt){
 }
 // A task keeps the doors sealed until all waves or the interaction have finished.
 export function taskPending(g,r,dt){
- if(r.task==='guard'&&(r.round||0)<2){
+ if(!g.dungeon.forest&&r.task==='guard'&&(r.round||0)<2){
   r.round=(r.round||0)+1;r.reinforcements=3+r.round;r.waveTimer=1;r.waveWarned=false;
   g.createEffect('text',r.cx,r.cy-95,'Welle '+(r.round+1)+' / 3','#ffdf85',2);return true;
  }

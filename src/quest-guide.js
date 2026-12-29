@@ -1,5 +1,5 @@
 import {regions} from './campaign.js?v=0.124.0';
-import {chapter} from './chapters.js?v=0.124.0';
+import {chapter} from './chapters.js?v=0.125.0';
 
 export const arc=[
  'Varek hat das Stadttor zerbrochen. Folge Borins Hammerschlägen. Er weiß, wo der erste Splitter liegt.',
@@ -39,7 +39,7 @@ export function lesson(t,h){
 // Route to the nearest useful room through actual doors, including backtracking.
 export function trail(g){
  const m=g.journey,d=g.dungeon;
- if(!m||!d)return [];
+ if(!m||!d||d.forest&&!d.tutorial)return [];
  const from=d.roomAt(g.player.x,g.player.y);
  if(!from)return [];
  const target=m.targets?.find(id=>!d.rooms[id].cleared);

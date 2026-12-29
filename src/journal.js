@@ -1,7 +1,7 @@
-import {nextQuest,lesson,instructions} from './quest-guide.js?v=0.124.0';
-import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.124.0';
+import {nextQuest,lesson,instructions} from './quest-guide.js?v=0.125.0';
+import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.125.0';
 import {regions} from './campaign.js?v=0.124.0';
-import {chapter} from './chapters.js?v=0.124.0';
+import {chapter} from './chapters.js?v=0.125.0';
 import {names,plans,rate} from './economy.js?v=0.122.0';
 export const grants=[
  ['Lichtung des Lebens','Wunschbrunnen','+2 LP'],
@@ -59,7 +59,7 @@ export function journal(s,t,line,button,command,show,h){
    const group=line('','details');
    group.open=j===i||v===2;
    group.append(line(r.name+' · '+acts[j].side+(v===3?' ✓':v===2?' · Belohnung':''),'summary'));
-   group.append(line(v===3?acts[j].epilogue:sideGoals[j]+' Kehre durch das Rückportal zurück. Lohn · 6 Splitter und 2 × '+r.material+'.'));
+   group.append(line(v===3?acts[j].epilogue:sideGoals[j]+(j?' Kehre durch das Rückportal zurück.':' Schließe die Reise am Feuer ab.')+' Lohn · 6 Splitter und 2 × '+r.material+'.'));
    const take=button(['Quest starten','Quest läuft','Belohnung abholen','✓ Geschafft'][v],()=>{command('errand',j);show(s)});
    take.disabled=v===1||v===3;group.append(take);
    if(a.choices[j]!=null)line('Dein Bündnis · '+(a.choices[j]?acts[j].yieldName:acts[j].shield));

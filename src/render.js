@@ -1,6 +1,6 @@
-import {drawForest,wolf} from './wildwood-art.js';
-import {trail} from './quest-guide.js?v=0.124.0';
-import {objectiveArt} from './odyssey.js?v=0.124.0';
+import {regionDetail} from './region-detail.js';
+import {drawForest,wolf,forestMap} from './wildwood-art.js?v=0.125.0';
+import {objectiveArt} from './odyssey.js?v=0.125.0';
 import {tiers} from './workshop.js?v=0.122.0';
 import {dress} from './atelier.js';
 import {ITEM_BASES,RARITIES} from './loot.js?v=0.122.0';
@@ -17,7 +17,7 @@ import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.99.7';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
 import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.99.5';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
-import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.26.0';
+import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.125.0';
 import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.82.0';
 import {drawTowerVictory} from './tower-visuals.js';
 import {PixelSpriteAtlas,spriteIdentity} from './sprites.js?v=0.23.0';
@@ -57,6 +57,7 @@ export class Renderer {
    this.offset+=(f.offset-this.offset)*.075;
    this.scale=this.baseScale*this.zoom;
   }
+  this.scale=this.baseScale*(this.mobile?this.zoom:1)*(game.dungeon?.forest?(this.mobile?.82:.74):1);
   const cam=game.camera,cw=this.canvas.width/this.scale,ch=this.canvas.height/this.scale;
   cam.scale=this.scale;cam.w=cw;cam.h=ch;
   if(!game.player)return;
@@ -87,6 +88,7 @@ export class Renderer {
   if(!painted)drawAnchoredDressings(c,game);
   drawDynamicLighting(c,game);
   this.fogOfWar(game);
+  regionDetail(c,game);
   }
   if(game.region){
    const r=game.region,cam=game.camera;c.save();c.fillStyle=r.color;c.globalAlpha=.065;
@@ -100,7 +102,7 @@ export class Renderer {
   }
   if(game.journey)objectiveArt(c,game);
   drawBossWarnings(c,game);
-  if(game.exitPortal){
+  if(game.exitPortal&&!game.dungeon.forest){
    const p=game.exitPortal,t=game.time;
    c.save();c.translate(p.x,p.y);
    c.shadowColor='#a990ff';c.shadowBlur=24;
@@ -139,6 +141,7 @@ export class Renderer {
   attackWarnings(c,game);dashTrail(c,game.player);
   const entities=[
    ...game.loot.filter(e=>e.type!=='gear'||e.retryAt||tiers.indexOf(e.item?.rarity)>=tiers.indexOf(game.player?.threshold)).map(e=>({kind:'loot',e,y:e.y})),
+   ...(game.journey?game.dungeon.rooms.flatMap(r=>r.pack&&!r.awake&&r.discovered?r.pack.filter(e=>e.hp>0&&Math.abs(e.x-game.camera.x-game.camera.w/2)<game.camera.w/2+140&&Math.abs(e.y-game.camera.y-game.camera.h/2)<game.camera.h/2+160).map(e=>({kind:'enemy',e,y:e.y})):[]):[]),
    ...game.enemies.map(e=>({kind:'enemy',e,y:e.y})),
    ...(game.servant?[{kind:'servant',e:game.servant,y:game.servant.y}]:[]),
    ...(game.giant?[{kind:'servant',e:game.giant,y:game.giant.y}]:[]),
@@ -528,6 +531,7 @@ export class Renderer {
  }
  minimap(game){
   const c=this.ctx,d=game.dungeon,dp=Math.min(2,window.devicePixelRatio||1);
+  if(d.forest)return forestMap(c,game,dp,this.canvas.width);
   const size=15*dp,gap=3*dp,pitch=size+gap;
   const w=ROOM_COLS*pitch,h=ROOM_ROWS*pitch;
   const px=this.canvas.width-w-24*dp,py=76*dp;
@@ -545,12 +549,6 @@ export class Renderer {
     c.lineTo(px+other.gx*pitch+size/2,py+other.gy*pitch+size/2);c.stroke();
    }
   }
-  const route=trail(game);
-  if(route.length>1){
-   c.beginPath();c.strokeStyle='#ffdc70';c.lineWidth=3*dp;
-   for(const [j,r] of route.entries())c[j?'lineTo':'moveTo'](px+r.gx*pitch+size/2,py+r.gy*pitch+size/2);
-   c.stroke();
-  }
   for(const room of d.rooms){
    if(room.type==='secret'&&!room.visited)continue;
    if(!room.discovered&&!room.visited)continue;
@@ -567,7 +565,7 @@ export class Renderer {
    if(room.cache&&!room.cleared){
     fill(c,'#fff',x+2*sw,y,sw,size);fill(c,'#fff',x,y+2*sw,size,sw);
    }
-   if(d.forest&&d.stones.includes(room.id)&&game.journey.start)fill(c,'#7df1fc',x,y,4*dp,4*dp);
+
    if(room.task&&!room.cleared){
     c.strokeStyle='#ffe271';c.lineWidth=2*dp;c.strokeRect(x,y,size,size);
    }
@@ -584,7 +582,6 @@ export class Renderer {
     c.fillStyle=room.spring?'#66ffc0':'#ffaf58';c.font='bold '+14*dp+'px system-ui';c.textAlign='center';
     c.fillText(room.spring?'+':'★',x+size/2,y+size*.87);
    }
-   if(route.length>1&&route.at(-1)===room){c.strokeStyle='#ffdc70';c.lineWidth=2*dp;c.strokeRect(x-dp,y-dp,size+2*dp,size+2*dp)}
    if(current?.id===room.id){c.strokeStyle='#fff3d5';c.lineWidth=2*dp;c.strokeRect(x-dp,y-dp,size+2*dp,size+2*dp)}
   }
   // The minimap is recognisable without an additional text caption.

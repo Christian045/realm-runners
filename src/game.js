@@ -1,9 +1,9 @@
 import {expeditionPlan,spawnParty} from './expedition.js';
 import {hitPower,dashPower,trophy,regional} from './relics.js?v=0.122.0';
 import {describeStats,itemValue} from './loot.js?v=0.122.0';
-import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.124.0';
-import {woodland,forestEntry,patrol,waystone} from './wildwood.js';
-import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.124.0';
+import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.125.0';
+import {woodland,forestEntry,patrol,wilderness,populate,activate} from './wildwood.js?v=0.125.0';
+import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.125.0';
 import {begin,tune,advance,result} from './endgame.js?v=0.122.0';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.124.0';
 import {rollGear} from './workshop.js?v=0.122.0';
@@ -23,7 +23,7 @@ import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
-import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.122.0';
+import {generateDungeon, seeded, ROOM_W, ROOM_H} from './dungeon.js?v=0.125.0';
 import {saveProgress, buyPermanent, upgradeCost} from './progression.js?v=0.100.0';
 import {defaultStatistics,newRunStatistics,recordEnemyKill,recordDamage,finishRunStatistics} from './statistics.js?v=0.21.0';
 import {createBossState, updateBoss, startPhaseTwo, isBossInvulnerable, PHASE_TWO_AT} from './boss.js?v=0.84.0';
@@ -216,7 +216,7 @@ export class Game {
   this.progress.selectedClass=kind;saveProgress(this.progress);
   this.floorDepth=1;this.runSeed=seed;this.shake=0;this.hitstop=0;this.hazards=[];this.achievementsEarned=[];this.libraryKey=false;
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
-  this.dungeon=this.journey?.targets?woodland(seed,this.journey):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region});this.random=seeded(seed^0xa5b4c382);
+  this.dungeon=this.journey?.targets?woodland(seed,this.journey,mission.continuation):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region,chapter:this.journey?.step});this.random=seeded(seed^0xa5b4c382);
   if(this.region&&!this.dungeon.forest)prepareRegion(this.dungeon,this.region);
   if(this.journey){this.spawns=spawnParty(this.expedition,this.dungeon);if(!this.dungeon.forest)prepareChapter(this)}else this.spawns=[];
   if(this.rift){
@@ -262,6 +262,7 @@ export class Game {
    this.player.summonElapsed=0;
    this.player.summonDirection=normalized(this.servant.x-this.player.x,this.servant.y-this.player.y);
   }
+  if(this.journey)populate(this);
   this.camera.x=this.player.x-this.camera.w/2;this.camera.y=this.player.y-this.camera.h/2;
   this.playSound('start');
   this.notify();
@@ -299,9 +300,9 @@ export class Game {
   if(!room||room.visited)return;
   const localX=this.player.x/TILE-room.gx*ROOM_W;
   const localY=this.player.y/TILE-room.gy*ROOM_H;
-  if(localX<2.8||localX>ROOM_W-2.8||localY<2.8||localY>ROOM_H-2.8)return;
+  if(!this.dungeon.forest&&(localX<2.8||localX>ROOM_W-2.8||localY<2.8||localY>ROOM_H-2.8))return;
   if(room.type==='boss'&&this.journey?.region===5&&this.dungeon.rooms.filter(v=>v.type==='combat'&&v.cleared).length<this.journey.need){
-   if(!room.warned){this.createEffect('text',room.cx,room.cy-70,'Vareks Siegel · Folge erst der Goldspur','#ffd277',3);room.warned=true}
+   if(!room.warned){this.createEffect('text',room.cx,room.cy-70,'Vareks Siegel · Sichere erst die markierten Orte','#ffd277',3);room.warned=true}
    return;
   }
   if(this.dungeon.forest&&!forestEntry(this,room))return;
@@ -360,7 +361,8 @@ export class Game {
    this.createEffect('burst',room.cx,room.cy,'#ffd98e',.7,58);
    this.offerUpgrades();return;
   }
-  this.spawnRoom(room);this.notify();
+  if(!activate(this,room))this.spawnRoom(room);
+  this.notify();
  }
  spawnRoom(room){
   const boss=room.type==='boss';
@@ -390,7 +392,7 @@ export class Game {
    Math.min(8,normalPlan.initial+enemyExtraCount(this));
   // An escalating second wave is reserved for later normal combat chambers.
   room.normalPlan=normalPlan;
-  room.reinforcements=plan?.reinforcements??normalPlan?.reinforcements??0;
+  room.reinforcements=this.dungeon.forest?0:plan?.reinforcements??normalPlan?.reinforcements??0;
   if(this.rift?.goal===3&&room.type==='elite')room.reinforcements=0;
   room.waveTimer=plan?.delay??normalPlan?.delay??0;
   room.waveWarned=false;
@@ -453,7 +455,7 @@ export class Game {
   if(boss&&this.region){
    const e=this.enemies.at(-1);e.boss.name=this.region.boss;e.campaignArt=[2,4,5,9,10,11][this.region.id];
   }
-  if(pack)return;
+  if(pack||this.journey)return;
   if(normalPlan?.tier>=3)this.playSound('danger');
   this.createEffect('text',room.cx,room.cy-110,
    boss?(this.region?this.region.boss:this.tower?this.currentTowerStage().boss:warden?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG'):
@@ -734,7 +736,7 @@ export class Game {
     this.linkSummon(summonerShot(p),this.servant);
    }
   }
-  if(this.dungeon.forest)waystone(this,dt);
+  if(this.dungeon.forest)wilderness(this,dt);
   this.entrance(this.dungeon.roomAt(p.x,p.y));
   this.updateEnemies(dt);
   if(this.mode!=='playing')return;
@@ -760,7 +762,9 @@ export class Game {
   this.effects=this.effects.filter(e=>e.life>0);
   // Progress is earned only after a sealed encounter is actually defeated.
   const room=this.dungeon.roomAt(p.x,p.y);
-  const pending=this.dungeon.rooms.find(r=>r.visited&&!r.cleared&&r.type!=='start'&&r.type!=='treasure');
+  const titan=this.dungeon.forest&&this.dungeon.rooms[17];
+  const killed=titan?.type==='boss'&&titan.visited&&!titan.cleared&&titan.pack[0].hp<=0;
+  const pending=killed?titan:this.dungeon.forest?(room?.visited&&!room.cleared&&room.type!=='start'?room:null):this.dungeon.rooms.find(r=>r.visited&&!r.cleared&&r.type!=='start'&&r.type!=='treasure');
   if(pending&&pending.reinforcements>0){
    // If the first wave disappears in a few swings, announce new enemies
    // promptly instead of opening the door before the delayed wave arrives.
@@ -1562,7 +1566,7 @@ export class Game {
   this.progress.bestRooms=Math.max(this.progress.bestRooms,this.clearCount);
   const seed=this.tower?towerFloorSeed(this.runSeed,this.floorDepth):
    (this.dungeon.seed^(this.floorDepth*0x9e3779b9))>>>0;
-  this.dungeon=this.journey?.targets?woodland(seed,this.journey):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{});
+  this.dungeon=this.journey?.targets?woodland(seed,this.journey,mission.continuation):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{});
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')
    this.dungeon.rooms[id].discovered=true;
   this.player.x=this.dungeon.start.x;this.player.y=this.dungeon.start.y;

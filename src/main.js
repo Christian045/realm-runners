@@ -1,22 +1,22 @@
-import {forestHint} from './wildwood.js';
-import {nextQuest,ending,instructions} from './quest-guide.js?v=0.124.0';
-import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.124.0';
+import {forestHint} from './wildwood.js?v=0.125.0';
+import {nextQuest,ending,instructions} from './quest-guide.js?v=0.125.0';
+import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.125.0';
 import {lore} from './relics.js?v=0.122.0';
-import {objective} from './chapters.js?v=0.124.0';
+import {objective} from './chapters.js?v=0.125.0';
 import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.124.0';
+import {settlement} from './town.js?v=0.125.0';
 import {heroMenu} from './hero-menu.js?v=0.122.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.124.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.125.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.110.0';
-import {Game} from './game.js?v=0.124.0';
-import {Renderer} from './render.js?v=0.124.0';
+import {Game} from './game.js?v=0.125.0';
+import {Renderer} from './render.js?v=0.125.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.122.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -329,7 +329,7 @@ function refreshPanel(){
   const m=game.journey;
   const report=m?'<p>'+game.region.name+' · '+m.place+' · '+(m.leg+1)+'/6 · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
    '<p>'+(game.mode!=='victory'?(m.targets?m.story:instructions[m.kind]):m.region===5&&m.kind==='boss'?ending:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
-   (m.sideActive?'<br>Nebenquest · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':'✓ Rückportal nutzen':sideGoals[game.region.id]):'')+'</p>'+
+   (m.sideActive?'<br>Nebenquest · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':(m.targets?'✓ Am Feuer abschließen':'✓ Rückportal nutzen'):sideGoals[game.region.id]):'')+'</p>'+
    '<details class="haul"><summary>Funde ansehen · '+game.lootLog.length+'</summary>'+game.lootLog.map(v=>{
     const old=game.player.equipment[v.item.slot];
     return '<article><strong style="color:'+RARITIES[v.rarity].color+'">'+v.name+' · St. '+v.level+' · '+RARITIES[v.rarity].name+' ('+v.where+')</strong><p>'+v.stats+'</p><p>'+lore(v.item,game.player.equipment)+'</p>'+
@@ -467,10 +467,10 @@ function updateHud(){
    !game.journey.region&&!game.journey.leg&&!game.journey.step&&game.enemies.some(e=>e.hp>0)?(p.kind==='alchemist'?'Ziele mit der Maus oder dem rechten Stick. Lass los, um zu werfen.':'Halte die linke Maustaste oder ziehe den rechten Stick zum Angreifen.'):
    !game.journey.region&&!game.journey.leg&&!game.journey.step&&game.clearCount===1?'Weiche mit Shift oder dem Pfeilknopf aus. Vermeide die roten Flächen.':
    !game.journey.region&&!game.journey.leg&&!game.journey.step&&!game.clearCount?'Folge der goldenen Linie. Bewege dich mit den Pfeiltasten oder dem linken Stick.':
-   'Gold zeigt den Weg · ★ Schatz · + Leben';
+   'Gold markiert Ziele · ★ Schatz · + Leben';
   if(tip.textContent!==msg)tip.textContent=msg;
  }
- $('roomText').textContent=game.journey?(game.exitPortal?'Rückportal':objective(game).text):(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
+ $('roomText').textContent=game.journey?(game.exitPortal?(game.dungeon.forest?'Lagerfeuer':'Rückportal'):objective(game).text):(hud.tower?'TURM '+hud.floor+'/10':'E'+hud.floor)+' · '+hud.rooms+' / '+(hud.totalRooms-1);
  if(game.rift){
   const q=game.rift;
   $('roomText').textContent=q.done?'Rückportal':'R'+q.rank+' · '+['Boss','Elite','Kampf','Welle'][q.goal]+' '+q.count+'/'+q.need;

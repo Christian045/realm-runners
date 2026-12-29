@@ -1,6 +1,6 @@
 import {terrain} from './streets.js?v=0.124.0';
-import {nextQuest} from './quest-guide.js?v=0.124.0';
-import {journal} from './journal.js?v=0.124.0';
+import {nextQuest} from './quest-guide.js?v=0.125.0';
+import {journal} from './journal.js?v=0.125.0';
 import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.124.0';
 import {outside} from './quarter.js?v=0.124.0';
 import {innArt} from './inn.js?v=0.122.0';
@@ -9,7 +9,7 @@ import {places,gates,free,districts,drawExit} from './quarter.js?v=0.124.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js?v=0.122.0';
 import {daylight,residents,life,tavern} from './living.js?v=0.124.0';
-import {portal} from './portal.js?v=0.124.0';
+import {portal} from './portal.js?v=0.125.0';
 import {armory} from './armory.js?v=0.122.0';
 import {council} from './council.js?v=0.122.0';
 import {stages} from './economy.js?v=0.122.0';
@@ -88,16 +88,16 @@ export function settlement(heroes,game,renderer,input){
  ui.querySelector('#crossing').onclick=cross;
  ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Meine Quests'});
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
- function startRegion(region,step,leg,mode,choice){
+ function startRegion(region,step,leg,mode,choice,continuation){
      const h=book.active,meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
      command('depart',{region,step,mode,leg,choice});leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{party:[{id:h.id,kind:h.kind}],step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{continuation,party:[{id:h.id,kind:h.kind}],step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
  }
  function followForest(){
   update();
   const a=t.atlas;
   if(a.progress===0&&game.journey?.targets&&game.journey.leg+1===a.leg&&a.step===game.journey.step)
-   startRegion(0,a.step,a.leg,0);
+   startRegion(0,a.step,a.leg,0,undefined,game.dungeon);
  }
  function leave(){ui.close();input.resetTransient()}
  ui.querySelector('header button').onclick=leave;
@@ -209,7 +209,7 @@ export function settlement(heroes,game,renderer,input){
   }else if(s.id==='notice'||s.id==='tales'){
    line('Die Chronik des Bruchs · '+t.atlas.progress+' von sechs Regionen befreit');
    for(const r of regions.slice(0,t.atlas.progress))line(r.name+' · „'+r.story+'“');
-   if(t.atlas.progress===0)line('Borin kennt den Weg zum Herzbaum. Folge der goldenen Spur im Wald.');
+   if(t.atlas.progress===0)line('Am Sägewerk beginnt der Weg zum Herzbaum.');
    button('Zur Portalhalle',()=>{moveTo(0,360,182);show(places[0].find(v=>v.id==='portal'))});
   }else if(s.id==='bar'){
    tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});

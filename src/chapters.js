@@ -1,5 +1,5 @@
-import {forestChapter,forestTarget} from './wildwood.js';
-import {expedition,prepareRoute} from './odyssey.js?v=0.124.0';
+import {forestChapter,forestTarget} from './wildwood.js?v=0.125.0';
+import {expedition,prepareRoute} from './odyssey.js?v=0.125.0';
 import {regions} from './campaign.js?v=0.124.0';
 import {slots} from './workshop.js?v=0.122.0';
 
@@ -34,7 +34,8 @@ export function objective(g){
  const rooms=g.dungeon.rooms,m=g.journey;
  if(g.dungeon.forest){
   const next=forestTarget(g);
-  return {done:!next,text:next?.roomLabel??'Wald gerettet'};
+  const count=m.targets.filter(i=>rooms[i].cleared).length;
+  return {done:!next,text:m.zone+' · '+count+'/'+m.targets.length};
  }
  const count=rooms.filter(x=>x.type==='combat'&&x.cleared).length;
  const marks=rooms.filter(x=>x.task&&x.cleared).length;
@@ -73,9 +74,10 @@ export function clearChapterRoom(g,room){
   const mine=g.dungeon.forest&&room.type==='boss';
   if(mine)g.dungeon.mineOpen=true;
   const exit=mine?g.dungeon.rooms[21]:room;
+  if(g.dungeon.forest)g.dungeon.camp={x:exit.cx,y:exit.cy,id:exit.id};
   g.exitPortal={x:exit.cx,y:exit.cy,arming:1.1,ready:false};
   if(g.journey.kind!=='boss')g.journey.prize=g.dropGear(room.cx,room.cy,true,false,true);
-  g.createEffect('text',room.cx,room.cy-100,mine?'Der Schacht ist frei! Folge den Gleisen.':'Etappe geschafft · Rückportal betreten','#ffe194',3);
+  g.createEffect('text',room.cx,room.cy-100,mine?'Der Schacht ist frei! Folge den Gleisen.':g.dungeon.forest?'Geschafft · Am Feuer weiterreisen':'Etappe geschafft · Rückportal betreten','#ffe194',3);
   g.playSound('portal');
  }else if(!state.done){
   g.createEffect('text',room.cx,room.cy-110,state.text+' · +3 Holz +2 Stein +1 Eisen','#ffda91',2);

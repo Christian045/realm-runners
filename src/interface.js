@@ -1,4 +1,4 @@
-import {nextQuest} from './quest-guide.js?v=0.124.0';
+import {nextQuest} from './quest-guide.js?v=0.125.0';
 import {lore} from './relics.js?v=0.122.0';
 import {regions} from './campaign.js?v=0.124.0';
 import {level} from './characters.js?v=0.122.0';

@@ -83,7 +83,12 @@ export function generateDungeon(seed=1,options={}){
     if(options.chapterSize&&cells.filter(v=>v.parent===id).length>=(id?2:3))continue;
     const degree=neighbors({gx,gy}).filter(([x,y])=>occupied.has(key(x,y))).length;
     const distance=Math.abs(gx-2)+Math.abs(gy-2);
-    const weight=2+distance*.9+(degree===1?2:0);
+    const base=2+distance*.9+(degree===1?2:0);
+    // Mine galleries, winding marsh banks, glacial climbs, cloisters and scattered rifts.
+    const horizontal=gx!==cells[id].gx;
+    const bias=[1,horizontal?3:.6,degree===1?3:.6,horizontal?.45:3,
+     gx===2||gy===2?4:.7,distance>2?3:1][options.act]||1;
+    const weight=base*(options.chapter==null?1:bias*(options.chapter===1?(id%2?2:.6):options.chapter===2?1+id*.16:1));
     frontier.push({gx,gy,parent:id,weight});
    }
   }
@@ -180,6 +185,10 @@ export function generateDungeon(seed=1,options={}){
     'great';
    const style=regionalShapes[options.act];
    if(style&&stage>=3&&stage%3!==0)room.shape=style[(room.id+(seed>>>0))%3];
+   if(style&&options.chapter!=null&&stage%3!==0){
+    room.shape=style[options.chapter];
+    room.layout=[null,['longhall','columns','switchback'],['open','shattered','alcoves'],['crossroads','mirror','crescent'],['pillared','sanctum','arcade'],['ruins','trident','bastion']][options.act]?.[options.chapter]||room.layout;
+   }
   }
   room.roomLabel=({start:'HEILIGTUM',combat:'KAMPFHALLE',elite:'ELITEKAMMER',
    boss:'THRON',treasure:'SCHATZKAMMER',shrine:'SCHREIN',secret:'GEHEIMNIS',
