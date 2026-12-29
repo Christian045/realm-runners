@@ -95,8 +95,10 @@ export class AlchemistAtlas {
   if(gait&&this.sheets.walk){
    const seam=68,dash=gait.dash&&this.sheets.dash;
    const frame=dash?4:gait.frame;
+   ctx.save();ctx.translate(x,y+seam);ctx.transform(1,0,gait.trail/(cell-seam-gait.lift),1,0,0);
    ctx.drawImage(dash||this.sheets.walk,frame*cell,gait.row*cell+seam,cell,cell-seam,
-    x+gait.trail,y+seam,cell,cell-seam-gait.lift);
+    0,0,cell,cell-seam-gait.lift);
+   ctx.restore();
    drawGear(ctx,p,pose.clip,sheet,sx,sy,cell,seam,x,y,cell,seam);
   }else if(p.moving&&this.sheets.walk&&['aim','attack','special'].includes(pose.clip)) {
    // All three gestures meet the gait inside the apron, below the belt.

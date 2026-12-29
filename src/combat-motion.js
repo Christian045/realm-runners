@@ -24,10 +24,21 @@ export function paintStride(c,p,pose,body,feet,x,y,sole,steps,dodge){
  if(!gait)return false;
  const [sheet,sx,sy,size]=body;
  const [walk,u,v,s]=feet(gait.row,gait.dash?dodge:steps[gait.frame]);
- const seam=.8,h=80*seam;
+ const robe=p.kind==='mage'||p.kind==='summoner';
+ const seam=robe?.825:.8,h=80*seam;
  const footY=sole+3.2-gait.lift;
- c.drawImage(walk,u,v+s*seam,s,s*(1-seam),x+gait.trail,y+h,80,Math.max(7,footY-y-h));
- c.drawImage(sheet,sx,sy,size,size*seam,x,y,80,h);
+ // The boot toes trail the dash while the top stays tucked under the belt.
+ const height=Math.max(7,footY-y-h);
+ c.save();c.translate(x,y+h);c.transform(1,0,gait.trail/height,1,0,0);
+ c.drawImage(walk,u,v+s*seam,s,s*(1-seam),0,0,80,height);
+ c.restore();
+ if(robe){
+  // Let the illustrated folds overlap the boots. Preserve more of each
+  // outside panel so a sideways stride cannot cut the cloak in a straight line.
+  c.save();c.beginPath();c.moveTo(x,y);c.lineTo(x+80,y);c.lineTo(x+80,y+h+7);
+  c.quadraticCurveTo(x+40,y+h-5,x,y+h+7);c.closePath();c.clip();
+  c.drawImage(sheet,sx,sy,size,size,x,y,80,80);c.restore();
+ }else c.drawImage(sheet,sx,sy,size,size*seam,x,y,80,h);
  return true;
 }
 

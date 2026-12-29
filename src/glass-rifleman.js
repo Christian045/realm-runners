@@ -204,7 +204,10 @@ export class GlassRifleman{
    const swing=(gait?.back?-1:1)*stride*side;
    const lift=Math.max(0,swing)*2.8+(gait?.lift||0);
    const x=side<0?0:48,travel=swing*Math.abs(motion.x)*2.7+(gait?.trail||0)*(lower<0?-1:1);
-   part(lower,x,hip,48,sole-hip,x-48+travel,hip-sole-1,48,sole-hip+1-lift);
+   const height=sole-hip+1-lift;
+   c.save();c.translate(0,hip-sole-1);
+   c.transform(1,0,travel*(lower<0?-1:1)/height,1,0,0);
+   part(lower,x,hip,48,sole-hip,x-48,0,48,height);c.restore();
   }
   const breath=pose.clip==='idle'?.45*Math.sin(time*3):0;
   const bob=breath-Math.abs(stride)*1.1;

@@ -174,7 +174,7 @@ export function drawSpirit(c,p,pose,time,image){
  const palm=[ox+(hx-50)*.8,oy+(hy-97)*.8+bob+breath*.35];
  const body=()=>{
   if(!paintStride(c,p,pose,[image,row*200,stride*200,200],(r,k)=>[image,r*200,k*200,200],
-   ox-width/2,oy-77.6+bob+breath,oy,steps,11))
+   ox-width/2,oy-77.6+bob+breath,oy,steps,1))
    c.drawImage(image,row*200,stride*200,200,200,ox-width/2,oy-77.6+bob+breath,width,80-breath);
  };
  if(back&&!high&&key!==7&&key!==11){

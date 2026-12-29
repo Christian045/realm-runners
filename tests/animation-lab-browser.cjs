@@ -12,7 +12,8 @@ const fs=require('node:fs');
    const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8000/?debugAnimations=1');
    await page.evaluate(async()=>{
     // Use the animation lab's module URL so the draw spy sees the same singleton.
-    const {getMageProduction}=await import('./src/mage-production.js?v=0.96.0');
+    const moduleUrl=performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname.endsWith('/src/mage-production.js')).name;
+    const {getMageProduction}=await import(moduleUrl);
     const mage=getMageProduction();await mage.loading;const draw=mage.draw.bind(mage);
     window.mageLabDraws=0;mage.draw=(...args)=>{window.mageLabDraws++;return draw(...args);};
    });

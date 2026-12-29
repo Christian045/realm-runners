@@ -276,6 +276,8 @@ async function desktopRun(browser, kind) {
    await page.mouse.up();
    await page.keyboard.up('a');
   }
+  // Check the standalone dash clip after the cast finishes. Concurrent casts retain their own clip.
+  await page.waitForFunction(()=>!window.summonerReview.game.player.heroAction);
   await page.keyboard.down('d');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => window.summonerReview.clips.has('dash'));
@@ -338,6 +340,7 @@ async function mobileRun(browser) {
   await touch('touchMove', point(1, left, 36));
   await page.waitForFunction(() => window.summonerReview.game.player.direction.x > .8);
   await touch('touchEnd');
+  await page.waitForFunction(()=>!window.summonerReview.game.player.heroAction);
   await activate(page, '#dashTouch', true);
   await page.waitForFunction(() => window.summonerReview.clips.has('dash'));
   await touch('touchStart', point(1, left));
