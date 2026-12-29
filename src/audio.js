@@ -13,17 +13,26 @@ const SOUNDS={
  drip:[690,280,.18,'sine'],wind:[110,65,.65,'triangle'],
  cavern:[180,95,.48,'sine'],danger:[620,170,.30,'sawtooth']
 };
+// Two short, non-musical layers per family, using the existing volume envelope.
+const accents={
+ warrior:[[155,48,.09,'triangle'],[330,72,.19,'sawtooth']],
+ hunter:[[830,170,.055,'triangle'],[1050,250,.12,'triangle']],
+ mage:[[990,295,.105,'sine'],[250,1120,.24,'sine']],
+ glasscannon:[[270,52,.085,'sawtooth'],[690,41,.19,'triangle']],
+ summoner:[[330,86,.11,'sine'],[155,56,.28,'triangle']],
+ alchemist:[[620,138,.08,'sine'],[180,710,.15,'triangle']]
+};
 export class AudioFeedback {
  constructor(){this.enabled=true;this.context=null;this.last=new Map()}
  toggle(){this.enabled=!this.enabled;return this.enabled}
- play(id){
+ play(id,kind){
   if(this.volume===0||!this.enabled||typeof window==='undefined')return;
   const Ctor=window.AudioContext||window.webkitAudioContext;
   if(!Ctor)return;
   try{
    if(!this.context)this.context=new Ctor();
    if(this.context.state==='suspended')this.context.resume().catch(()=>{});
-   const spec=SOUNDS[id];if(!spec)return;
+   const spec=(id==='hit'?accents[kind]?.[0]:id==='ability'?accents[kind]?.[1]:null)||SOUNDS[id];if(!spec)return;
    const now=this.context.currentTime;
    if(now-(this.last.get(id)??-1)<.045)return;
    this.last.set(id,now);

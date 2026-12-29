@@ -1,3 +1,5 @@
+import {skillGround,enemyMotion,enemyFollow,drawTechnique,contactArt} from './combat-art.js?v=0.129.0';
+import {trailingHealth} from './combat-cues.js?v=0.129.0';
 import {regionDetail} from './region-detail.js';
 import {drawForest,wolf,forestMap} from './wildwood-art.js?v=0.125.0';
 import {objectiveArt} from './encounter-canvas.js?v=0.128.0';
@@ -106,6 +108,9 @@ export class Renderer {
    }c.restore();
   }
   if(game.journey)objectiveArt(c,game);
+  skillGround(c,game,this.reducedMotion);
+  for(const cue of game.effects)if(cue.type==='technique')
+   drawTechnique(c,cue,clamp(cue.life/cue.maxLife,0,1),this.reducedMotion);
   drawBossWarnings(c,game);
   if(game.exitPortal&&!game.dungeon.forest){
    const p=game.exitPortal,t=game.time;
@@ -195,7 +200,7 @@ export class Renderer {
   if(game.player?.kind==='alchemist'&&game.alchemyAiming&&game.alchemyTarget){
    paintLobGuide(c,game,alchemistShot(game.player,game.player.heroAction,game.time));
   }
-  for(const e of game.effects)if(!this.quiet||!['spark','ember','magic-trail'].includes(e.type))this.effect(e);
+  for(const e of game.effects)if(e.type!=='technique'&&(!this.quiet||!['spark','ember','magic-trail'].includes(e.type)))this.effect(e);
   drawTowerVictory(c,game);
   drawVignette(c,game,canvas);
   if(this.mobile)drawMarkers(c,game);
@@ -333,6 +338,8 @@ export class Renderer {
  enemy(e,time){
   const c=this.ctx,s=ENEMY_DATA[e.type],r=e.radius;
   this.shadow(e.x,e.y,r+4);
+  c.save();
+  if(!this.reducedMotion)enemyMotion(c,e);
   if(!(e.wolf&&wolf(c,e,time))&&!drawBoss(c,e,time)&&!drawEnemy(c,e,time)&&!this.sprites.draw(c,e,spriteIdentity(e),time,false)){
   c.save();c.translate(e.x,e.y);
   const bob=Math.sin(time*4+e.x*.15)*2;
@@ -367,6 +374,8 @@ export class Renderer {
   }
   c.restore();
   }
+  c.restore();
+  if(!this.reducedMotion)enemyFollow(c,e);
   if(['tower','sovereign'].includes(e.boss?.variant)){
    const pulse=.7+.22*Math.sin(time*5);
    c.save();c.strokeStyle=e.boss.color;c.globalAlpha=pulse;c.lineWidth=e.boss.phase===3?7:4;
@@ -387,6 +396,8 @@ export class Renderer {
   if(e.hp<e.maxHp||e.type==='boss'){
    const width=e.type==='boss'?94:36;
    fill(c,'#17232a',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width,7);
+   if(e.damageTrail>0)fill(c,e.heavyImpact?'#fff5b9':'#ffe6d4',e.x-width/2,
+    e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12),width*trailingHealth(e),7);
    fill(c,e.type==='boss'?'#e86c83':'#e1a67d',e.x-width/2,(e.boss?bossBarY(e):Math.min(e.y-r-24,enemyTop(e)-12)),width*ratio,7);
   }
   if(e.sigilTime>0&&e.hp>0){
@@ -505,7 +516,9 @@ export class Renderer {
   }else if(e.type==='ring'){
    c.lineWidth=5;c.beginPath();c.arc(e.x,e.y,e.radius*(1-alpha*.2),0,Math.PI*2);c.stroke();
   }else if(e.type==='impact'){
-   c.restore();drawImpact(c,e,alpha);return;
+   c.restore();
+   if(!this.reducedMotion&&(e.finisher||e.critical))drawImpact(c,e,alpha);
+   contactArt(c,e,alpha,this.reducedMotion);return;
   }else if(e.type==='ember'||e.type==='magic-trail'){
    c.restore();drawMagicTrail(c,{...e,kind:e.type},alpha);return;
   }else if(e.type==='slash'){

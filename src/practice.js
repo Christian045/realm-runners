@@ -1,6 +1,6 @@
-import {Game} from './game.js?v=0.128.0';
+import {Game} from './game.js?v=0.129.0';
 import {restoreGear} from './characters.js?v=0.107.0';
-import {cast} from './discipline.js';
+import {cast} from './discipline.js?v=0.129.0';
 
 // A private game instance keeps training, mastery, statistics and drops out of saves.
 export function measure(hero){

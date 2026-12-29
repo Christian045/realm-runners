@@ -1,3 +1,4 @@
+import {specialZone,FAN_COUNT,FAN_STEP,trailingHealth} from './combat-cues.js?v=0.129.0';
 import {traverse} from './space.js?v=0.128.0';
 import {actionDelta,DASH_SECONDS,HERO_KINDS,beginHeroAction,advanceHeroAction,beginKnightAction,advanceKnightAction} from './action-time.js?v=0.128.0';
 import {advanceLocomotion} from './stride-clock.js?v=0.128.0';
@@ -11,7 +12,7 @@ import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v
 import {begin,tune,advance,result} from './endgame.js?v=0.122.0';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.124.0';
 import {rollGear} from './workshop.js?v=0.122.0';
-import {practice,tickSkills,weaponHit} from './discipline.js';
+import {practice,tickSkills,weaponHit,cast} from './discipline.js?v=0.129.0';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {beginCompanionAttack,advanceCompanion} from './companion-animation.js?v=0.77.0';
 import {CLASSES, ENEMY_DATA, TILE, clamp, distance, normalized, chooseUpgrades} from './data.js?v=0.84.0';
@@ -652,6 +653,7 @@ export class Simulation {
   p.dashCooldown=Math.max(0,p.dashCooldown-dt);
   p.abilityCooldown=Math.max(0,p.abilityCooldown-dt);
   tickSkills(this,dt);
+  if(this.controls.consumeTechnique?.(p.skillWait<=0,dt))cast(this);
   p.attackCooldown=Math.max(0,p.attackCooldown-dt);
   p.invulnerable=Math.max(0,p.invulnerable-dt);
   p.bladeGuard=Math.max(0,(p.bladeGuard||0)-dt);
@@ -986,9 +988,10 @@ export class Simulation {
  resolveKnightSpecial(action){
   const p=this.player;
   this.playSound('ability');
+  const zone=specialZone(this,action);
   this.effects.push({type:'knight-whirl',x:p.x,y:p.y,radius:144,life:.32,maxLife:.32});
   this.shake=Math.max(this.shake,5);
-  for(const e of [...this.enemies])if(e.hp>0&&distance(e,p)<145+e.radius&&hasLineOfSight(this.dungeon,p.x,p.y,e.x,e.y))
+  for(const e of [...this.enemies])if(e.hp>0&&distance(e,p)<zone.radius+e.radius&&hasLineOfSight(this.dungeon,p.x,p.y,e.x,e.y))
    this.hitEnemy(e,p.damage*1.9,normalized(e.x-p.x,e.y-p.y),{melee:true,finisher:true});
  }
  ability(){
@@ -1018,16 +1021,14 @@ export class Simulation {
    p.shield=Math.max(p.shield||0,13);this.createEffect('ring',p.x,p.y,'#a9c7ff',.45,40);
   }
   if(p.kind==='glasscannon'){
-   const center={x:p.x+aim.x*130,y:p.y+aim.y*130};
+   const center=specialZone(this,action);
    this.createEffect('ring',center.x,center.y,'#eec1ff',.65,150);
-   for(const e of [...this.enemies])if(e.hp>0&&distance(e,center)<150+e.radius)
+   for(const e of [...this.enemies])if(e.hp>0&&distance(e,center)<center.radius+e.radius)
     this.hitEnemy(e,p.damage*2.1,aim,{magic:true});
    p.shield=Math.max(p.shield||0,5);
   }else if(p.kind==='summoner'){
    // A short-lived siege giant complements the permanent summon.
-   const center={x:p.x+aim.x*56,y:p.y+aim.y*56};
-   const valid=this.dungeon.canMove(center.x,center.y,25,false);
-   const x=valid?center.x:p.x,y=valid?center.y:p.y;
+   const {x,y}=specialZone(this,action);
    this.giant={x,y,kind:'giant',radius:25,friendly:true,life:3.8,maxLife:3.8,cooldown:0,direction:{...aim},appearanceElapsed:0,visualTime:0};
    if(this.sockets.summoning)this.linkSummon(shot,this.giant);
    if(hasRunPower(p,'servantAegis'))p.shield=Math.min(45,Math.max(0,p.shield||0)+12);
@@ -1036,17 +1037,18 @@ export class Simulation {
   }else if(p.kind==='alchemist'){
    this.throwFlask(action.recipe,p.damage*1.30,true,action.target,aim,shot);
   }else if(p.kind==='hunter'){
-   for(let i=-3;i<=3;i++){
-    const angle=Math.atan2(aim.y,aim.x)+i*.14;
+   const half=(FAN_COUNT-1)/2;
+   for(let i=-half;i<=half;i++){
+    const angle=Math.atan2(aim.y,aim.x)+i*FAN_STEP;
     this.spawnHeroProjectile(shot,{x:Math.cos(angle),y:Math.sin(angle)},p.damage*.94,false,false);
    }
   }else{
-   const center={x:p.x+aim.x*165,y:p.y+aim.y*165};
+   const center=specialZone(this,action);
    const spellColor=p.specialization==='pyromancer'?'#ff9259':p.specialization==='cryomancer'?'#90e6f5':'#d5a7ff';
     this.createEffect('ring',center.x,center.y,spellColor,.65,133);
    this.createEffect('ember',center.x-27,center.y-13,'#e7abff',.38,24);
    this.createEffect('ember',center.x+39,center.y+17,'#f1ad77',.45,21);
-   for(const e of [...this.enemies])if(e.hp>0&&distance(e,center)<133+e.radius)
+   for(const e of [...this.enemies])if(e.hp>0&&distance(e,center)<center.radius+e.radius)
     {
      this.hitEnemy(e,p.damage*(p.specialization==='pyromancer'?2.45:p.specialization==='cryomancer'?2.20:2.8),aim,{magic:true});
      if(p.specialization==='pyromancer')e.burn=Math.max(e.burn||0,4.6);
@@ -1161,6 +1163,11 @@ export class Simulation {
    e.hp=threshold;startPhaseTwo(this,e);
   }else e.hp=Math.max(0,e.hp-d);
   recordDamage(this.progress.statistics,this.runStatistics,Math.max(0,hpBefore-e.hp),'dealt');
+  if(hpBefore>e.hp){
+   e.trailStart=e.damageTrail>0?Math.max(hpBefore,trailingHealth(e)*e.maxHp):hpBefore;
+   e.damageTrail=.42;
+  }
+  e.heavyImpact=Boolean(critical||options.finisher);
   e.impact={x:dir?.x??0,y:dir?.y??0};
   e.flash=critical||options.finisher?.23:.20;e.hurtTimer=.22;
   this.event(e.hp<=0?'death':'hurt',e);
@@ -1187,7 +1194,7 @@ export class Simulation {
   }
   if(proc){
    const style=this.sockets.impact(p.kind,critical,!!options.finisher);
-   this.effects.push({type:'impact',kind:p.kind,critical,finisher:!!options.finisher,
+   this.effects.push({type:'impact',kind:p.kind,weapon:p.equipment?.weapon?.baseId,critical,finisher:!!options.finisher,
     x:e.x,y:e.y,angle:Math.atan2(dir.y,dir.x),seed:this.attackSequence,
     color:style.core,radius:style.radius,life:style.duration,maxLife:style.duration});
    if(this.effects.length>110)this.effects.shift();
@@ -1339,6 +1346,7 @@ export class Simulation {
    e.moving=false;e.attackTimer=Math.max(0,(e.attackTimer||0)-dt);
    if(!e.attackTimer)e.strikeAim=null;
    e.castTimer=Math.max(0,(e.castTimer||0)-dt);
+   if(e.damageTrail>0)e.damageTrail=Math.max(0,e.damageTrail-dt);
    e.hurtTimer=Math.max(0,(e.hurtTimer||0)-dt);
    const hpBeforeStatus=e.hp;
    statusTick(this,e,dt);

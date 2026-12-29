@@ -9,6 +9,7 @@ export function commandsFor(source){
    const i=source.input;
    return Boolean(i.padAim||i.mouse?.down||i.mobileAttack&&i.attackAim||i.attackTapQueued&&i.attackTapAim);
   },
+  consumeTechnique:(ready,dt)=>source.input.consumeTechnique?.(ready,dt),
   consumeDash:(ready,dt)=>source.input.consumeDash(ready,dt),
   consumeAbility:(ready,dt)=>source.input.consumeAbility(ready,dt),
   attacking:(kind,ready,dt)=>source.input.attacking(kind,ready,dt),

@@ -6,7 +6,8 @@ import {objective} from './chapters.js?v=0.125.0';
 import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
-import {cast,technique,resources} from './discipline.js';
+import {TECHNIQUE_BUFFER} from './combat-cues.js?v=0.129.0';
+import {technique,resources} from './discipline.js?v=0.129.0';
 import {settlement} from './town.js?v=0.128.0';
 import {heroMenu} from './hero-menu.js?v=0.127.0';
 import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.127.0';
@@ -14,15 +15,15 @@ import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.127.0';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.128.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
-import {Input} from './input.js?v=0.128.0';
-import {Game} from './game.js?v=0.128.0';
+import {Input} from './input.js?v=0.129.0';
+import {Game} from './game.js?v=0.129.0';
 import {presentation} from './scene.js?v=0.128.0';
-import {Renderer,canvasView} from './render.js?v=0.128.0';
+import {Renderer,canvasView} from './render.js?v=0.129.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.122.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
 import {CHALLENGES,ACHIEVEMENTS,challengeUnlocked} from './motivation.js?v=0.21.0';
-import {AudioFeedback} from './audio.js?v=0.110.0';
+import {AudioFeedback} from './audio.js?v=0.129.0';
 import {TOWER_LENGTH,towerTransitionOptions} from './tower.js?v=0.17.0';
 import {towerDifficultySummary} from './difficulty-director.js?v=0.18.0';
 import {nextTowerRelic} from './tower-relics.js?v=0.21.0';
@@ -37,10 +38,10 @@ const renderer=new Renderer(canvas,progress.selectedClass),input=new Input(canva
 const game=new Game(progress,input,()=>refreshPanel());
 const stage=presentation(game,canvasView(renderer,game));
 const town=settlement(heroes,game,renderer,input);
-const audio=new AudioFeedback();game.sound=id=>audio.play(id);
+const audio=new AudioFeedback();game.sound=id=>audio.play(id,game.player?.kind);
 const openOptions=comfort({game,input,audio,renderer,heroes,town});
 town.connect(openOptions);
-const pollPad=controller(input,game,()=>cast(game));
+const pollPad=controller(input,game,()=>input.queueTechnique());
 let selected=progress.selectedClass,menuTab='play',classic=false;
 const showAnimationDebug=new URLSearchParams(location.search).has('debugAnimations');
 const dungeonTips={
@@ -446,13 +447,13 @@ window.addEventListener('keydown',e=>{
 });
 const skillButton=document.createElement('button');
 skillButton.hidden=true;skillButton.id='skillR';document.body.append(skillButton);
-skillButton.onclick=()=>cast(game);
-window.addEventListener('keydown',e=>{if(input.code(e.code)==='KeyR'&&!e.repeat&&game.mode==='playing'&&!animationLabOpen())cast(game)});
+skillButton.onclick=()=>input.queueTechnique();
+window.addEventListener('keydown',e=>{if(input.code(e.code)==='KeyR'&&!e.repeat&&game.mode==='playing'&&!animationLabOpen())input.queueTechnique()});
 function updateHud(){
  const p=game.player,a=game.mode==='playing'&&p&&technique(p);
  skillButton.hidden=!a;
  if(a){
-  skillButton.disabled=p.skillWait>0||p.charge<a.cost;
+  skillButton.disabled=p.skillWait>=TECHNIQUE_BUFFER||p.charge<a.cost;
   skillButton.textContent=keyLabel(input.bindings.KeyR)+' · '+a.name+(p.skillWait>0?' · '+p.skillWait.toFixed(1)+' s':'')+' · '+resources[p.kind]+' '+Math.floor(p.charge)+'/'+p.chargeMax;
  }
  const hud=game.getHud();if(!hud)return;

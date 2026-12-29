@@ -1,3 +1,4 @@
+import {TECHNIQUE_BUFFER} from './combat-cues.js?v=0.129.0';
 import {groundPick} from './space.js?v=0.128.0';
 import {translate,defaults} from './controls.js';
 import { normalized } from './data.js';
@@ -199,6 +200,8 @@ export class Input {
   if(!this.pending.attack)this.attackTapAim=null;
   return this.padFire||this.mouse.down||this.mobileAttack||this.keys.has('KeyF')||this.keys.has('KeyJ')||tapped;
  }
+ queueTechnique(){this.pending??={};this.pending.technique=TECHNIQUE_BUFFER}
+ consumeTechnique(ready,dt){return this.buffered('technique',false,ready,dt,TECHNIQUE_BUFFER)}
  consumeDash(ready=true,dt=0){const result=this.buffered("dash",this.dashQueued,ready,dt,.13);this.dashQueued=false;return result}
  consumeAbility(ready=true,dt=0){const result=this.buffered("ability",this.abilityQueued,ready,dt,.16);this.abilityQueued=false;return result}
 }

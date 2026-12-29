@@ -103,7 +103,12 @@ function pulse(g,a){
  if(id==='mage2')list=list.slice(0,m?6:3);
  if(id==='glasscannon0'&&list.length){x=list[0].x;y=list[0].y;reach=m?195:115;list=targets()}
  const color=r===2?'#98efff':['#ffac69','#94e8dc','#cfadff'][p.build.path];
- g.createEffect('ring',x,y,color,.42,reach);
+ // Sample positions before damage, death or knockback can move the targets.
+ const cue={type:'technique',id,kind:p.kind,ownerX:p.x,ownerY:p.y,rune:r,master:m,x,y,radius:reach,
+  angle:Math.atan2(a.dy,a.dx),life:.42,maxLife:.42,
+  targets:list.slice(0,12).map(e=>({x:e.x,y:e.y}))};
+ g.event?.('technique',cue);
+ g.effects.push(cue);if(g.effects.length>110)g.effects.shift();
  for(const e of list){
   if(e.hp<=0)continue;
   let d=p.damage*a.scale;
@@ -119,7 +124,7 @@ function pulse(g,a){
   if(id==='alchemist0'||m&&['hunter2','summoner1'].includes(id))e.poison=Math.max(e.poison||0,id==='alchemist0'?6:5);
   if(id==='warrior1')p.hp=Math.min(p.maxHp,p.hp+(m?6:3));
   if(id==='mage1'&&m)p.shield=Math.max(p.shield||0,Math.min(30,(p.shield||0)+5));
-  g.createEffect('ring',e.x,e.y,color,.25,32);
+  if(list.length<=6)g.createEffect('ring',e.x,e.y,color,.25,26);
   g.hitEnemy(e,d,{x:(e.x-x)/(dist(e)||1),y:(e.y-y)/(dist(e)||1)},{proc:false,magic:true});
  }
 }

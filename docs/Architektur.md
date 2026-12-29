@@ -1,6 +1,6 @@
 # Dungeon Reborn – Architektur und Weg zur Isometrie
 
-Stand 0.128.0. Verbindliche Regeln in [AGENTS.md](../AGENTS.md). Ausgangspunkt ist [0.127.0](https://github.com/Christian045/realm-runners/commit/8b82ca94ebd2a3f9f8eab1548b30533a85c5cc2f), gesichert unter backup-0.127.0.
+Stand 0.129.0. Verbindliche Regeln in [AGENTS.md](../AGENTS.md). Ausgangspunkt ist [0.127.0](https://github.com/Christian045/realm-runners/commit/8b82ca94ebd2a3f9f8eab1548b30533a85c5cc2f), gesichert unter backup-0.127.0.
 
 ## Was heute läuft
 
@@ -96,3 +96,13 @@ Three.js und Babylon.js könnten JavaScript im Browser direkt einbinden. Godot, 
 - Gegen 0.127.0 wurden lokal 24 Konfigurationen über je 210 Schritte verglichen. Identische Eingaben bei Seed 517 ergaben dieselben verglichenen Zustände für Spieler, Gegner, Kamera, Zeit, Effekte, Projektile, Gefahren und Gold. Das neue reine Anzeigefeld blockedHit wurde ausgeklammert. Sechs mit dem Vorgänger erzeugte Heldenspeicher ließen sich ohne Umschreiben laden.
 - Ein nachgelagerter [Ausgangslauf](https://github.com/Christian045/realm-runners/actions/runs/52526528857) meldete beim alten Ritteratlas einen fehlenden Anker. Der archivierte Atlas hat neun Reihen. Für die spätere Erholung nutzt er jetzt die vorhandene Bereitschaftszeichnung. Die Produktionsgrafik bleibt unverändert.
 - Keine Messung auf realen Mobilgeräten, keine vollständige manuelle Sichtprüfung aller Frames, kein Live-Kontotest und kein Test mit einer 3D-Engine. DOM-Menüs, Trainingshalle, Porträts, Übersichtskarte, Canvas-Kameracode und Shader-Ersatz durch Zeichenbefehle bleiben an die aktuelle Ausgabe gebunden. Die Architektur bereitet deren Austausch vor.
+
+## Kampfrückmeldung ab 0.129.0
+
+Der Ausgangsstand liegt auf dem Branch backup-0.128.0. Das Speicherformat bleibt unverändert.
+
+- Die Eingabe merkt sich eine Klassentechnik bis zu 140 ms. Die Simulation prüft Abklingzeit und Ressourcen und verarbeitet die Absicht einmal. Der Renderer löst keine Treffer aus.
+- combat-cues.js liefert die Geometrie der sechs Spezialangriffe in Weltkoordinaten. Während der Vorbereitung folgt sie dem aktuellen Ursprung, auch beim Dash. Für den Jäger gilt der Waffenanker zum Auslösezeitpunkt. Die Fächerlinien zeigen die Richtung und garantieren keinen Treffer durch Hindernisse.
+- discipline.js liefert für die 18 Techniken die Kennung und eine begrenzte Momentaufnahme der Ziele. Die Ansicht darf diese Daten verwerfen. Schaden und Status laufen unabhängig davon weiter.
+- combat-art.js zeichnet Vorschau, Techniken und Einschläge. Die Gegnerpose nutzt Angriffstimer, Richtung und Treffergewicht. Der Fußpunkt bleibt fest. Der nachlaufende Lebensbalken beeinflusst die tatsächlichen Lebenspunkte nicht. Für eine spätere 3D-Ansicht können dieselben Werte Animationsgewichte und Bodenmarkierungen steuern. Die Canvas-Transformationen bleiben im 2D-Adapter.
+- tests/combat-feel.test.js prüft die Geometrie gegen die Auslösung, die Technikdarstellung mit normalen und reduzierten Effekten, das Eingabefenster und die Verankerung der Gegner in acht Richtungen. Die Browserprüfungen für Bewegungen und Waffen bleiben verbindlich.

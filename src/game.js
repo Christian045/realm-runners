@@ -1,5 +1,5 @@
-import {Simulation} from './simulation.js?v=0.128.0';
-import {commandsFor} from './commands.js?v=0.128.0';
+import {Simulation} from './simulation.js?v=0.129.0';
+import {commandsFor} from './commands.js?v=0.129.0';
 import {paladinImpact} from './paladin.js?v=0.127.0';
 import {SUMMON_DURATION,summonerEnabled,summonerShot,advanceSpiritTurn} from './summoner.js?v=0.127.0';
 import {knightProductionImpact} from './knight-production.js?v=0.75.0';
