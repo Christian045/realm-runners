@@ -27,6 +27,8 @@ export function specialZone(g,a){
 export function windupZone(g){
  const p=g.player,a=p?.heroAction||p?.knightAction;
  if(!a||a.clip!=='special'||a.fired||p.hp<=0)return null;
+ // Animation-only poses can omit targeting data. Never invent a landing point.
+ if(!a.direction||(p.kind==='alchemist'&&!a.target))return null;
  return {...specialZone(g,a),progress:clamp(a.elapsed/contactTime(a,p.kind==='warrior')),recipe:a.recipe};
 }
 

@@ -86,3 +86,14 @@ test('all enemy actions keep the foot pivot grounded through preparation, contac
  assert.ok(reaction(e).x>reaction({...e,type:'boss'}).x);
  assert.equal(trailingHealth(e),.9);e.damageTrail=0;assert.equal(trailingHealth(e),.4);
 });
+test('alchemist animation preview without a locked target draws no landing marker',()=>{
+ const g=make('alchemist');
+ g.ability();
+ const a=g.player.heroAction;
+ assert.ok(a.target);
+ delete a.target;
+ assert.equal(windupZone(g),null);
+ const c=createCanvas(200,200).getContext('2d');
+ skillGround(c,g,false);
+ assert.equal(a.target,undefined);
+});
