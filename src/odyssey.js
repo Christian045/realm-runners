@@ -84,6 +84,9 @@ export function tuneRoute(g,e,room){
  const mode=modes[m.mode],champion=room.champion&&e.elite;
  e.hp=e.maxHp=Math.ceil(e.maxHp*(g.expedition?.healthScale??1)*mode.hp*(1+m.region*.045)*(champion?1.9:1));
  e.damage*=mode.damage*(1+m.region*.035)*(g.player.kind==='warrior'?.84:1);
+ if(g.dungeon.forest&&room.main&&m.mode===0&&m.n<3){
+  e.damage*=[.62,.76,.9][m.n];
+ }
  if(champion){
   e.champion=room.champion;e.ringTimer=2;
   g.createEffect('text',e.x,e.y-74,e.champion,g.region.color,3);
@@ -129,7 +132,7 @@ export function objectiveArt(c,g){
 }
 
 export const sideGoals=[
- 'Besiege die Elite und öffne die Schatzkammer.',
+ 'Besiege Graufang in der Wolfshöhle und finde Fenjas Versteck im Süden.',
  'Räume die drei mit einem weißen Kreuz markierten Stollen.',
  'Öffne die Schatzkammer und ruhe dich im Lager aus.',
  'Erreiche nach der Fallenhalle die Elitekammer und gewinne den Kampf.',
@@ -140,7 +143,7 @@ export function sideDone(g){
  const rooms=g.dungeon.rooms;
  const cleared=type=>rooms.some(r=>r.type===type&&r.cleared);
  return [
-  g.questDone&&cleared('treasure'),
+  (g.dungeon.forest?rooms[5].cleared:g.questDone)&&cleared('treasure'),
   rooms.filter(r=>r.cache&&r.cleared).length===3,
   cleared('treasure')&&g.journey.rested,
   g.journey.snowPatrol,
@@ -161,6 +164,7 @@ export const incidents=[
  ['Du siehst den Markt durch das Wasser. Die Menschen am Ufer folgen deinen Bewegungen mit einer Sekunde Verspätung.','Dein Echo lässt den Anker fallen. Auf seiner Rückseite steht der Name eines Menschen, der zu Hause auf dich wartet.']
 ];
 export function aftermath(m,r,choice){
+ if(m.targets&&m.leg!==5)return ['Borin ist frei. Seine Schmiede kannst du jetzt im Handwerkerviertel bauen.','Die Holzfäller zeigen dir, wo die Räuber den Fluss überquerten.','Mit der Glut entfacht Borin das Wachfeuer. Im Süden heulen Wölfe.','Im Fell des Leitwolfs glitzert der Staub einer Rune.','Die Steine flüstern die Namen der verschwundenen Fuhrleute.',null,'Am Wagen klebt schwarzes Moos vom Mondbrunnen.','Die Sporen stammen aus einem Ofen nahe den Ruinen.','Die Hauptleute trugen gefälschte Karten. An der Mühle wartet ein Zeuge.','Ein Händler sah die Räuber mit einem schweren Hammer.','Die Händler verraten das Versteck der Moorklaue.',null,'Unter den Dornen liegt das Wappen von Varek.','Varek hat den Herzbaum mit drei Siegeln gefesselt.','Die Wurzeln lockern sich. Zwischen ihnen ruft jemand um Hilfe.','Der Zimmermann kennt einen Weg durch den Hain.','Der Weg zum Herzbaum ist frei.'][m.n];
  if(m.leg!==5)return m.place+' gesichert. Nächster Halt · '+acts[r.id].places[m.step][m.leg+1]+'.';
  if(m.step<2)return incidents[r.id][m.step];
  const ally=choice===1?acts[r.id].yieldName:acts[r.id].shield;

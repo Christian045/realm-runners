@@ -1,5 +1,6 @@
-import {expedition,prepareRoute} from './odyssey.js?v=0.122.0';
-import {regions} from './campaign.js?v=0.122.0';
+import {forestChapter,forestTarget} from './wildwood.js';
+import {expedition,prepareRoute} from './odyssey.js?v=0.124.0';
+import {regions} from './campaign.js?v=0.124.0';
 import {slots} from './workshop.js?v=0.122.0';
 
 const tales=[
@@ -25,11 +26,16 @@ const tales=[
 export function chapter(i,step,leg=5,mode=1){
  const m=expedition(i,step,leg,mode);
  const target=['weapon','armor','charm','ring1','amulet','ring2'][i];
+ if(!i)return forestChapter({...m,step,target,slot:slots[target]});
  return {...m,step,title:tales[i][2*step],story:tales[i][2*step+1],target,slot:slots[target],
   goal:m.need+' Kampfräume · '+m.task+(m.marks?' ('+m.marks+')':'')};
 }
 export function objective(g){
  const rooms=g.dungeon.rooms,m=g.journey;
+ if(g.dungeon.forest){
+  const next=forestTarget(g);
+  return {done:!next,text:next?.roomLabel??'Wald gerettet'};
+ }
  const count=rooms.filter(x=>x.type==='combat'&&x.cleared).length;
  const marks=rooms.filter(x=>x.task&&x.cleared).length;
  const extra=m.kind==='warden'&&!g.questDone?'Elite':m.kind==='boss'&&!g.bossDefeated?'Boss':marks<m.marks?'◆ '+marks+'/'+m.marks:'';
@@ -45,6 +51,10 @@ export function prepareChapter(g){
  prepareRoute(g);
 }
 export function clearChapterRoom(g,room){
+ if(g.dungeon.forest){
+  g.dungeon.arena=null;
+  if(!g.journey.n&&room.id===3)g.createEffect('text',room.cx,room.cy-156,'Borin · Komm mit, wir bauen die Schmiede!','#fff3b1',4);
+ }
  if(room.hoard){
   g.dropGear(room.cx+44,room.cy,true,false,true);
   g.createEffect('text',room.cx,room.cy-145,'Schatzwache besiegt · Extra-Beute','#ffd680',2);
@@ -60,9 +70,12 @@ export function clearChapterRoom(g,room){
  const state=objective(g);
  g.saveStatistics();
  if(state.done&&!g.exitPortal){
-  g.exitPortal={x:room.cx,y:room.cy,arming:1.1,ready:false};
+  const mine=g.dungeon.forest&&room.type==='boss';
+  if(mine)g.dungeon.mineOpen=true;
+  const exit=mine?g.dungeon.rooms[21]:room;
+  g.exitPortal={x:exit.cx,y:exit.cy,arming:1.1,ready:false};
   if(g.journey.kind!=='boss')g.journey.prize=g.dropGear(room.cx,room.cy,true,false,true);
-  g.createEffect('text',room.cx,room.cy-100,'Etappe geschafft · Rückportal betreten','#ffe194',3);
+  g.createEffect('text',room.cx,room.cy-100,mine?'Der Schacht ist frei! Folge den Gleisen.':'Etappe geschafft · Rückportal betreten','#ffe194',3);
   g.playSound('portal');
  }else if(!state.done){
   g.createEffect('text',room.cx,room.cy-110,state.text+' · +3 Holz +2 Stein +1 Eisen','#ffda91',2);

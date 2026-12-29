@@ -1,5 +1,5 @@
-import {regions} from './campaign.js?v=0.122.0';
-import {chapter} from './chapters.js?v=0.122.0';
+import {regions} from './campaign.js?v=0.124.0';
+import {chapter} from './chapters.js?v=0.124.0';
 
 export const arc=[
  'Varek hat das Stadttor zerbrochen. Folge Borins Hammerschlägen. Er weiß, wo der erste Splitter liegt.',
@@ -24,11 +24,11 @@ export function nextQuest(t){
  if(done)return {done,title:'Aschenwacht ist gerettet',hint:'Öffne Quests für neue Abenteuer.',story:ending};
  const n=a.replay??a.progress*3+a.step,i=Math.floor(n/3),leg=a.replay==null?a.leg:a.replayLeg;
  const m=chapter(i,n%3,leg,0);
- return {done:false,i,m,title:m.title,story:arc[i],hint:'Zum Tor „'+regions[i].name+'“ · '+m.place+' ('+(leg+1)+'/6)'};
+ return {done:false,i,m,title:m.title,story:arc[i],hint:(i?'Zum Tor „'+regions[i].name+'“':'Waldtor beim Sägewerk')+' · '+m.place+' ('+(leg+1)+'/6)'};
 }
 export function lesson(t,h){
  if(t.atlas.progress===6)return null;
- if(!t.smith)return ['Finde Borin','Gehe zum Waldtor. Folge der goldenen Spur, besiege die Gegner in drei Räumen und geh durch das Rückportal.','guide'];
+ if(!t.smith)return ['Finde Borin','Verteidige das Stadttor. Folge der goldenen Spur zum Holzfällerlager und befreie Borin.','guide'];
  if(!t.forge)return ['Hilf Borin','Borin hat dir Material mitgebracht. Baue seine Schmiede im Handwerkerviertel.','forge'];
  if(!h.bag.some(v=>v.slot==='weapon'&&v.quality>0)&&t.atlas.progress===0&&t.atlas.step===0)return ['Mach deine Waffe stärker','Wähle bei Borin „Schärfen“. Du brauchst 3 Eisen und 15 Gold.','forge'];
  if(!t.levels.homes)return ['Ein Zuhause für die Familien','Baue im Rathaus das erste Wohnhaus. Dann ziehen zwei Leute ein.','hall'];
@@ -42,9 +42,10 @@ export function trail(g){
  if(!m||!d)return [];
  const from=d.roomAt(g.player.x,g.player.y);
  if(!from)return [];
+ const target=m.targets?.find(id=>!d.rooms[id].cleared);
  const need=d.rooms.filter(r=>r.type==='combat'&&r.cleared).length<m.need;
  const wanted=r=>g.exitPortal?r.cx===g.exitPortal.x&&r.cy===g.exitPortal.y:
-  !r.cleared&&(r.task||need&&r.type==='combat'||!need&&(m.kind==='boss'&&r.type==='boss'||m.kind==='warden'&&r.type==='elite'));
+  m.targets?r.id===target:!r.cleared&&(r.task||need&&r.type==='combat'||!need&&(m.kind==='boss'&&r.type==='boss'||m.kind==='warden'&&r.type==='elite'));
  const paths=[[from]],seen=new Set([from.id]);
  for(const path of paths){
   const r=path.at(-1);

@@ -1,21 +1,21 @@
-import {terrain} from './streets.js';
-import {nextQuest} from './quest-guide.js';
-import {journal} from './journal.js?v=0.122.0';
-import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.123.0';
-import {outside} from './quarter.js?v=0.123.0';
+import {terrain} from './streets.js?v=0.124.0';
+import {nextQuest} from './quest-guide.js?v=0.124.0';
+import {journal} from './journal.js?v=0.124.0';
+import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.124.0';
+import {outside} from './quarter.js?v=0.124.0';
 import {innArt} from './inn.js?v=0.122.0';
-import {regions} from './campaign.js?v=0.122.0';
-import {places,gates,free,districts,drawExit} from './quarter.js?v=0.123.0';
+import {regions} from './campaign.js?v=0.124.0';
+import {places,gates,free,districts,drawExit} from './quarter.js?v=0.124.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js?v=0.122.0';
-import {daylight,residents,life,tavern} from './living.js?v=0.123.0';
-import {portal} from './portal.js?v=0.122.0';
+import {daylight,residents,life,tavern} from './living.js?v=0.124.0';
+import {portal} from './portal.js?v=0.124.0';
 import {armory} from './armory.js?v=0.122.0';
 import {council} from './council.js?v=0.122.0';
 import {stages} from './economy.js?v=0.122.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.123.0';
+import {townArt,labels} from './town-art.js?v=0.124.0';
 
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
@@ -88,6 +88,17 @@ export function settlement(heroes,game,renderer,input){
  ui.querySelector('#crossing').onclick=cross;
  ui.querySelector('#quests').onclick=()=>show({id:'board',name:'Meine Quests'});
  ui.querySelector('#travel').onclick=()=>show({id:'travel',name:'Schnellreise'});
+ function startRegion(region,step,leg,mode,choice){
+     const h=book.active,meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
+     command('depart',{region,step,mode,leg,choice});leave();game.tower=false;game.endless=false;game.runMode='normal';
+     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{party:[{id:h.id,kind:h.kind}],step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
+ }
+ function followForest(){
+  update();
+  const a=t.atlas;
+  if(a.progress===0&&game.journey?.targets&&game.journey.leg+1===a.leg&&a.step===game.journey.step)
+   startRegion(0,a.step,a.leg,0);
+ }
  function leave(){ui.close();input.resetTransient()}
  ui.querySelector('header button').onclick=leave;
  ui.onclose=()=>{keys.clear();input.resetTransient();game.notify()};
@@ -105,6 +116,7 @@ export function settlement(heroes,game,renderer,input){
   button('Zurück',()=>card.hidden=true).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
   if(s===gates[area]){cross();return}
+  if(s.id==='woodgate'){show({id:'atlas',name:'Waldtor · Verfluchter Wald'},{region:0});return}
   if(s.id==='portal'){moveTo(5,360,244);return}
   if(s.id==='boat'){moveTo(0,360,223);return}
 
@@ -197,7 +209,7 @@ export function settlement(heroes,game,renderer,input){
   }else if(s.id==='notice'||s.id==='tales'){
    line('Die Chronik des Bruchs · '+t.atlas.progress+' von sechs Regionen befreit');
    for(const r of regions.slice(0,t.atlas.progress))line(r.name+' · „'+r.story+'“');
-   if(t.atlas.progress===0)line('Ein Hammer hallt aus dem Wald. Borin hat die Schmiede seit Tagen nicht mehr betreten.');
+   if(t.atlas.progress===0)line('Borin kennt den Weg zum Herzbaum. Folge der goldenen Spur im Wald.');
    button('Zur Portalhalle',()=>{moveTo(0,360,182);show(places[0].find(v=>v.id==='portal'))});
   }else if(s.id==='bar'){
    tavern(line,button,t,()=>{command('meal');show(s)},()=>{leave();heroes.open(hero.kind)});
@@ -211,11 +223,7 @@ export function settlement(heroes,game,renderer,input){
    council(card,t,command,next=>show(s,next),tab);
   }else if(s.id==='atlas'){
    portal({card,t,h,line,button,tab,select:v=>show(s,v),
-    build:i=>{command('plan',i);show(s,{region:i})},start:(region,step,leg,mode,choice)=>{
-     const meal=t.meal,stock=[t.wood,t.stone,t.iron,t.atlas.stock[region]];
-     command('depart',{region,step,mode,leg,choice});leave();game.tower=false;game.endless=false;game.runMode='normal';
-     game.start(hero.kind,Date.now()>>>0,t.expedition,region,t.atlas.built,null,{party:[{id:h.id,kind:h.kind}],step,meal,stock,leg,mode,sideActive:t.atlas.errands[region]===1,recycle:h.recycle,patrons:t.patrons,shield:t.atlas.choices[region]===0});
-    }});
+    build:i=>{command('plan',i);show(s,{region:i})},start:startRegion});
   }else if(s.id==='market'){
    line('Baustoffe · Holz oder Stein für 10 Gold · Eisen für 14 Gold');
    buy((5+t.levels.market)+' Holz','wood');buy((5+t.levels.market)+' Stein','stone');buy((2+t.levels.market)+' Eisen','iron');
@@ -370,5 +378,5 @@ export function settlement(heroes,game,renderer,input){
   player={build:book.active.build,hp:100,kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
   ui.showModal();tick(0,0);
  }
- return {enter,tick,ui,connect(fn){services=fn}};
+ return {enter,tick,ui,followForest,connect(fn){services=fn}};
 }

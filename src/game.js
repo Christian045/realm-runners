@@ -1,10 +1,11 @@
 import {expeditionPlan,spawnParty} from './expedition.js';
 import {hitPower,dashPower,trophy,regional} from './relics.js?v=0.122.0';
 import {describeStats,itemValue} from './loot.js?v=0.122.0';
-import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.122.0';
-import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.122.0';
+import {sideDone,foes,tuneRoute,taskPending,hazards} from './odyssey.js?v=0.124.0';
+import {woodland,forestEntry,patrol,waystone} from './wildwood.js';
+import {chapter,objective,prepareChapter,clearChapterRoom} from './chapters.js?v=0.124.0';
 import {begin,tune,advance,result} from './endgame.js?v=0.122.0';
-import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.122.0';
+import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.124.0';
 import {rollGear} from './workshop.js?v=0.122.0';
 import {practice,tickSkills,weaponHit} from './discipline.js';
 import {paladinImpact} from './paladin.js?v=0.99.5';
@@ -122,8 +123,9 @@ export class Game {
    if(choice==='challenge'){
     room.cleared=false;room.visited=true;room.type='combat';
     this.clearCount=Math.max(0,this.clearCount-1);
+    if(this.dungeon.forest)this.dungeon.arena=room;
     this.mode='playing';this.activeEvent=null;this.spawnRoom(room);
-    for(const e of this.enemies){e.hp=Math.round(e.hp*1.3);e.maxHp=e.hp;e.damage*=1.15}
+    for(const e of this.enemies)if(e.homeRoom===room.id){e.hp=Math.round(e.hp*1.3);e.maxHp=e.hp;e.damage*=1.15}
     this.notify();return true;
    }
    if(choice!=='leave')return false;
@@ -214,9 +216,9 @@ export class Game {
   this.progress.selectedClass=kind;saveProgress(this.progress);
   this.floorDepth=1;this.runSeed=seed;this.shake=0;this.hitstop=0;this.hazards=[];this.achievementsEarned=[];this.libraryKey=false;
   this.towerRelics=[];this.towerRelicHits=0;this.towerRelicKills=0;this.towerPhoenixUsed=false;this.stageStartedAt=0;this.stageHazardClock=8;this.towerNewRecord=false;
-  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region});this.random=seeded(seed^0xa5b4c382);
-  if(this.region)prepareRegion(this.dungeon,this.region);
-  if(this.journey){this.spawns=spawnParty(this.expedition,this.dungeon);prepareChapter(this)}else this.spawns=[];
+  this.dungeon=this.journey?.targets?woodland(seed,this.journey):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{forest:!!forestId,chapterSize:this.journey?.size,act:this.journey?.region});this.random=seeded(seed^0xa5b4c382);
+  if(this.region&&!this.dungeon.forest)prepareRegion(this.dungeon,this.region);
+  if(this.journey){this.spawns=spawnParty(this.expedition,this.dungeon);if(!this.dungeon.forest)prepareChapter(this)}else this.spawns=[];
   if(this.rift){
    for(const room of this.dungeon.rooms){
     if(room.type==='combat'&&this.rift.goal===2)room.discovered=true;
@@ -302,6 +304,7 @@ export class Game {
    if(!room.warned){this.createEffect('text',room.cx,room.cy-70,'Vareks Siegel · Folge erst der Goldspur','#ffd277',3);room.warned=true}
    return;
   }
+  if(this.dungeon.forest&&!forestEntry(this,room))return;
   room.visited=true;room.discovered=true;
   if(Object.values(this.player.equipment||{}).some(i=>i?.rarity==='mythic'))
    this.player.shield=Math.max(15,this.player.shield||0);
@@ -374,7 +377,16 @@ export class Game {
    else if(this.journey.step===1)normalPlan.vanguard=roster[this.region.id];
    else if(this.journey.step===2&&room.encounterTier>=2)normalPlan.reinforcements++;
   }
-  const amount=boss?1:this.tower?Math.min(8,plan.initial+enemyExtraCount(this)):
+  const pack=room.type==='meadow',wolf=this.dungeon.forest&&[4,5,23].includes(room.id);
+  if(pack||wolf){
+   normalPlan.lead=normalPlan.vanguard=normalPlan.support='goblin';
+   normalPlan.reinforcements=0;
+  }
+  if(this.dungeon.forest&&room.main&&!this.journey.n){
+   normalPlan.initial=room.id+1;
+   normalPlan.lead='goblin';normalPlan.vanguard='slime';
+  }
+  const amount=pack?2:boss?1:this.tower?Math.min(8,plan.initial+enemyExtraCount(this)):
    Math.min(8,normalPlan.initial+enemyExtraCount(this));
   // An escalating second wave is reserved for later normal combat chambers.
   room.normalPlan=normalPlan;
@@ -435,15 +447,17 @@ export class Game {
     specialCooldown:this.tower?Math.max(.45,1.5-this.floorDepth*.11)+i*.13:null,
     windup:0,phase:0,flash:0,elapsed:0,knock:{x:0,y:0},
     ...(boss?{arrival:.72,boss:this.tower?createTowerBossState(this.floorDepth):warden?createWardenState():createBossState()}: {})});
+   if(pack||wolf)Object.assign(this.enemies.at(-1),{patrol:pack,wolf:wolf&&i<3});
    tune(this.rift,this.enemies.at(-1));tuneRoute(this,this.enemies.at(-1),room);
   }
   if(boss&&this.region){
    const e=this.enemies.at(-1);e.boss.name=this.region.boss;e.campaignArt=[2,4,5,9,10,11][this.region.id];
   }
+  if(pack)return;
   if(normalPlan?.tier>=3)this.playSound('danger');
   this.createEffect('text',room.cx,room.cy-110,
    boss?(this.region?this.region.boss:this.tower?this.currentTowerStage().boss:warden?'DER RUNENWÄCHTER':'DER SCHLEIMKÖNIG'):
-   eliteRoom?'ELITEKAMMER':'KAMMER VERSIEGELT','#f8c78f',1.05);
+   this.dungeon.forest?room.roomLabel:eliteRoom?'ELITEKAMMER':'KAMMER VERSIEGELT','#f8c78f',1.05);
  }
  spawnReinforcements(room){
   const count=room.reinforcements||0;
@@ -720,6 +734,7 @@ export class Game {
     this.linkSummon(summonerShot(p),this.servant);
    }
   }
+  if(this.dungeon.forest)waystone(this,dt);
   this.entrance(this.dungeon.roomAt(p.x,p.y));
   this.updateEnemies(dt);
   if(this.mode!=='playing')return;
@@ -1225,7 +1240,7 @@ export class Game {
   }
   onKill(this,e);
   if(e.type!=='boss')towerRelicKill(this);
-  this.effects.push({type:'death',campaignArt:e.campaignArt,bossView:e.boss?(e.boss.charge?.dir||e.boss.telegraph?.dir||(e.strikeLeft>0&&e.strikeDir)||e.gaze):undefined,impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
+  this.effects.push({type:'death',wolf:e.wolf,campaignArt:e.campaignArt,bossView:e.boss?(e.boss.charge?.dir||e.boss.telegraph?.dir||(e.strikeLeft>0&&e.strikeDir)||e.gaze):undefined,impact:e.impact,lastFacing:e.lockedAim||e.strikeAim||e.lastFacing,kind:e.type==='boss'?(e.boss?.variant==='sovereign'?'sovereign':e.boss?.variant==='tower'?'tower'+e.boss.floor:e.boss?.variant==='warden'?'warden':'slimeking'):e.type,
    x:e.x,y:e.y,radius:e.radius,elite:e.elite,phaseTwo:e.boss?.phase===2,
    color:'#d9e5e9',life:e.type==='boss'?.85:.58,maxLife:e.type==='boss'?.85:.58});
   this.createEffect('burst',e.x,e.y,e.elite?'#ffca8c':'#b6f2bf',.56,40);
@@ -1349,6 +1364,7 @@ export class Game {
    e.elapsed+=dt;e.flash=Math.max(0,e.flash-dt);e.cooldown-=dt;
    e.guardTime=Math.max(0,(e.guardTime||0)-dt);
     e.speedBuff=Math.max(0,(e.speedBuff||0)-dt);
+   if(e.patrol&&patrol(this,e,dt))continue;
    if(updateEncounterEnemy(this,e,dt))continue;
    if(updateTowerEnemy(this,e,dt))continue;
    if(e.elite){
@@ -1546,7 +1562,7 @@ export class Game {
   this.progress.bestRooms=Math.max(this.progress.bestRooms,this.clearCount);
   const seed=this.tower?towerFloorSeed(this.runSeed,this.floorDepth):
    (this.dungeon.seed^(this.floorDepth*0x9e3779b9))>>>0;
-  this.dungeon=generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{});
+  this.dungeon=this.journey?.targets?woodland(seed,this.journey):generateDungeon(seed,this.tower?{tower:true,biome:this.currentTowerStage().biome,floor:this.floorDepth}:{});
   for(const id of this.dungeon.rooms[0].links)if(this.dungeon.rooms[id].type!=='secret')
    this.dungeon.rooms[id].discovered=true;
   this.player.x=this.dungeon.start.x;this.player.y=this.dungeon.start.y;

@@ -1,21 +1,22 @@
-import {nextQuest,ending,instructions} from './quest-guide.js';
-import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.122.0';
+import {forestHint} from './wildwood.js';
+import {nextQuest,ending,instructions} from './quest-guide.js?v=0.124.0';
+import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.124.0';
 import {lore} from './relics.js?v=0.122.0';
-import {objective} from './chapters.js?v=0.122.0';
+import {objective} from './chapters.js?v=0.124.0';
 import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.123.0';
+import {settlement} from './town.js?v=0.124.0';
 import {heroMenu} from './hero-menu.js?v=0.122.0';
-import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.122.0';
+import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.124.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.99.8';
 import {CLASSES} from './data.js?v=0.93.0';
 import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
 import {Input} from './input.js?v=0.110.0';
-import {Game} from './game.js?v=0.122.0';
-import {Renderer} from './render.js?v=0.122.0';
+import {Game} from './game.js?v=0.124.0';
+import {Renderer} from './render.js?v=0.124.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.122.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -327,7 +328,7 @@ function refreshPanel(){
   const q=game.rift;
   const m=game.journey;
   const report=m?'<p>'+game.region.name+' · '+m.place+' · '+(m.leg+1)+'/6 · '+(game.mode==='victory'?'✓ Gesichert':objective(game).text)+'</p>'+
-   '<p>'+(game.mode!=='victory'?instructions[m.kind]:m.region===5&&m.kind==='boss'?ending:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
+   '<p>'+(game.mode!=='victory'?(m.targets?m.story:instructions[m.kind]):m.region===5&&m.kind==='boss'?ending:aftermath(m,game.region,heroes.book.state.town.atlas.choices[game.region.id]))+
    (m.sideActive?'<br>Nebenquest · '+(sideDone(game)?game.mode==='victory'?'✓ Lohn im Dorf abholen':'✓ Rückportal nutzen':sideGoals[game.region.id]):'')+'</p>'+
    '<details class="haul"><summary>Funde ansehen · '+game.lootLog.length+'</summary>'+game.lootLog.map(v=>{
     const old=game.player.equipment[v.item.slot];
@@ -337,6 +338,7 @@ function refreshPanel(){
    (game.mode==='victory'?rewardText(q,q.works):game.mode==='dead'?'Stadt und Rang bleiben erhalten.':q.done?'Rückportal betreten':tasks[q.goal])+'</p>':null;
   if(m?.stock&&game.mode==='victory'){
    const finished=m.region===5&&m.kind==='boss';
+   if(m.targets)title.textContent=m.n===17?'Wurzeltitan besiegt':m.n===0?'Borin ist frei':'Wegpunkt erreicht';
    chapter.textContent=finished?'Aschenwacht ist gerettet!':m.title;
    if(finished)title.textContent='Varek ist besiegt!';
 
@@ -351,6 +353,8 @@ function refreshPanel(){
    panel.querySelector('p').textContent=(m.leg===5?'Kapitel':'Etappe')+' abgeschlossen · '+gains.join(' · ');
   }
   panel.insertAdjacentHTML('afterbegin',(report??(game.bossDefeated?'<p>'+game.region.npc+' gerettet · '+game.region.story+'</p>':''))+btn('town','ZURÜCK NACH ASCHENWACHT','primary'));
+  if(game.mode==='victory'&&m?.targets&&m.leg<5&&heroes.book.state.town.atlas.progress===0)
+   panel.insertAdjacentHTML('afterbegin',btn('followForest','IM WALD WEITER','primary'));
   panel.querySelector('[data-action="restart"]')?.remove();
  }
  // Screen-specific title sizing prevents long German headings from overflowing.
@@ -385,6 +389,7 @@ $('panelContent').addEventListener('click',e=>{
   $('overlay').querySelector('.panel').scrollTop=0;refreshPanel();return;
  }
  if(action==='comfort'){openOptions();return}
+ if(action==='followForest'&&game.mode==='victory'){town.followForest();return}
  if(action==='town'){town.enter();return}
  if(action==='animationLab'){void openAnimationLab();return;}
  if(action==='menuTab'){
@@ -456,7 +461,7 @@ function updateHud(){
  tip.hidden=!(game.journey&&game.mode==='playing'&&!game.getActiveBoss());
  if(!tip.hidden){
   const r=game.dungeon.roomAt(p.x,p.y);
-  const msg=game.exitPortal?'Geh kurz vom lila Tor weg und dann hinein.':
+  const msg=game.dungeon.forest?forestHint(game):game.exitPortal?'Geh kurz vom lila Tor weg und dann hinein.':
    r?.called&&!r.cleared?'Stell dich in den leuchtenden Kreis.':
    r?.task&&!r.cleared?instructions[r.task]:
    !game.journey.region&&!game.journey.leg&&!game.journey.step&&game.enemies.some(e=>e.hp>0)?(p.kind==='alchemist'?'Ziele mit der Maus oder dem rechten Stick. Lass los, um zu werfen.':'Halte die linke Maustaste oder ziehe den rechten Stick zum Angreifen.'):

@@ -1,4 +1,4 @@
-import {guildArt,guildLife,places} from './quarter.js?v=0.123.0';
+import {guildArt,guildLife,places} from './quarter.js?v=0.124.0';
 
 import {seeded} from './dungeon.js?v=0.101.0';
 

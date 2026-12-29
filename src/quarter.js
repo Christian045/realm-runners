@@ -1,4 +1,4 @@
-import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.123.0';
+import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.124.0';
 import {tables} from './inn.js?v=0.122.0';
 import {sites} from './settlement.js?v=0.122.0';
 export const guild=[

@@ -70,6 +70,24 @@ export function pattern(game,e,dt){
   const x=p.x+dx,y=p.y+dy,time=1.55+delay;
   if(game.dungeon.canMove(x,y,5))game.hazards.push({x,y,radius,time,maxTime:time,damage:12+2*r.id,color:r.color,regional:true});
  };
+ if(game.dungeon.forest){
+  const phase=e.hp>e.maxHp*.66?1:e.hp>e.maxHp*.33?2:3;
+  if(b.roots!==phase){
+   game.createEffect('text',e.x,e.y-92,['','Wurzelfächer · Weiche seitlich aus','Dornenring · Lauf durch die Lücke','Wurzelsturm · Bleib in Bewegung'][phase],r.color,2);
+   b.roots=phase;
+  }
+  b.pulse=6-phase;
+  const angle=Math.atan2(p.y-e.y,p.x-e.x);
+  if(phase===2){
+   for(let j=1;j<10;j++)mark(112*Math.cos(angle+j*.63),112*Math.sin(angle+j*.63),32);
+   mark(0,0,39,.32);
+  }else for(let j=-1;j<=1;j++)for(const dist of [76,146,216]){
+   const a=angle+j*.65;
+   mark(e.x-p.x+Math.cos(a)*dist,e.y-p.y+Math.sin(a)*dist,31,dist/360);
+  }
+  if(phase===3)mark(0,0,48,.15);
+  return;
+ }
  if(r.id===5&&game.journey?.kind==='boss'){
   // The boss alternates expanding rings with a rotating cross. Leave two escape lanes.
   const rage=e.hp<=e.maxHp*.35;

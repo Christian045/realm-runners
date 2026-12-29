@@ -1,5 +1,6 @@
-import {trail} from './quest-guide.js';
-import {objectiveArt} from './odyssey.js?v=0.122.0';
+import {drawForest,wolf} from './wildwood-art.js';
+import {trail} from './quest-guide.js?v=0.124.0';
+import {objectiveArt} from './odyssey.js?v=0.124.0';
 import {tiers} from './workshop.js?v=0.122.0';
 import {dress} from './atelier.js';
 import {ITEM_BASES,RARITIES} from './loot.js?v=0.122.0';
@@ -75,6 +76,8 @@ export class Renderer {
   const sx=shake?Math.sin(performance.now()*.099)*shake:0;
   const sy=shake?Math.cos(performance.now()*.11)*shake:0;
   c.setTransform(this.scale,0,0,this.scale,(-game.camera.x+sx)*this.scale,(-game.camera.y+sy)*this.scale);
+  if(game.dungeon.forest)drawForest(c,game);
+  else{
   const painted=drawWorld(c,game);
   if(!painted){
   this.map(game);
@@ -84,6 +87,7 @@ export class Renderer {
   if(!painted)drawAnchoredDressings(c,game);
   drawDynamicLighting(c,game);
   this.fogOfWar(game);
+  }
   if(game.region){
    const r=game.region,cam=game.camera;c.save();c.fillStyle=r.color;c.globalAlpha=.065;
    c.fillRect(cam.x,cam.y,cam.w,cam.h);c.globalAlpha=.6;c.strokeStyle=r.color;c.lineWidth=3;
@@ -321,7 +325,7 @@ export class Renderer {
  enemy(e,time){
   const c=this.ctx,s=ENEMY_DATA[e.type],r=e.radius;
   this.shadow(e.x,e.y,r+4);
-  if(!drawBoss(c,e,time)&&!drawEnemy(c,e,time)&&!this.sprites.draw(c,e,spriteIdentity(e),time,false)){
+  if(!(e.wolf&&wolf(c,e,time))&&!drawBoss(c,e,time)&&!drawEnemy(c,e,time)&&!this.sprites.draw(c,e,spriteIdentity(e),time,false)){
   c.save();c.translate(e.x,e.y);
   const bob=Math.sin(time*4+e.x*.15)*2;
   c.translate(0,bob);
@@ -483,7 +487,7 @@ export class Renderer {
   }else if(e.type==='knight-slash'||e.type==='knight-whirl'){
    c.restore();drawKnightEffect(c,e,alpha);return;
   }else if(e.type==='death'){
-   if(drawBoss(c,e,0)||drawEnemy(c,e,0)){c.restore();return}
+   if((e.wolf&&wolf(c,e,0))||drawBoss(c,e,0)||drawEnemy(c,e,0)){c.restore();return}
    const sprite=this.sprites.frame(e.kind,'death',0,'down',e.phaseTwo);
    if(sprite){
     const scale=e.kind==='sovereign'?3.85:e.kind==='slimeking'||e.kind==='warden'||e.kind?.startsWith('tower')?3.1:e.elite?1.85:1.62;
@@ -563,6 +567,7 @@ export class Renderer {
    if(room.cache&&!room.cleared){
     fill(c,'#fff',x+2*sw,y,sw,size);fill(c,'#fff',x,y+2*sw,size,sw);
    }
+   if(d.forest&&d.stones.includes(room.id)&&game.journey.start)fill(c,'#7df1fc',x,y,4*dp,4*dp);
    if(room.task&&!room.cleared){
     c.strokeStyle='#ffe271';c.lineWidth=2*dp;c.strokeRect(x,y,size,size);
    }

@@ -1,4 +1,4 @@
-import {land,plots} from './streets.js';
+import {land,plots} from './streets.js?v=0.124.0';
 import {regions} from './campaign.js';
 
 export const homes=[
@@ -18,7 +18,8 @@ export const yards=[
  {id:'forge',name:'Schmiede',x:120,y:164},
  {id:'cutters',name:'Steinhof',x:360,y:163},
  {id:'mill',name:'Sägewerk',x:590,y:166},
- {id:'mine',name:'Eisenmine',x:360,y:345}
+ {id:'mine',name:'Eisenmine',x:360,y:345},
+ {id:'woodgate',name:'Waldtor',x:594,y:344}
 ];
 export const exterior=[0,1,3,4,6];
 export const origin=i=>({x:i===6?1440:i===1||i===4?720:0,y:i===6?157:i===1?54:i===3||i===4?460:0});
@@ -129,8 +130,15 @@ export function landscape(i,c,t,time){
   if(t.forge)halo(c,120,146,69+Math.sin(time*5)*5,'#ff8534bd');
   for(let k=0;k<4;k++)for(let j=0;j<4-k;j++){
    b(407+j*17+k*8,161-k*11,16,10,'#929197');b(407+j*17+k*8,161-k*11,16,2,'#d4c9bd');
-   b(556+j*17+k*8,331-k*13,15,12,'#603e30');b(558+j*17+k*8,333-k*13,10,8,'#d39352');
+   b(456+j*17+k*8,329-k*13,15,12,'#603e30');b(458+j*17+k*8,331-k*13,10,8,'#d39352');
   }
+  for(const a of [-1,1]){
+   for(let j=0;j<6;j++){const x=590+a*(39+j*11);b(x,295,10,51,'#68402d');b(x,291,4,50,'#ac7649')}
+   const x=590+a*36;b(x,269,14,78,'#413845');b(x+2,272,8,72,'#938879');
+   b(x+1,275,12,27,'#913f39');b(x+4,280,6,9,'#ffcb71');
+   halo(c,x+6,321,42,'#ffb65c99');b(x+3,315,7,10,'#ffc460');
+  }
+  b(546,262,101,12,'#935938');b(546,263,101,3,'#e0ad6d');
   c.save();c.translate(639,144);c.rotate(time*.7);
   for(let j=0;j<8;j++){c.rotate(Math.PI/4);b(-3,0,6,36,'#593430');b(-14,28,28,6,'#dfa25e')}
   b(-6,-6,12,12,'#e8c690');c.restore();

@@ -71,8 +71,8 @@ const key='realm-runners-campaign-v2';
     }));
     await press('#quests');
     await p.waitForSelector('#town section h3:text("Hauptquest")');
-    await click('Zum richtigen Tor');
-    await p.waitForSelector('#town footer button[data-target="arch0"]');
+    await click('Zum Waldtor');
+    await p.waitForSelector('#town footer button[data-target="woodgate"]');
     assert.equal(await p.locator('#town section').isVisible(),false);
     await travel('fire');await p.click('#town .backTown');await press('#travel');await click('Mit Bewohnern');
     await click('Fenja');await click('Was hast du gesehen');await click('Zur Taverne');
@@ -94,7 +94,13 @@ const key='realm-runners-campaign-v2';
     await gate(0);
     assert.equal(await p.locator('#town .atlas nav button').count(),0);
     if(i===0)await p.screenshot({path:'test-output/portal-'+engine.name()+'.png'});
+    if(i===0){
+     await click('Zurück');await travel('woodgate');
+     await p.waitForSelector('#town .atlas h2:text("Waldtor")');
+    }
     await click('Wald betreten');
+    await p.waitForFunction(()=>window.testGame.dungeon?.forest&&window.testGame.dungeon.terrain);
+    if(i===0)await p.screenshot({path:'test-output/forest-'+engine.name()+'.png'});
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
     await p.waitForSelector('#skillR',{state:'visible'});
     if(engine===webkit)await p.tap('#skillR');else await p.keyboard.press('r');
@@ -102,9 +108,9 @@ const key='realm-runners-campaign-v2';
     const complete=async()=>p.evaluate(()=>{
      const g=window.testGame;
      if(!g.forestId||g.dungeon.rooms.length<10)throw Error('wrong dungeon');
-     const rooms=g.dungeon.rooms.filter(v=>v.type==='combat');
-     if(g.journey.kind==='warden'||g.journey.kind==='boss')rooms.unshift(g.dungeon.rooms.find(v=>v.type===(g.journey.step===1?'elite':'boss')));
-     rooms.sort((a,b)=>Number(!!b.task)-Number(!!a.task));
+     const rooms=g.dungeon.forest?g.journey.targets.map(id=>g.dungeon.rooms[id]):g.dungeon.rooms.filter(v=>v.type==='combat');
+     if(!g.dungeon.forest&&(g.journey.kind==='warden'||g.journey.kind==='boss'))rooms.unshift(g.dungeon.rooms.find(v=>v.type===(g.journey.step===1?'elite':'boss')));
+     if(!g.dungeon.forest)rooms.sort((a,b)=>Number(!!b.task)-Number(!!a.task));
      if(g.journey.kind==='boss'&&g.region.id===5)rooms.push(rooms.shift());
      for(const room of rooms){
       if(g.exitPortal)break;
@@ -122,6 +128,9 @@ const key='realm-runners-campaign-v2';
      Object.assign(g.player,{x:x+105,y});for(let j=0;j<95;j++)g.update(1/60);
      Object.assign(g.player,{x,y});g.update(1/60);
     });
+    await complete();
+    await press('[data-action=followForest]');
+    await p.waitForFunction(()=>window.testGame.mode==='playing'&&window.testGame.journey?.n===1);
     await complete();
     await enter();await travel('forge');await click('errichten');await click('Schärfen');
     await p.evaluate(k=>{

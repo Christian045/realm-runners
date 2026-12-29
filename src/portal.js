@@ -1,8 +1,8 @@
-import {instructions} from './quest-guide.js';
-import {sideGoals,timeLabel,acts,modes,enemyLabels,legOf} from './odyssey.js?v=0.122.0';
+import {instructions} from './quest-guide.js?v=0.124.0';
+import {sideGoals,timeLabel,acts,modes,enemyLabels,legOf} from './odyssey.js?v=0.124.0';
 import {weaponName,relics} from './relics.js?v=0.122.0';
-import {regions,costs} from './campaign.js?v=0.122.0';
-import {chapter} from './chapters.js?v=0.122.0';
+import {regions,costs} from './campaign.js?v=0.124.0';
+import {chapter} from './chapters.js?v=0.124.0';
 import {slots} from './workshop.js?v=0.122.0';
 
 export function portal({card,t,h,line,button,select,start,build,tab}){
@@ -30,14 +30,15 @@ export function portal({card,t,h,line,button,select,start,build,tab}){
  const banner=line('','div');banner.className='vista v'+i;
  const title=document.createElement('strong');title.textContent='Akt '+(i+1)+' · '+m.place+' · Etappe '+(leg+1)+'/6';banner.append(title);
  line(m.story);
- line(instructions[m.kind]+' Sichere '+m.need+' Räume.','b');
+ line(m.targets?m.goal:instructions[m.kind]+' Sichere '+m.need+' Räume.','b');
+ if(m.targets)line('Abseits der Spur findest du Graufangs Höhle und Fenjas Schatz. Bleib auf einem blauen Stein stehen, um zum angezeigten Ort zu reisen.');
  line('Folge der goldenen Linie auf der Karte. Das lila Tor bringt dich zurück.');
  const info=line('','details');
  info.append(line('Gegner, Beute und Schwierigkeit','summary'));
  const detail=(...args)=>{const el=line(...args);info.append(el);return el};
  detail('★ Schatzwache für extra Beute · + Heilquelle für Leben');
- detail(m.goal+' · '+m.size+' Räume');
- detail('Gegner · '+enemyLabels[i]+' · '+act.warden+' · '+r.boss);
+ if(!m.targets)detail(m.goal+' · '+m.size+' Räume');
+ detail('Gegner · '+(i?enemyLabels[i]:'Wölfe · Pilze · Brecher')+' · '+act.warden+' · '+r.boss);
  if(!cleared)line('Geschichte · Besiege '+r.boss+', um die höheren Schwierigkeiten dieser Welt freizuschalten.','b');
  const choices=cleared?line('','nav'):null;
  if(cleared)for(const [j,v] of modes.entries()){
@@ -45,7 +46,7 @@ export function portal({card,t,h,line,button,select,start,build,tab}){
   b.setAttribute('aria-pressed',mode===j);choices.append(b);
  }
  detail('Schwierigkeit · '+Math.round(modes[mode].hp*100)+' % LP · '+Math.round(modes[mode].damage*100)+' % Schaden'+(mode===2?' · +1 Beutestufe bis Stufe 11':''));
- detail('Rückportal · '+m.gold+' Gold + bis zu 22 Münzen'+(leg===5?' · '+(step===2?2:1)+' × '+r.material:'')+' · 3 Holz, 2 Stein und 1 Eisen je Raum');
+ detail('Rückportal · '+m.gold+' Gold + bis zu 22 Münzen'+(leg===5?' · '+(step===2?2:1)+' × '+r.material:'')+' · 3 Holz, 2 Stein und 1 Eisen je gesichertem Ort');
  if(m.kind!=='boss')detail('Etappenbeute ab Selten · '+r.material+' · '+relics[i].bonus);
  detail('Boss · '+(slots[h.target]||m.slot)+' ab Selten · 20,5 % Legendär · 1,5 % Mythisch');
  detail('Zusätzlich beim Boss · '+weaponName(i,h.kind)+' · '+relics[i].power,'b').className='myth';

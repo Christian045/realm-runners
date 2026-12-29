@@ -46,8 +46,8 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
   g.start(k,9141+idx*121+n,t.expedition,region,[],null,{step,meal,leg,mode,sideActive:!step&&!leg});
   assert.equal(g.dungeon.rooms.length,g.journey.size);
   assert.equal(g.dungeon.rooms.some(r=>r.type==='boss'),step===2&&leg===5);
-  const rooms=g.dungeon.rooms.filter(r=>r.type==='combat');
-  if(step&&leg===5)rooms.unshift(g.dungeon.rooms.find(r=>r.type===(step===1?'elite':'boss')));
+  const rooms=g.dungeon.forest?g.journey.targets.map(id=>g.dungeon.rooms[id]):g.dungeon.rooms.filter(r=>r.type==='combat');
+  if(region&&step&&leg===5)rooms.unshift(g.dungeon.rooms.find(r=>r.type===(step===1?'elite':'boss')));
   if(n===107){
    const b=rooms.shift();Object.assign(g.player,{x:b.cx,y:b.cy});g.entrance(b);
    assert.equal(b.visited,false);assert.equal(g.getActiveBoss(),null);rooms.push(b);
@@ -75,7 +75,7 @@ for(const [idx,k] of Object.keys(CLASSES).entries())test(k+' · 108 stages, side
    }
    assert.ok(room.cleared);
    if(room.type==='boss'){
-    assert.equal(!!g.exitPortal,n===107);assert.ok(g.loot.some(d=>d.item?.slot===g.journey.target)||g.player.inventory.some(d=>d.slot===g.journey.target));
+    assert.equal(!!g.exitPortal,n===107||n===17);assert.ok(g.loot.some(d=>d.item?.slot===g.journey.target)||g.player.inventory.some(d=>d.slot===g.journey.target));
    }
    if(g.exitPortal)break;
   }
@@ -204,4 +204,77 @@ test('city plan walks to a usable position at every destination',()=>{
   assert.ok(Math.hypot(end.x-s.x,end.y-s.y-44)<6,s.name);
   assert.equal(districtAt(end.x,end.y),s.area,s.name);
  }
+});
+
+import {woodland,waystone,forestEntry,forestTarget,patrol} from '../src/wildwood.js';
+import {trail} from '../src/quest-guide.js';
+import {pattern} from '../src/campaign.js';
+const woods=n=>chapter(0,Math.floor(n/6),n%6,0);
+test('forest paths, gates and stone destinations work for every stage and seed',()=>{
+ for(let n=0;n<18;n++)for(const seed of [0,42,9876,0xffffffff]){
+  const m=woods(n),d=woodland(seed,m),g={dungeon:d,player:{...d.start},journey:m,playSound(){}};
+  assert.ok(d.tracks.length>d.rooms.length);
+  assert.ok(!d.rooms[m.start].main);
+  assert.equal(d.rooms.filter(r=>r.type==='event').length,1);
+  assert.ok(d.rooms.some(r=>r.spring));
+  assert.equal(d.canMove(d.rooms[21].cx,d.rooms[21].cy),false);
+  for(const id of m.targets){
+   const r=d.rooms[id];
+   assert.equal(trail(g).at(-1),r);
+   assert.equal(forestTarget(g),r);
+   assert.ok(d.canMove(r.cx,r.cy,16));
+   Object.assign(g.player,{x:r.cx,y:r.cy});r.cleared=true;
+  }
+  d.mineOpen=n===17;
+  for(const track of d.tracks)for(const {x,y} of track.points)
+   assert.ok(d.canMove(x,y,16),'track '+track.a+' → '+track.b+' at '+x+','+y);
+  for(const [j,id] of d.stones.entries()){
+   const r=d.rooms[id],to=d.rooms[d.stones[(j+1)%d.stones.length]];
+   Object.assign(g.player,{x:r.cx-126,y:r.cy+84});
+   assert.ok(d.canMove(g.player.x,g.player.y,16));
+   waystone(g,.7);assert.equal(g.player.y,r.cy+84);
+   waystone(g,.8);if(n)assert.equal(g.player.x,to.cx);
+  }
+ }
+});
+test('sealed mine, three root attacks, patrol awareness and no premature Titan',()=>{
+ const journey=woods(17),dungeon=woodland(982,journey),r=dungeon.rooms[17];
+ const g={journey,dungeon,player:{x:r.cx,y:r.cy},time:1,createEffect(){},region:regions[0],hazards:[]};
+ assert.equal(forestEntry(g,r),false);
+ assert.equal(r.visited,undefined);
+ const e={x:r.cx-40,y:r.cy,hp:100,maxHp:100,boss:{},homeRoom:17,spawnIndex:0,radius:14};
+ for(const [phase,hp] of [[1,98],[2,50],[3,12]]){
+  e.hp=hp;g.hazards=[];pattern(g,e,7);
+  assert.equal(e.boss.roots,phase);assert.ok(g.hazards.length>=4);
+  assert.ok(g.hazards.every(h=>h.time>1&&h.regional));
+ }
+ e.hp=100;g.player.x=r.cx+218;
+ assert.ok(patrol(g,e,.03));assert.notEqual(e.x,r.cx-40);
+ g.player.x=e.x;assert.equal(patrol(g,e,.03),false);
+});
+for(const seed of [1701,44,3501,13])for(const k of Object.keys(CLASSES))test(k+' · '+seed+' · walk through the gate and free Borin with normal attacks',()=>{
+ const storage=new Map(),book=roster({getItem:key=>storage.get(key)??null,setItem:(key,v)=>storage.set(key,v)});
+ book.create('Scout',k);book.town('visit');
+ const progress=book.active.progress;
+ progress.restore=p=>restoreGear(p,book.active);
+ progress.persist=(player,reward)=>book.save(progress,player,reward);
+ let tick=0,target,dir,move;
+ const g=new Game(progress,{movement:()=>move,aiming:()=>dir,attacking:()=>!!target&&(k!=='alchemist'||tick%9!==0),
+  consumeDash:()=>false,consumeAbility:ready=>ready&&!!target,consumeLobRelease:()=>!!target&&tick%9===0,
+  lobTarget:()=>target&&({x:target.x,y:target.y})});
+ book.town('depart',{region:0,step:0,leg:0,mode:0});
+ g.start(k,seed,book.state.town.expedition,0,[],null,{step:0,leg:0,mode:0});
+ const p=g.player,dist=t=>Math.hypot(t.x-p.x,t.y-p.y);
+ const aim=t=>({x:(t.x-p.x)/Math.max(1,dist(t)),y:(t.y-p.y)/Math.max(1,dist(t))});
+ for(;tick<4200&&g.mode==='playing'&&!g.exitPortal;tick++){
+  const r=forestTarget(g);
+  target=g.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(a)-dist(b))[0];
+  const dest={x:r.cx,y:r.cy};
+  dir=aim(target||dest);
+  const reach=k==='warrior'?46:164;
+  move=target?dist(target)>reach?dir:{x:0,y:0}:dist(dest)>10?dir:{x:0,y:0};
+  g.update(1/30);
+  if(g.mode==='upgrade')g.selectUpgrade(g.upgradeChoices[0].id);
+ }
+ assert.ok(g.exitPortal,[k,g.mode,g.time,p.hp,p.x,p.y,g.clearCount,g.enemies.length].join(' '));
 });

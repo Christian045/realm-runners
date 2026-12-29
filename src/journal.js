@@ -1,7 +1,7 @@
-import {nextQuest,lesson,instructions} from './quest-guide.js';
-import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.122.0';
-import {regions} from './campaign.js?v=0.122.0';
-import {chapter} from './chapters.js?v=0.122.0';
+import {nextQuest,lesson,instructions} from './quest-guide.js?v=0.124.0';
+import {sideGoals,timeLabel,acts,legOf} from './odyssey.js?v=0.124.0';
+import {regions} from './campaign.js?v=0.124.0';
+import {chapter} from './chapters.js?v=0.124.0';
 import {names,plans,rate} from './economy.js?v=0.122.0';
 export const grants=[
  ['Lichtung des Lebens','Wunschbrunnen','+2 LP'],
@@ -41,8 +41,8 @@ export function journal(s,t,line,button,command,show,h){
   line(q.story);
   if(!q.done){
    line(q.hint,'b');
-   line(instructions[m.kind]+' Sichere '+m.need+' Räume. Geh danach durch das lila Tor.');
-   button('Zum richtigen Tor',()=>show({id:'guide',name:'Portalhalle'})).className='nextQuest';
+   line(m.targets?m.story+' '+m.goal:instructions[m.kind]+' Sichere '+m.need+' Räume. Geh danach durch das lila Tor.');
+   button(i?'Zum richtigen Tor':'Zum Waldtor',()=>show(i?{id:'guide',name:'Portalhalle'}:{id:'learn',site:'woodgate'})).className='nextQuest';
   }
   if(tip){
    line('Lernen · '+tip[0],'h3');line(tip[1]);
