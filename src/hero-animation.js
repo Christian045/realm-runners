@@ -1,3 +1,4 @@
+import {soloDash} from './combat-motion.js?v=0.127.0';
 import {WALK_STRIDE} from './locomotion.js?v=0.75.0';
 // Ranged classes share the knight's event-clock model, with their own poses.
 export const HERO_KINDS=Object.freeze(['hunter','mage','glasscannon','summoner','alchemist']);
@@ -27,7 +28,7 @@ export function advanceHeroAction(p,dt,onRelease){
 export function heroPose(p,time=0){
  let clip='idle',elapsed=time,duration=HERO_CLIPS.idle.duration,direction=p.direction;
  if(p.hp<=0){clip='death';elapsed=p.heroDeathElapsed||0;duration=1.04;direction=p.heroDeathDirection||direction;}
- else if(p.heroAction){({clip,elapsed,duration,direction}=p.heroAction);}
+ else if(p.heroAction||p.dashTimer>0&&!p.knightAction&&!p.flaskTarget){({clip,elapsed,duration,direction}=p.heroAction||soloDash(p));}
  else if(p.hurtTimer>0){clip='hurt';elapsed=.34-p.hurtTimer;duration=.34;}
  else if(p.moving){clip='walk';duration=HERO_CLIPS.walk.duration;elapsed=p.walkDistance===undefined?(p.walkCycle||0)/14:p.walkDistance/WALK_STRIDE*duration;direction=p.touchAiming?direction:p.heroMoveDirection||direction;}
  const spec=HERO_CLIPS[clip],progress=Math.max(0,elapsed/duration);

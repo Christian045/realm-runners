@@ -1,5 +1,5 @@
 import {colors,seals,inks,trees,perks,budget,rank,weapons,runes,resources,blank} from './discipline.js';
-import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.99.8';
+import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.127.0';
 
 export function dress(renderer,p,time){
  const {color,seal}=p.build;

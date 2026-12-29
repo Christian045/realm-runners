@@ -74,11 +74,11 @@ test('late atlas requests cannot replace the newly selected hero and old texture
   atlas.release();assert.equal(atlas.kind,null);assert.equal(atlas.ready,false);assert.deepEqual(atlas.images,{});
  }finally{globalThis.fetch=originalFetch;}
 });
-test('an alchemy throw released during dash is kept until the dodge finishes',()=>{
+test('an alchemy throw released during dash starts immediately',()=>{
  let released=false;
  const g=fresh('alchemist',{consumeLobRelease:()=>{const value=released;released=false;return value;},lobTarget:p=>({x:p.x+150,y:p.y+20}),target:p=>({x:p.x+150,y:p.y+20})});
- beginHeroAction(g.player,'dash',.18,{x:0,y:1});g.player.dashTimer=.18;released=true;
- g.update(1/60);assert.ok(g.queuedAlchemyThrow);assert.equal(g.projectiles.length,0);
+ g.player.dashVector={x:0,y:1};g.player.dashTimer=.18;released=true;
+ g.update(1/60);assert.equal(g.player.heroAction.clip,'attack');assert.equal(g.projectiles.length,0);
  for(let n=0;n<15&&g.player.heroAction?.clip!=='attack';n++)g.update(1/60);
  assert.equal(g.player.heroAction.clip,'attack');g.updateHeroAction(1);
  assert.equal(g.projectiles.length,1);assert.equal(g.projectiles[0].flask,true);assert.equal(g.queuedAlchemyThrow,null);

@@ -1,5 +1,6 @@
+import {stridePose} from './combat-motion.js?v=0.127.0';
 import {drawGear} from './held-gear.js?v=0.93.0';
-import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
+import {heroPose,heroFacing} from './hero-animation.js?v=0.127.0';
 import {locomotionFrame} from './locomotion.js?v=0.75.0';
 import {FLASK_CENTRES} from './alchemist-grip.js?v=0.78.0';
 import {paintFlask} from './alchemist-flask.js?v=0.93.0';
@@ -90,7 +91,14 @@ export class AlchemistAtlas {
   const x=Math.round(p.x)-rootX,y=Math.round(p.y)-rootY;
   ctx.save();ctx.imageSmoothingEnabled=false;
   if(p.invulnerable>0&&p.hp>0&&Math.floor(time*24)%4===0)ctx.globalAlpha*=.7;
-  if(p.moving&&this.sheets.walk&&['aim','attack','special'].includes(pose.clip)) {
+  const gait=stridePose(p,pose);
+  if(gait&&this.sheets.walk){
+   const seam=68,dash=gait.dash&&this.sheets.dash;
+   const frame=dash?4:gait.frame;
+   ctx.drawImage(dash||this.sheets.walk,frame*cell,gait.row*cell+seam,cell,cell-seam,
+    x+gait.trail,y+seam,cell,cell-seam-gait.lift);
+   drawGear(ctx,p,pose.clip,sheet,sx,sy,cell,seam,x,y,cell,seam);
+  }else if(p.moving&&this.sheets.walk&&['aim','attack','special'].includes(pose.clip)) {
    // All three gestures meet the gait inside the apron, below the belt.
    const seam=68;
    drawGear(ctx,p,pose.clip,sheet,sx,sy,cell,seam,x,y,cell,seam);

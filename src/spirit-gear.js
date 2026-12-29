@@ -1,3 +1,4 @@
+import {paintStride} from './combat-motion.js?v=0.127.0';
 // The painting, projectile and servant link use the same weapon transform.
 const ink='#160f23',gold='#efaa40',cream='#fff0b0',pi=Math.PI;
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
@@ -165,14 +166,16 @@ export function drawSpirit(c,p,pose,time,image){
   c.globalAlpha*=m.open*.9;sigil(c,0,0,22+8*m.open,m.color);
   c.restore();
  }
- const stride=m.move&&m.casting?steps[m.gait]:key;
+ const stride=!p.combatMotion&&m.move&&m.casting?steps[m.gait]:key;
  const high=key===6;
  const width=80;
  const back=row>=3&&row<=5;
  const [hx,hy]=sockets[row][stride];
  const palm=[ox+(hx-50)*.8,oy+(hy-97)*.8+bob+breath*.35];
  const body=()=>{
-  c.drawImage(image,row*200,stride*200,200,200,ox-width/2,oy-77.6+bob+breath,width,80-breath);
+  if(!paintStride(c,p,pose,[image,row*200,stride*200,200],(r,k)=>[image,r*200,k*200,200],
+   ox-width/2,oy-77.6+bob+breath,oy,steps,11))
+   c.drawImage(image,row*200,stride*200,200,200,ox-width/2,oy-77.6+bob+breath,width,80-breath);
  };
  if(back&&!high&&key!==7&&key!==11){
   sleeve(c,palm,[m.x,m.y]);gear(c,m);body();

@@ -1,4 +1,5 @@
-import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.75.1';
+import {paintStride} from './combat-motion.js?v=0.127.0';
+import {knightPose,KNIGHT_CLIPS} from './knight-animation.js?v=0.127.0';
 
 let ready=false;
 export async function loadPaladin(){
@@ -166,7 +167,9 @@ export function paintPaladin(c,p,pose,time,image){
   cape(c,m,pose,time);
   const x=key<16?row:8+Math.floor(row/2);
   const y=key<16?key:key-16+(row%2)*8;
-  c.drawImage(image,x*200,y*200,200,200,-40,-77.6+breath,80,80-breath);
+  if(!paintStride(c,p,pose,[image,x*200,y*200,200],(r,k)=>[image,r*200,k*200,200],
+   -40,-77.6+breath,-m.lift,[3,1,2,0,14,12,13,11],8))
+   c.drawImage(image,x*200,y*200,200,200,-40,-77.6+breath,80,80-breath);
   plume(c,m,pose,time);
   c.restore();
  };

@@ -1,5 +1,5 @@
 import {accountPanel} from './accounts.js';
-import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.99.8';
+import {labSample,LAB_DIRECTIONS} from './animation-lab.js?v=0.127.0';
 import {appearance} from './atelier.js';
 import {blank,trees} from './discipline.js';
 import {roster,KEY,level,restoreGear} from './characters.js?v=0.122.0';

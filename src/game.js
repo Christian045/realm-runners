@@ -1,3 +1,4 @@
+import {actionDelta,DASH_SECONDS} from './combat-motion.js?v=0.127.0';
 import {expeditionPlan,spawnParty} from './expedition.js';
 import {hitPower,dashPower,trophy,regional} from './relics.js?v=0.122.0';
 import {describeStats,itemValue} from './loot.js?v=0.122.0';
@@ -8,17 +9,17 @@ import {begin,tune,advance,result} from './endgame.js?v=0.122.0';
 import {regions,pattern,prepareRegion,applyPlans} from './campaign.js?v=0.124.0';
 import {rollGear} from './workshop.js?v=0.122.0';
 import {practice,tickSkills,weaponHit} from './discipline.js';
-import {paladinImpact} from './paladin.js?v=0.99.5';
+import {paladinImpact} from './paladin.js?v=0.127.0';
 import {breakNearby} from './scenery.js?v=0.81.1';
 import {flaskArc,flaskLanding,flaskRecipe,flaskRadius} from './alchemist-flask.js?v=0.93.0';
-import {lockFlaskTarget} from './alchemist.js?v=0.93.0';
-import {SUMMON_DURATION,summonerEnabled,summonerShot,advanceSpiritTurn} from './summoner.js?v=0.99.7';
-import {knightStrikePlanted,knightProductionImpact} from './knight-production.js?v=0.75.0';
+import {lockFlaskTarget} from './alchemist.js?v=0.127.0';
+import {SUMMON_DURATION,summonerEnabled,summonerShot,advanceSpiritTurn} from './summoner.js?v=0.127.0';
+import {knightProductionImpact} from './knight-production.js?v=0.75.0';
 import {beginCompanionAttack,advanceCompanion,companionShot} from './companion-animation.js?v=0.77.0';
 import {advanceLocomotion} from './locomotion.js?v=0.75.0';
-import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.99.7';
-import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.75.1';
-import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.75.1';
+import {heroShot,HERO_PROJECTILE_HEIGHT} from './hero-aim.js?v=0.127.0';
+import {HERO_KINDS,beginHeroAction,advanceHeroAction} from './hero-animation.js?v=0.127.0';
+import {beginKnightAction,advanceKnightAction} from './knight-animation.js?v=0.127.0';
 import {knightBladeTip} from './knight-reborn.js?v=0.49.0';
 import {knightNorth051Impact} from './knight-north-051.js?v=0.53.1';
 import {knightSide053Impact} from './knight-side-053.js?v=0.53.1';
@@ -643,8 +644,10 @@ export class Game {
   if(this.statisticsSaveClock>=8){this.statisticsSaveClock=0;this.saveStatistics()}
   const p=this.player,move=this.input.movement(),aim=this.input.aiming(p,camera);
   if(Number.isFinite(aim.x)&&Number.isFinite(aim.y))p.direction=aim;
-  // The right-hand attack stick owns facing while the left stick still moves.
-  p.touchAiming=Boolean((this.input.mobileAttack&&this.input.attackAim)||
+  p.combatMotion=true;
+  p.aimHold=Math.max(0,(p.aimHold||0)-dt);
+  // A held shot owns the upper body between releases on every input device.
+  p.touchAiming=Boolean(p.aimHold||this.input.padAim||this.input.mouse?.down||(this.input.mobileAttack&&this.input.attackAim)||
    (this.input.attackTapQueued&&this.input.attackTapAim));
   if(p.kind==='summoner')p.summonerAimActive=Boolean(this.input.mouse?.active);
   const moveFromX=p.x,moveFromY=p.y;
@@ -662,35 +665,26 @@ export class Game {
   p.counterReady=Math.max(0,(p.counterReady||0)-dt);
   p.evadeEmpower=Math.max(0,(p.evadeEmpower||0)-dt);
   if(this.input.consumeDash(p.dashCooldown<=0,dt)&&p.dashCooldown<=0){
-   const interrupted=p.knightAction||p.heroAction;
-   // Dash can cancel the wind-up. Released effects keep their cooldown.
-   if(interrupted&&!interrupted.fired&&interrupted.clip!=='dash'){
-    if(interrupted.clip==='special'){p.abilityCooldown=0;p.castTimer=0}
-    else if(p.kind==='warrior')p.comboStep=Math.max(0,p.comboStep-1);
-    p.attackCooldown=0;p.attackTimer=0;
-   }
    p.dodgeConfirmed=false;
    p.dashVector=Math.hypot(move.x,move.y)>.1?normalized(move.x,move.y):{...p.direction};
-   if(p.kind==='warrior')beginKnightAction(p,'dash',.18,p.dashVector);
-   else beginHeroAction(p,'dash',.18,p.dashVector);
    locomotionDash=true;
-   p.dashTimer=.18;p.dashCooldown=(p.specialization==='ranger'?.75:1.05)*(hasSet(p,'tempest')?.84:1);p.invulnerable=Math.max(p.invulnerable,.26);
+   p.dashTimer=DASH_SECONDS;p.dashCooldown=(p.specialization==='ranger'?.75:1.05)*(hasSet(p,'tempest')?.84:1);p.invulnerable=Math.max(p.invulnerable,.26);
    this.createEffect('burst',p.x,p.y,CLASSES[p.kind].color,.25,20);
    onDash(this);onBuildDash(this);dashPower(p);this.playSound('dash');
   }
   if(p.dashTimer>0){
-   this.move(p,p.dashVector.x*690*dt,p.dashVector.y*690*dt);
+   const travel=690*Math.min(dt,p.dashTimer);
+   this.move(p,p.dashVector.x*travel,p.dashVector.y*travel);
    breakNearby(this,p,18);
    p.dashTimer=Math.max(0,p.dashTimer-dt);
    if(this.random()<.65)this.createEffect('spark',p.x,p.y,'#c1e9e4',.28,7);
-  }else if(!(p.statuses?.stun>0)&&!knightStrikePlanted(p)){
-   // The authored melee poses plant both boots for their short contact cycle.
+  }else if(!(p.statuses?.stun>0)){
    this.move(p,move.x*p.speed*dt*(p.statuses?.slow>0?.60:1),
     move.y*p.speed*dt*(p.statuses?.slow>0?.60:1));
   }
   advanceLocomotion(p,moveFromX,moveFromY,locomotionDash,dt);
   if(p.kind==='warrior')this.updateKnightAction(dt);else this.updateHeroAction(dt);
-  const canCast=p.abilityCooldown<=0&&p.dashTimer<=0;
+  const canCast=p.abilityCooldown<=0;
   const special=this.input.consumeAbility(canCast,dt)&&canCast;
   if(special)this.ability();
   const ready=p.attackCooldown<=0&&!p.heroAction&&!p.knightAction&&p.hurtTimer<=.20;
@@ -727,6 +721,9 @@ export class Game {
    }
   }else if(attacking&&p.attackCooldown<=0&&!(p.hurtTimer>.20))this.attack();
 
+  if(attacking||special||p.heroAction||p.knightAction||p.flaskTarget){
+   p.aimHold=.16;p.touchAiming=true;
+  }
   if(p.kind==="summoner")advanceSpiritTurn(p,dt);
   if(p.summonElapsed<SUMMON_DURATION){
    const previous=p.summonElapsed;
@@ -872,7 +869,7 @@ export class Game {
  }
  updateHeroAction(dt){
   const p=this.player;if(p.hp<=0){p.heroAction=null;return;}
-  advanceHeroAction(p,dt,action=>{
+  advanceHeroAction(p,actionDelta(p,dt),action=>{
    if(action.clip==='special')this.resolveHeroSpecial(action);else this.resolveHeroAttack(action);
   });
  }
@@ -954,7 +951,7 @@ export class Game {
  updateKnightAction(dt){
   const p=this.player;
   if(p.hp<=0){p.knightAction=null;return;}
-  advanceKnightAction(p,dt,action=>{
+  advanceKnightAction(p,actionDelta(p,dt),action=>{
    if(action.clip==='special')this.resolveKnightSpecial(action);
    else this.resolveKnightStrike(action);
   });
@@ -1004,7 +1001,7 @@ export class Game {
  }
  ability(){
   const p=this.player;
-  if(p.dashTimer>0||p.hp<=0)return false;
+  if(p.hp<=0)return false;
   if(HERO_KINDS.includes(p.kind))return this.beginHeroSpecial();
   p.abilityCooldown=7;beginKnightAction(p,'special',.64);p.castTimer=.64;p.attackTimer=0;
   p.attackCooldown=Math.max(p.attackCooldown,.64);

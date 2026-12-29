@@ -1,3 +1,4 @@
+import {paintStride} from './combat-motion.js?v=0.127.0';
 import {matchSorceressCloth} from './mage-palette.js?v=0.99.8';
 const focus={
  starter:[12,3,109,323,66,50],staff:[128,4,131,322,193,60],
@@ -217,7 +218,9 @@ export function paintSorceress(c,p,pose,time,art){
  if(behind)weapon();
  const body=()=>{
   if(pose.clip==='idle')idleBody(c,sheet,sx,sy,row,time);
-  else c.drawImage(sheet,sx,sy,240,240,-40,-115*unit,80,80);
+  else if(!paintStride(c,p,pose,[sheet,sx,sy,240],(r,k)=>[k>=10?art.motion:art.atlas,r*240,(k%10)*240,240],
+   -40,-115*unit,-m.oy,[8,10,1,11,15,13,2,14],9))
+   c.drawImage(sheet,sx,sy,240,240,-40,-115*unit,80,80);
  };
  body();
  if(m.bent){

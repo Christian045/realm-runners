@@ -1,5 +1,6 @@
+import {stridePose} from './combat-motion.js?v=0.127.0';
 import {dress,designHead,designReady} from './hero-design.js?v=0.93.0';
-import {heroPose,heroFacing} from './hero-animation.js?v=0.75.1';
+import {heroPose,heroFacing} from './hero-animation.js?v=0.127.0';
 import {WALK_STRIDE} from './locomotion.js?v=0.75.0';
 
 const cell=96, atlasScale=3, sole=88, hip=69;
@@ -184,7 +185,8 @@ export class GlassRifleman{
   const facing=shot.facing, moving=p.moving&&!['dash','death'].includes(pose.clip);
   const phase=(p.walkDistance||0)/WALK_STRIDE*2*Math.PI;
   const stride=moving?Math.sin(phase):0;
-  const lower=moving?turn(motion):facing;
+  const gait=stridePose(p,pose);
+  const lower=gait?(8-gait.row+4)%8-4:moving?turn(motion):facing;
   const part=(view,x,y,w,h,dx,dy,dw=w,dh=h)=>{
    c.save();if(view<0)c.scale(-1,1);
    c.drawImage(this.image,(Math.abs(view)*cell+x)*atlasScale,y*atlasScale,w*atlasScale,h*atlasScale,dx,dy,dw,dh);c.restore();
@@ -198,8 +200,9 @@ export class GlassRifleman{
   if(behind)drawFocus(c,p,shot,pose,this.focus);
   // A swing foot lifts while the other stays planted. Both meet the torso under the belt.
   for(const side of [-1,1]){
-   const swing=stride*side, lift=Math.max(0,swing)*2.8;
-   const x=side<0?0:48,travel=swing*Math.abs(motion.x)*2.7;
+   const swing=(gait?.back?-1:1)*stride*side;
+   const lift=Math.max(0,swing)*2.8+(gait?.lift||0);
+   const x=side<0?0:48,travel=swing*Math.abs(motion.x)*2.7+(gait?.trail||0)*(lower<0?-1:1);
    part(lower,x,hip,48,sole-hip,x-48+travel,hip-sole-1,48,sole-hip+1-lift);
   }
   const breath=pose.clip==='idle'?.45*Math.sin(time*3):0;

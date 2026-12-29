@@ -29,12 +29,12 @@ test('Dash and special buffer only near the end of cooldown',()=>{
  }
 });
 for(const kind of ['warrior','hunter','mage','summoner','glasscannon','alchemist']){
- test(kind+' dash cancels only unreleased special costs',()=>{
+ test(kind+' dash preserves pending and released specials',()=>{
   for(const fired of [false,true]){
    const g=setup(kind),p=g.player;p.masteries=['warding'];g.ability();
    if(fired)kind==='warrior'?g.updateKnightAction(.35):g.updateHeroAction(.35);
    g.input.dashQueued=true;g.update(.016);
-   assert.equal(p.abilityCooldown>0,fired);
+   assert.ok(p.abilityCooldown>0);assert.equal((p.heroAction||p.knightAction).clip,'special');
    if(kind==='mage')assert.equal(p.shield>=13,fired);
   }
  });

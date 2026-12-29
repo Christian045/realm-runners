@@ -3,7 +3,7 @@ import {paintIntegratedKnight,knightIntegratedPose} from './knight-integrated.js
 // composed ONCE per state/direction/frame and cached as a sprite. Gameplay
 // never rotates or stretches a limb, a head, a boot or a sword texture.
 // The eight facings and three strike silhouettes share one coherent model.
-import {knightPose} from './knight-animation.js?v=0.31.0';
+import {knightPose} from './knight-animation.js?v=0.127.0';
 import {rigFacing} from './articulated-hero.js?v=0.40.0';
 
 export const KNIGHT_PIXEL_SIZE=128;

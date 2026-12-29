@@ -1,7 +1,7 @@
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {HUNTER_ATTACK_SOCKETS,loadHunterAttack} from './hunter-attack.js?v=0.75.0';
-import {HunterLocomotionAtlas} from './hunter-locomotion.js?v=0.93.0';
-import {hunterPose} from './hunter-motion.js?v=0.75.1';
+import {HunterLocomotionAtlas} from './hunter-locomotion.js?v=0.127.0';
+import {hunterPose} from './hunter-motion.js?v=0.127.0';
 
 export const HUNTER_IDENTITY_VERSION='0.73.5';
 export const hunterIdentityEnabled=(params=typeof location==='undefined'?null:new URLSearchParams(location.search))=>

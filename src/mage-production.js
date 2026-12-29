@@ -1,4 +1,5 @@
-import {loadSorceress,spellPose,paintSorceress} from './sorceress.js?v=0.96.0';
+import {soloDash} from './combat-motion.js?v=0.127.0';
+import {loadSorceress,spellPose,paintSorceress} from './sorceress.js?v=0.127.0';
 import {drawGear} from './held-gear.js?v=0.93.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
 import {MAGE_LOCOMOTION_SOCKETS} from './mage-locomotion-sockets.js?v=0.67.1';
@@ -9,6 +10,7 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 // Column zero is a dedicated balanced standing pose, never a paused stride.
 export const MAGE_IDLE_FRAME=0;
 export function magePose(p,time=0,action=p.heroAction){
+ action??=soloDash(p);
  let clip=action?.clip||(p.hurtTimer>0?'hurt':p.moving?'walk':'idle');
  let t=action?clamp(action.elapsed/action.duration):clip==='hurt'?clamp(1-p.hurtTimer/.34):0;
  if(p.hp<=0){clip='death';t=clamp((p.heroDeathElapsed||0)/1.04);}

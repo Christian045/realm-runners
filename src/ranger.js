@@ -1,4 +1,5 @@
-import {hunterPose} from './hunter-motion.js?v=0.75.1';
+import {paintStride} from './combat-motion.js?v=0.127.0';
+import {hunterPose} from './hunter-motion.js?v=0.127.0';
 
 let active=false;
 export const rangerReady=()=>active;
@@ -202,6 +203,8 @@ export function paintRanger(c,p,pose,time,art){
  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  if(p.hp>0&&p.invulnerable>0&&Math.floor(time*24)%4===0)c.globalAlpha*=.65;
  const body=()=>{
+  if(paintStride(c,p,pose,[sheet,sx,sy,240],(r,k)=>[art[k>>3],r*240,(k%8)*240,240],
+   x,y,Math.round(p.y),steps,10))return;
   if(!idle)c.drawImage(sheet,sx,sy,240,240,x,y,80,80);
   else{
    // Keep the planted boots stationary while the scarf follows the shoulders.
@@ -220,7 +223,7 @@ export function paintRanger(c,p,pose,time,art){
  }
  // The loose end of the scarf trails behind the shoulders.
  if(![6,7,10].includes(key)){
-  const run=pose.clip==='walk',tail=row===0||row===4?-1:-m.side;
+  const run=pose.clip==='walk'||p.moving||p.dashTimer>0,tail=row===0||row===4?-1:-m.side;
   const wave=Math.sin(time*5+row*.4),speed=run?1:0;
   const L=run?17:10;
   c.save();c.translate(x+40+tail*9,y+38);c.scale(tail,1);
@@ -297,4 +300,3 @@ hands.push(
  [[75,84],[43,73],[35,84],[28,81],[41,71],[89,79],[88,80],[92,80]]
 );
 const eyes=[[[57,40],[68,40]],[[51,40],[62,40]],[[44,40]],[],[],[],[[77,40]],[[63,40],[74,40]]];
-

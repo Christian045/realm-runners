@@ -9,7 +9,7 @@ const key='realm-runners-campaign-v2';
     // Only the intercepted test response exposes the instance. No production debug hook.
     await p.route('**/src/main.js*',async route=>{
      const response=await route.fetch();
-     await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;window.testRoster=heroes.book;'});
+     await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;window.testRenderer=renderer;window.testRoster=heroes.book;'});
     });
     await p.route('**/src/town.js*',async route=>{
      const response=await route.fetch();
@@ -121,6 +121,7 @@ const key='realm-runners-campaign-v2';
     }
     await click('Wald betreten');
     await p.waitForFunction(()=>window.testGame.dungeon?.forest&&window.testGame.dungeon.terrain);
+    await require("./combat-motion-browser.cjs")(p,engine);
     if(i===0)await p.screenshot({path:'test-output/forest-'+engine.name()+'.png'});
     await p.waitForSelector('#inventoryBtn',{state:'visible'});
     await p.waitForSelector('#skillR',{state:'visible'});

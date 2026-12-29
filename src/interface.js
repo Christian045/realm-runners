@@ -4,7 +4,7 @@ import {regions} from './campaign.js?v=0.124.0';
 import {level} from './characters.js?v=0.122.0';
 import {extras} from './workshop.js?v=0.122.0';
 import {CLASSES} from './data.js?v=0.93.0';
-import {labSample} from './animation-lab.js?v=0.99.8';
+import {labSample} from './animation-lab.js?v=0.127.0';
 import {ITEM_BASES,RARITIES,itemStats,describeStats,itemValue,manageGear} from './loot.js?v=0.122.0';
 
 const kinds=Object.keys(CLASSES);

@@ -1,3 +1,4 @@
+import {soloDash} from './combat-motion.js?v=0.127.0';
 import {KNIGHT_VISUAL_STRIDE} from './knight-walk.js?v=0.46.0';
 import {WALK_STRIDE} from './locomotion.js?v=0.75.0';
 // Action-local clocks: graphics and damage share the same frame boundary.
@@ -45,7 +46,7 @@ export function knightPose(p,time=0){
  let clip='idle',elapsed=time,duration=KNIGHT_CLIPS.idle.duration;
  let direction=p.direction;
  if(p.hp<=0){clip='death';elapsed=p.knightDeathElapsed||0;duration=KNIGHT_CLIPS.death.duration;direction=p.knightDeathDirection||direction;}
- else if(p.knightAction){({clip,elapsed,duration,direction}=p.knightAction);}
+ else if(p.knightAction||p.dashTimer>0&&!p.heroAction&&!p.flaskTarget){({clip,elapsed,duration,direction}=p.knightAction||soloDash(p));}
  else if(p.hurtTimer>0){clip='hurt';elapsed=.34-p.hurtTimer;duration=.34;}
  else if(p.knightRecoveryTimer>0&&!p.moving){
   clip='recovery';duration=KNIGHT_CLIPS.recovery.duration;
