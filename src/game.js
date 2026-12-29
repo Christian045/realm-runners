@@ -721,7 +721,10 @@ export class Game {
    }
   }else if(attacking&&p.attackCooldown<=0&&!(p.hurtTimer>.20))this.attack();
 
-  if(attacking||special||p.heroAction||p.knightAction||p.flaskTarget){
+  // Keep the weapon raised through the cooldown gap. Ease down after release.
+  const raising=attacking||special||p.flaskTarget;
+  p.weaponRaise=Math.max(0,Math.min(1,(p.weaponRaise||0)+dt*(raising?12:-6)));
+  if(raising||p.heroAction||p.knightAction){
    p.aimHold=.16;p.touchAiming=true;
   }
   if(p.kind==="summoner")advanceSpiritTurn(p,dt);

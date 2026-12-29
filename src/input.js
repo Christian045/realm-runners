@@ -101,7 +101,7 @@ export class Input {
   });
  }
  resetTransient(){
-  this.padMove=this.padAim=null;this.padFire=false;
+  this.keyAim=null;this.padMove=this.padAim=null;this.padFire=false;
   this.keys.clear();this.pending={};
   this.mouse.down=false;
   this.mouse.active=false;
@@ -132,6 +132,8 @@ export class Input {
   const length=Math.min(1,Math.hypot(x,y));const n=normalized(x,y);return {x:n.x*length,y:n.y*length};
  }
  aiming(player,camera){
+  const held=this.keys?.has('KeyF')||this.keys?.has('KeyJ');
+  if(!held)this.keyAim=null;
   if((this.mobileAttack&&this.attackAim)||((this.attackTapQueued||this.pending?.attack>0)&&this.attackTapAim)){
    this.aim={...(this.attackAim||this.attackTapAim)};
   }else if(this.padAim){this.aim=normalized(this.padAim.x,this.padAim.y)}else if(!this.mobileAttack&&this.mouse.active){
@@ -140,7 +142,11 @@ export class Input {
    const wy=(this.mouse.y-rect.top)*this.canvas.height/rect.height/camera.scale+camera.y;
    this.aim=normalized(wx-player.x,wy-player.y);
   }else if(!this.mobileAttack){
-   const m=this.movement();if(Math.hypot(m.x,m.y)>.15)this.aim=normalized(m.x,m.y);
+   // Keyboard only: hold F/J to keep the initial shot direction while strafing.
+   const m=this.movement();
+   if(held&&this.keyAim)this.aim=this.keyAim;
+   else if(Math.hypot(m.x,m.y)>.15)this.aim=normalized(m.x,m.y);
+   if(held)this.keyAim=this.aim;
   }
   return this.aim;
  }

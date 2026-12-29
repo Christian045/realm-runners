@@ -23,7 +23,8 @@ function riflePose(player, direction, clip, progress) {
  const view = rifleViews[Math.abs(facing)];
  const hand = facing < 0 ? -1 : 1;
  const firing = clip === 'attack' || clip === 'special';
- const raised = firing ? Math.min(clamp(progress / .32), clamp((1 - progress) / .32)) : 0;
+ const ready = firing || clip==='walk' || clip==='idle' ? player.weaponRaise||0 : 0;
+ const raised = Math.max(ready, firing ? Math.min(clamp(progress / .32), clamp((1 - progress) / .32)) : 0);
  const degrees = view.carry + raised * (view.fire - view.carry);
  const angle = (hand === 1 ? degrees : 180 - degrees) * Math.PI / 180;
  const kick = clip === 'attack' && progress > .5 ? 4 * Math.sin((progress - .5) * 2 * Math.PI) : 0;

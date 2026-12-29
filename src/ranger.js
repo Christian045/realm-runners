@@ -164,13 +164,14 @@ export function rangerPose(p,pose){
  const carry=key===7?(cross?0:Math.PI/2):key===10?-Math.PI/2:
   Math.PI/2-side*((step?.20:.42)+.05*stride);
  const kick=cast?Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.50)/.13))):0;
- const raise=cast?smooth(t/.245)*(1-smooth((t-(cross?.56:.71))/(cross?.13:.26))):0;
+ const ready=cast||step||clip==='idle'?p.weaponRaise||0:0;
+ const raise=Math.max(ready,cast?smooth(t/.245)*(1-smooth((t-(cross?.56:.71))/(cross?.13:.26))):0);
  const turn=Math.atan2(Math.sin(aim-carry),Math.cos(aim-carry));
  let angle=carry+turn*raise-side*kick*(cross?.16:id==='longbow'?.20:.12);
  if(reload){
   const lowered=side>0?.24:Math.PI-.24;
   const delta=Math.atan2(Math.sin(lowered-aim),Math.cos(lowered-aim));
-  angle=aim+delta*smooth((t-.58)/.12);
+  angle=aim+delta*smooth((t-.58)/.12)*(1-ready*smooth((t-.86)/.14));
  }
  const reach=cross?11:id==='longbow'?12:10;
  const charged=cast&&p.heroAction?.charged;

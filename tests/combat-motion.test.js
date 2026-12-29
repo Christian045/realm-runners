@@ -55,3 +55,24 @@ for(const kind of Object.keys(CLASSES)){
   }
  });
 }
+
+import {Input} from '../src/input.js';
+import {rangerPose} from '../src/ranger.js';
+import {rifleShot} from '../src/glass-rifleman.js';
+test('keyboard fire locks aim until release, right stick overrides it',()=>{
+ const input=Object.assign(Object.create(Input.prototype),{keys:new Set(['KeyD','KeyF']),stick:{x:0,y:0},mouse:{}});
+ assert.equal(input.aiming().x,1);
+ input.keys.delete('KeyD');input.keys.add('KeyA');
+ assert.equal(input.movement().x,-1);assert.equal(input.aiming().x,1);
+ input.padAim={x:0,y:1};assert.equal(input.aiming().y,1);
+ input.padAim=null;input.keys.delete('KeyF');assert.equal(input.aiming().x,-1);
+});
+test('held bow and rifle stay on target between shots in eight directions',()=>{
+ for(const [row,direction] of dirs.entries()){
+  const p={x:0,y:0,hp:1,moving:true,direction,weaponRaise:1,touchAiming:true};
+  const bow=rangerPose(p,{row,direction,clip:'walk',frame:1,progress:0});
+  assert.ok(dot(direction,{x:Math.cos(bow.angle),y:Math.sin(bow.angle)})>.999);
+  const a=rifleShot(p),b=rifleShot(p,{direction,clip:'attack',duration:1,elapsed:.5});
+  assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<.001);
+ }
+});
