@@ -1,4 +1,4 @@
-import {guildArt,guildLife,places} from './quarter.js?v=0.124.0';
+import {guildArt,guildLife,places,siteTitle} from './quarter.js?v=0.126.0';
 
 import {seeded} from './dungeon.js?v=0.101.0';
 
@@ -63,7 +63,7 @@ export function townArt(area=0){
  return (ctx,t,time)=>{
   c.putImageData(base,0,0);
   const l=t.levels;
-  if(l.homes||t.stage>1)hut(62,175,t.stage>=4);
+  if(t.stage>1)hut(62,175,t.stage>=4);
   if(t.stage>=5){
    for(let x=14;x<347;x+=8){
     box(x,23,8,12,'#515861');box(x,20,5,4,'#899096');box(x,26,7,1,'#737982');
@@ -111,7 +111,7 @@ export function townArt(area=0){
 export function labels(c,t,near,area=0){
  c.textAlign='center';c.font='bold 14px system-ui';
  for(const s of places[area]){
-  const name=s.id==='forge'&&!t.forge?'Schmiede bauen':s.name;
+  const name=siteTitle(t,s);
   const w=Math.ceil(c.measureText(name).width)+20;
   const y=s.y-(s.id==='fire'?64:100);
   c.fillStyle='#08151ce8';c.fillRect(s.x-w/2,y,w,23);

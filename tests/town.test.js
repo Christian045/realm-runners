@@ -67,3 +67,30 @@ test('doors connect within each district and interiors have reachable exits',()=
   }
  }
 });
+
+import {townViewport,cityScale} from '../src/town.js';
+import {siteTitle,tradeKey,outside} from '../src/quarter.js';
+test('town changes world scale without stretching indoor views or losing pointer accuracy',()=>{
+ assert.equal(cityScale,1.5);
+ for(const [width,height] of [[390,720],[1280,604],[1920,953],[844,277]])for(const indoors of [false,true]){
+  const v=townViewport(width,height,indoors);
+  assert.equal(v.scale,indoors?1:1.5);
+  assert.ok(Math.abs(v.w/v.h-width/height)<.02);
+  for(const [extent,buffer] of [[v.w,v.pixelsX],[v.h,v.pixelsY]])
+   assert.ok(Math.abs(extent-buffer/v.scale)<.5);
+ }
+});
+test('construction labels track the saved site, level and forge unlock independently',()=>{
+ const t={levels:{wood:0,stone:0,iron:0,forge:0},forge:false};
+ for(const site of outside.filter(v=>tradeKey[v.id])){
+  const k=tradeKey[site.id];
+  assert.match(siteTitle(t,site),/Bauplatz/);
+  for(let n=1;n<=6;n++){
+   t.levels[k]=n;
+   assert.equal(siteTitle(t,site),site.name+' · St. '+n);
+  }
+ }
+ const smith=outside.find(v=>v.id==='forge');
+ assert.equal(siteTitle(t,smith),'Schmiede bauen');t.forge=true;
+ assert.equal(siteTitle(t,smith),'Schmiede');
+});

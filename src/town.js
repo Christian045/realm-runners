@@ -1,22 +1,33 @@
 import {terrain} from './streets.js?v=0.124.0';
 import {nextQuest} from './quest-guide.js?v=0.125.0';
 import {journal} from './journal.js?v=0.125.0';
-import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.124.0';
-import {outside} from './quarter.js?v=0.124.0';
+import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.126.0';
+import {outside,siteTitle,tradeKey} from './quarter.js?v=0.126.0';
 import {innArt} from './inn.js?v=0.122.0';
 import {regions} from './campaign.js?v=0.124.0';
-import {places,gates,free,districts,drawExit} from './quarter.js?v=0.124.0';
+import {places,gates,free,districts,drawExit} from './quarter.js?v=0.126.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js?v=0.122.0';
 import {daylight,residents,life,tavern} from './living.js?v=0.124.0';
 import {portal} from './portal.js?v=0.125.0';
 import {armory} from './armory.js?v=0.122.0';
-import {council} from './council.js?v=0.122.0';
+import {council} from './council.js?v=0.126.0';
 import {stages} from './economy.js?v=0.122.0';
 
 import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.124.0';
+import {townArt,labels} from './town-art.js?v=0.126.0';
 
+// Artwork, pathfinding and building anchors share plan coordinates.
+// Only the outdoor world is enlarged. Keep the hero in native world pixels.
+export const cityScale=1.5;
+export function townViewport(width,height,interior){
+ const scale=interior?1:cityScale,aspect=width/Math.max(1,height);
+ const zoom=width<700?1.06*.82:1.16*.74;
+ const target=interior?460:Math.max(460,Math.min(800,height/(zoom*scale)));
+ const w=Math.max(aspect<1&&!interior?520:720,Math.round(target*aspect));
+ const h=Math.round(w/Math.max(.1,aspect));
+ return {w,h,scale,pixelsX:Math.round(w*scale),pixelsY:Math.round(h*scale)};
+}
 export function route(p,x,y,area=0){
  const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
  const queue=[start],seen=new Set();let best=start,d=Infinity;
@@ -44,12 +55,14 @@ export function followRoute(p,path,budget){
 export function settlement(heroes,game,renderer,input){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
- ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button aria-label="Hauptmenü" title="Hauptmenü">☰ Menü</button></header><p></p><canvas width="720" height="460"></canvas><footer><button></button> <button id="quests">Quests</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
+ ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button aria-label="Hauptmenü" title="Hauptmenü">☰ Menü</button></header><p></p><canvas tabindex="-1" aria-label="Stadt zu Fuß erkunden" width="720" height="460"></canvas><footer><button></button> <button id="quests">Quests</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
  document.body.append(ui);
  const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
  const painter=Object.create(renderer);painter.ctx=ctx;
  const maps=[];let area=0,services,ground;
- let view={x:0,y:0};
+ let view={x:0,y:0},viewport;
+ function focusWorld(){canvas.focus({preventScroll:true})}
+ function hideCard(){card.hidden=true;focusWorld()}
  const inside=()=>area===2||area===5;
  let folk=[],t,player,near,path=[],destination,keys=new Set();
  const update=()=>{
@@ -76,9 +89,9 @@ export function settlement(heroes,game,renderer,input){
   update();
  }
  function moveTo(i,x,y){
-  act.disabled=true;act.dataset.target='';area=i;path=[];keys.clear();destination=near=null;card.hidden=true;
+  act.disabled=true;act.dataset.target='';area=i;path=[];keys.clear();destination=near=null;hideCard();
   Object.assign(player,{...worldPoint(i,{x,y}),moving:false,walkCycle:0,walkDistance:0});
-  view=camera(player,inside(),canvas.width,canvas.height);update();
+  resizeView();update();
  }
  function cross(){
   if(area===2)return moveTo(1,556,397);
@@ -102,8 +115,8 @@ export function settlement(heroes,game,renderer,input){
  function leave(){ui.close();input.resetTransient()}
  ui.querySelector('header button').onclick=leave;
  ui.onclose=()=>{keys.clear();input.resetTransient();game.notify()};
- ui.oncancel=e=>{if(!card.hidden){e.preventDefault();card.hidden=true}};
- function show(s,tab=['cutters','mill','mine'].includes(s?.id)?'Bewohner':'Ausbau'){
+ ui.oncancel=e=>{if(!card.hidden){e.preventDefault();hideCard()}};
+ function show(s,tab='Ausbau'){
   if(['hall','cutters','mill','mine'].includes(s?.id))command('tick');
   if(!s)return;
   keys.clear();path=[];destination=null;card.hidden=false;card.replaceChildren();card.className='';
@@ -113,7 +126,7 @@ export function settlement(heroes,game,renderer,input){
    try{fn()}catch(e){card.querySelector('output').textContent=e.message}
   };return b};
   line(s.name,'h2');
-  button('Zurück',()=>card.hidden=true).className='backTown';
+  button('Zurück',hideCard).className='backTown';
   const buy=(text,action,id)=>button(text,()=>{command(action,id);show(s);card.querySelector('output').textContent='Gespeichert.'});
   if(s===gates[area]){cross();return}
   if(s.id==='woodgate'){show({id:'atlas',name:'Waldtor · Verfluchter Wald'},{region:0});return}
@@ -137,13 +150,13 @@ export function settlement(heroes,game,renderer,input){
    }
    for(const v of outside){
     pin(v.x,v.y,'#ffce72');
-    const w=c.measureText(v.name).width+14;
+    const w=c.measureText(siteTitle(t,v)).width+14;
     c.fillStyle='#0d1925ea';c.fillRect(v.x/2-w/2,v.y/2-35,w,24);
-    c.fillStyle='#fff0c8';c.fillText(v.name,v.x/2,v.y/2-17);
+    c.fillStyle='#fff0c8';c.fillText(siteTitle(t,v),v.x/2,v.y/2-17);
    }
    pin(player.x,player.y,'white');
    function walk(v){
-    card.hidden=true;destination=null;keys.clear();
+    hideCard();destination=null;keys.clear();
     path=route(player,v.x,v.y+44,-1);
    }
    map.onclick=e=>{
@@ -153,7 +166,7 @@ export function settlement(heroes,game,renderer,input){
    };
    for(const i of [0,1,6,3,4]){
     const d=line('','details');d.append(line(districts[i],'summary'));
-    for(const v of outside.filter(v=>v.area===i))d.append(button(v.name,()=>walk(v)));
+    for(const v of outside.filter(v=>v.area===i))d.append(button(siteTitle(t,v),()=>walk(v)));
    }
    return;
   }
@@ -177,7 +190,7 @@ export function settlement(heroes,game,renderer,input){
     line(districts[i],'h3');
     const links=line('','div');links.className='waypoints';
     for(const v of group){
-     const b=button(v.name,()=>moveTo(i,v.x,v.y+46));
+     const b=button(siteTitle(t,v),()=>moveTo(i,v.x,v.y+46));
      b.dataset.site=v.id;links.append(b);
     }
    }
@@ -220,7 +233,7 @@ export function settlement(heroes,game,renderer,input){
     game.start(hero.kind,Date.now()>>>0,t.expedition,q.region,t.atlas.built,{...q,works:t.rifts.works});
    }});
   }else if(['hall','cutters','mill','mine'].includes(s.id)){
-   council(card,t,command,next=>show(s,next),tab);
+   council(card,t,command,next=>show(s,next),tab,tradeKey[s.id]);
   }else if(s.id==='atlas'){
    portal({card,t,h,line,button,tab,select:v=>show(s,v),
     build:i=>{command('plan',i);show(s,{region:i})},start:startRegion});
@@ -263,9 +276,10 @@ export function settlement(heroes,game,renderer,input){
  }
  act.onclick=()=>show(near);
  canvas.onpointerdown=e=>{
-  if(!card.hidden||!e.isPrimary)return;
-  e.preventDefault();
-  let r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*canvas.width/r.width,y=view.y+(e.clientY-r.top)*canvas.height/r.height;
+  if(!card.hidden||!e.isPrimary||e.button!==0)return;
+  e.preventDefault();focusWorld();
+  if(keys.size)return;
+  let r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*viewport.w/r.width,y=view.y+(e.clientY-r.top)*viewport.h/r.height;
   const gate=inside()?gates[area]:null;
   destination=gate&&Math.abs(x-gate.x)<64&&Math.abs(y-gate.y)<22?gate:(inside()?places[area]:outside).find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
   const person=folk.find(v=>Math.abs(x-v.wx)<16&&y>v.wy-66&&y<v.wy+2);
@@ -273,12 +287,30 @@ export function settlement(heroes,game,renderer,input){
   path=route(player,destination?.x??x,destination?destination.y+(destination===gate?0:34):y,inside()?area:-1);
   if(!path.length&&destination)show(destination);
  };
- ui.onkeydown=e=>{
-  e.stopPropagation();if(!card.hidden)return;
-  if(e.code==='KeyE'&&!e.repeat)show(near);
-  if(/^(Arrow|Key[WASD])/.test(e.code)){keys.add(e.code);path=[];destination=null;e.preventDefault()}
- };
- ui.onkeyup=e=>keys.delete(e.code);
+ // Disabled or hidden dialog buttons can return browser focus to the body.
+ // Capture town controls even there, but never while editing or using another modal.
+ window.addEventListener('keydown',e=>{
+  if(!ui.open||!card.hidden||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+  if(e.target?.closest?.('input,textarea,select,[contenteditable=true]')||
+     document.querySelector('dialog[open]:not(#town)'))return;
+  const code=input.code(e.code);
+  const movement=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(code);
+  if(!movement&&code!=='KeyE')return;
+  e.stopPropagation();e.preventDefault();
+  if(movement){keys.add(code);path=[];destination=null}
+  else if(!e.repeat&&near)show(near);
+ },true);
+ window.addEventListener('keyup',e=>keys.delete(input.code(e.code)),true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});
+ function resizeView(){
+  viewport=townViewport(canvas.clientWidth,canvas.clientHeight,inside());
+  const {w,h,pixelsX,pixelsY,scale}=viewport;
+  if(canvas.width!==pixelsX||canvas.height!==pixelsY){
+   canvas.width=pixelsX;canvas.height=pixelsY;ctx.imageSmoothingEnabled=false;
+  }
+  view=camera(player,inside(),w,h);
+  if(canvas.dataset.scale!==String(scale))canvas.dataset.scale=scale;
+ }
  window.addEventListener('blur',()=>keys.clear());
  let nextTick=0,nextBackdrop=0,frame;
  function tick(dt,time){
@@ -296,7 +328,7 @@ export function settlement(heroes,game,renderer,input){
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
   const dx=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
   const dy=pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-  const length=Math.hypot(dx,dy),step=208*dt;
+  const length=Math.hypot(dx,dy),step=208*dt/(inside()?1:cityScale);
   if(path.length&&card.hidden){
    followRoute(p,path,step);
   }else if(length&&card.hidden){
@@ -306,7 +338,8 @@ export function settlement(heroes,game,renderer,input){
    if(free(p.x,y,inside()?area:-1))p.y=y;
 
   }
-  advanceLocomotion(p,fromX,fromY,false,dt);
+  const strideScale=inside()?1:cityScale;
+  advanceLocomotion(p,p.x-(p.x-fromX)*strideScale,p.y-(p.y-fromY)*strideScale,false,dt);
   if(!inside()&&area!==districtAt(p.x,p.y)){area=districtAt(p.x,p.y);update()}
   const gate=inside()?gates[area]:null;
   near=gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<42?gate:(inside()?places[area]:outside).find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
@@ -314,12 +347,8 @@ export function settlement(heroes,game,renderer,input){
   const clock=ui.querySelector('time'),stamp=(sun.dark>.6?'☾ ':'☀ ')+String(sun.hour).padStart(2,'0')+' Uhr';
   if(clock.textContent!==stamp)clock.textContent=stamp;
   if(!path.length&&destination&&Math.hypot(p.x-destination.x,p.y-destination.y)<76)show(destination);
-  // Increase the field of view, preserving the original square pixels.
-  const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
-  const w=Math.max(aspect<1&&!inside()?620:720,Math.round(460*aspect));
-  const h=Math.round(w/Math.max(.1,aspect));
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false}
-  view=camera(p,inside(),w,h);
+  resizeView();
+  const {w,h,scale}=viewport;
   if(inside()){
    if(!frame||frame.width!==w||frame.height!==h||frame.area!==area){
     frame=document.createElement('canvas');frame.width=w;frame.height=h;frame.area=area;
@@ -330,7 +359,7 @@ export function settlement(heroes,game,renderer,input){
   const visible=(inside()?[area]:exterior).filter(i=>{
    const o=origin(i);return o.x<view.x+w&&o.x+720>view.x&&o.y<view.y+h&&o.y+460>view.y;
   });
-  folk=[];ctx.save();ctx.translate(-view.x,-view.y);
+  folk=[];ctx.save();ctx.scale(scale,scale);ctx.translate(-view.x,-view.y);
   if(!inside()){
    ground??=terrain();ctx.imageSmoothingEnabled=false;
    ctx.drawImage(ground,0,0,2160,920);
@@ -360,8 +389,9 @@ export function settlement(heroes,game,renderer,input){
    labels(ctx,t,places[i].find(v=>v.id===near?.id),i);
    ctx.restore();
   }
+  ctx.translate(p.x,p.y);ctx.scale(1/scale,1/scale);ctx.translate(-p.x,-p.y);
   painter.player(p,time);ctx.restore();
-  const target=near?.id||'',label=near?near.name+' · E':'Zum Ziel gehen';
+  const target=near?.id||'',label=near?siteTitle(t,near)+' · E':'Zum Ziel gehen';
   if(act.dataset.target!==target)act.dataset.target=target;
   if(act.disabled!==!near)act.disabled=!near;
   if(act.textContent!==label)act.textContent=label;
@@ -376,7 +406,7 @@ export function settlement(heroes,game,renderer,input){
   try{command('visit')}catch(e){alert(e.message);return}
   area=0;update();path=[];destination=null;card.hidden=true;
   player={build:book.active.build,hp:100,kind:hero.kind,x:360,y:228,radius:14,direction:{x:0,y:1},walkCycle:0,walkDistance:0,equipment:{weapon:book.active.bag.find(i=>i.id===book.active.equipped.weapon)},inventory:book.active.bag};
-  ui.showModal();tick(0,0);
+  ui.showModal();focusWorld();tick(0,0);
  }
  return {enter,tick,ui,followForest,connect(fn){services=fn}};
 }

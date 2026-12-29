@@ -1,5 +1,5 @@
 import {stages,plans,project,names,capacity,materials,rate,workers,limit} from './economy.js?v=0.122.0';
-export function council(card,t,command,refresh,tab){
+export function council(card,t,command,refresh,tab,site){
  const element=(parent,tag,text)=>{
   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
  };
@@ -32,9 +32,10 @@ export function council(card,t,command,refresh,tab){
  }
  const future=element(card,'details','');
  element(future,'summary','Spätere Gebäude');
- for(const key of ['hall',...Object.keys(plans)]){
+ if(site)element(card,'p',t.levels[site]?workers(t,site)+' von '+capacity(t,site)+' Plätzen besetzt · '+rate(t,site)+' '+plans[site][2]+'/h':'Hier entsteht der Betrieb. Nach dem Bau kannst du Bewohner einteilen.');
+ for(const key of site?[site]:['hall',...Object.keys(plans)]){
   const {n,cost,missing,ready}=project(t,key);
-  const row=element(key!=='hall'&&missing.length?future:card,'article','');
+  const row=element(!site&&key!=='hall'&&missing.length?future:card,'article','');
   element(row,'b',key==='hall'?stages[t.stage]+' → '+(stages[n]||'Voll ausgebaut'):plans[key][0]+' · '+t.levels[key]+'/6');
   if(missing[0]==='Voll ausgebaut')continue;
   const effect=key==='hall'?(n===7?'Doppelte Produktion':'Neue Gebäude und Ausbaustufen'):

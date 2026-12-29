@@ -11,6 +11,10 @@ const key='realm-runners-campaign-v2';
      const response=await route.fetch();
      await route.fulfill({response,body:await response.text()+'\nwindow.testGame=game;window.testRoster=heroes.book;'});
     });
+    await p.route('**/src/town.js*',async route=>{
+     const response=await route.fetch();
+     await route.fulfill({response,body:(await response.text()).replace('ui.showModal();','window.testWalker=player;ui.showModal();')});
+    });
     await p.goto('http://127.0.0.1:8000/');
     await p.click('#heroSlots');await p.locator('#archetypes button').nth(i).click();
     await p.fill('#heroBook form input','Scout');
@@ -26,6 +30,21 @@ const key='realm-runners-campaign-v2';
      await press('#town footer button:first-child');
     };
     await press('[data-action=town]');
+    const street=p.locator('#town > canvas');
+    await p.waitForSelector('#town > canvas[data-scale="1.5"]');
+    const roadPoint=await street.evaluate(el=>{
+     const [x,y]=el.dataset.view.split(',').map(Number),b=el.getBoundingClientRect();
+     return {x:(485-x)*1.5*b.width/el.width,y:(260-y)*1.5*b.height/el.height};
+    });
+    await street.click({position:roadPoint});
+    await p.waitForSelector('#town > canvas[data-walking=true]');
+    for(const [key,axis,sign] of [['a','x',-1],['d','x',1],['w','y',-1],['s','y',1]]){
+     const before=await p.evaluate(axis=>window.testWalker[axis],axis);
+     await p.keyboard.down(key);
+     await p.waitForFunction(([axis,before,sign])=>(window.testWalker[axis]-before)*sign>3,[axis,before,sign]);
+     await p.keyboard.up(key);
+     assert.equal(await street.getAttribute('data-walking'),'false');
+    }
     await travel('tailor');await p.click('#editBuild');
     await p.selectOption('#atelier [name=color]',String(i%5+1));
     await p.selectOption('#atelier [name=seal]',String(i%3+1));
@@ -50,13 +69,13 @@ const key='realm-runners-campaign-v2';
      const pos=await map.evaluate(async(el,{x,y})=>{
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))));
       const b=el.getBoundingClientRect();
-      const [cx,cy]=el.dataset.view.split(',').map(Number);
+      const [cx,cy]=el.dataset.view.split(',').map(Number),scale=Number(el.dataset.scale);
       delete el.dataset.lastTap;
       el.addEventListener('pointerdown',e=>{
        const rect=el.getBoundingClientRect();
-       el.dataset.lastTap=JSON.stringify([cx+(e.clientX-rect.left)*el.width/rect.width,cy+(e.clientY-rect.top)*el.height/rect.height]);
+       el.dataset.lastTap=JSON.stringify([cx+(e.clientX-rect.left)*el.width/rect.width/scale,cy+(e.clientY-rect.top)*el.height/rect.height/scale]);
       },{once:true,capture:true});
-      return {x:(x-cx)*b.width/el.width,y:(y-cy)*b.height/el.height};
+      return {x:(x-cx)*b.width*scale/el.width,y:(y-cy)*b.height*scale/el.height};
      },{x,y});
      if(engine===webkit)await map.tap({position:pos});else await map.click({position:pos});
      await p.waitForSelector('#town > canvas[data-last-tap]',{timeout:4000});
@@ -79,6 +98,8 @@ const key='realm-runners-campaign-v2';
     if(i===0)await p.screenshot({path:'test-output/taverne-'+engine.name()+'.png'});
     await go(360,139);await click('Gerüchte');await p.waitForSelector('#town .taproom');
     await travel('mill');await p.waitForSelector('#town header strong:text("Handwerkerviertel")');await click('Ausbau');
+    assert.equal(await p.locator('#town article').count(),1);
+    await p.waitForSelector('#town article:has-text("Ab Weiler")');
     await travel('homes');await click('Zurück');
     await p.waitForSelector('#town header strong:text("Wohnviertel")');
     await travel('captain');await click('Quest starten');

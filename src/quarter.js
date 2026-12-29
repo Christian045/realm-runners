@@ -1,4 +1,4 @@
-import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.124.0';
+import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.126.0';
 import {tables} from './inn.js?v=0.122.0';
 import {sites} from './settlement.js?v=0.122.0';
 export const guild=[
@@ -14,6 +14,13 @@ export const gates={
  2:{id:'out',name:'‹ Zum Dorf',x:360,y:394},
  5:{id:'out',name:'‹ Zum Markt',x:242,y:402}
 };
+export const tradeKey={mill:'wood',cutters:'stone',mine:'iron'};
+export function siteTitle(t,s){
+ if(s.id==='forge'&&!t.forge)return 'Schmiede bauen';
+ const k=tradeKey[s.id];
+ if(k)return s.name+(t.levels[k]?' · St. '+t.levels[k]:' · Bauplatz');
+ return s.name;
+}
 export const outside=exterior.flatMap(i=>places[i].map(s=>worldPoint(i,s)));
 export function free(x,y,area=0){
  if(area===-1)return road(x,y)&&!outside.some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);

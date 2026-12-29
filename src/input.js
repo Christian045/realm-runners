@@ -30,7 +30,7 @@ export class Input {
   window.addEventListener('blur',()=>this.resetTransient());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.resetTransient()});
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.active=true}});
-  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.down=true;this.attackTapQueued=true;this.mouse.active=true}});
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){canvas.focus?.({preventScroll:true});this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.down=true;this.attackTapQueued=true;this.mouse.active=true}});
   window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){
    if(this.mouse.down)this.lobReleaseQueued=true;
    this.mouse.down=false;
