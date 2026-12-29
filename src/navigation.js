@@ -1,3 +1,4 @@
+import {worldRoute} from './space.js?v=0.128.0';
 import {TILE,normalized} from './data.js';
 
 // Grid-based LOS and room-local navigation: both use authoritative collision tiles.
@@ -13,6 +14,7 @@ export function hasLineOfSight(dungeon,ax,ay,bx,by,seal=false){
  return true;
 }
 export function findPath(dungeon,from,to,room=null,seal=false){
+ if(dungeon.surface&&dungeon.neighbors)return worldRoute(dungeon,from,to,{seal,radius:from.radius});
  const sx=Math.floor(from.x/TILE),sy=Math.floor(from.y/TILE);
  const tx=Math.floor(to.x/TILE),ty=Math.floor(to.y/TILE);
  if(sx===tx&&sy===ty)return [];

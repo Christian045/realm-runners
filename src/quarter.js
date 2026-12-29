@@ -1,31 +1,5 @@
-import {homes,docks,arches,yards,road,exterior,worldPoint} from './districts.js?v=0.126.0';
-import {tables} from './inn.js?v=0.122.0';
-import {sites} from './settlement.js?v=0.122.0';
-export const guild=[
- {id:'tailor',name:'Heldenatelier',x:126,y:164},
- {id:'builds',name:'Gildenhalle',x:360,y:147},
- {id:'archive',name:'Bestiarium',x:592,y:164},
- {id:'range',name:'Übungsplatz',x:158,y:350},
- {id:'inn',name:'Taverne',x:556,y:350}
-];
-export const districts=['Marktplatz','Gildenviertel','Goldene Laterne','Wohnviertel','Hafen','Portalhalle','Handwerkerviertel'];
-export const places=[sites,guild,tables,homes,docks,arches,yards];
-export const gates={
- 2:{id:'out',name:'‹ Zum Dorf',x:360,y:394},
- 5:{id:'out',name:'‹ Zum Markt',x:242,y:402}
-};
-export const tradeKey={mill:'wood',cutters:'stone',mine:'iron'};
-export function siteTitle(t,s){
- if(s.id==='forge'&&!t.forge)return 'Schmiede bauen';
- const k=tradeKey[s.id];
- if(k)return s.name+(t.levels[k]?' · St. '+t.levels[k]:' · Bauplatz');
- return s.name;
-}
-export const outside=exterior.flatMap(i=>places[i].map(s=>worldPoint(i,s)));
-export function free(x,y,area=0){
- if(area===-1)return road(x,y)&&!outside.some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);
- return x>=48&&y>=125&&x<=672&&y<=415&&!places[area].some(s=>Math.abs(x-s.x)<(s.id==='fire'?29:54)&&y>s.y-54&&y<s.y+10);
-}
+import {guild,districts,places,gates,tradeKey,siteTitle,outside,free} from './town-world.js?v=0.128.0';
+export {guild,districts,places,gates,tradeKey,siteTitle,outside,free} from './town-world.js?v=0.128.0';
 export function drawExit(c,area){
  const gate=gates[area];
  c.save();c.translate(gate.x,gate.y);

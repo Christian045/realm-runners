@@ -1,64 +1,7 @@
-import {names,plans} from './economy.js?v=0.122.0';
+
 import {regions} from './campaign.js?v=0.122.0';
 
-const people=[
- ['Fenja','Läuferin','Ich bin den Pfad dreimal gelaufen. Die Abdrücke gehen in den Wald, aber keine kommen zurück.','Was hast du gesehen?','Blaue Funken auf den Steinen. Sobald alle Ziele erfüllt sind, taucht dort dein Rückweg auf.'],
- ['Kelm','Krämer','Ich wiege mein Eisen selbst. Seit gestern zieht die Waage nach Norden.','Was lohnt sich?','Im Rathaus vergrößerst du den Markt. Dann bekommst du für dieselben zehn Gold mehr Ware.'],
- ['Borin','Schmied','Ich schulde dir einen Hammer. Meinen eigenen gebe ich allerdings nicht her.','Wie wird meine Klinge stärker?','Drei Eisen und fünfzehn Gold fürs Schärfen. Bau meine Werkstatt aus, dann geht noch mehr.'],
- ['Nela','Archivarin','Ein leeres Buch für jedes Monster. Du glaubst gar nicht, wie schnell die Regale voll sind.','Was trägst du ein?','Jede Begegnung. Im Bestiarium findest du die Spuren deiner Gegner.'],
- ['Jaro','Ausbilder','Die Puppe stand heute früh auf der anderen Seite des Hofes. Niemand will es gewesen sein.','Kann ich trainieren?','Am Übungsplatz misst du den Schaden deines Builds. Probier danach eine andere Rune.'],
- ['Liora','Schneiderin','Ich habe Sternenstaub aus einem Umhang gebürstet. Jetzt funkelt die ganze Werkstatt.','Auch ein Wappen für mich?','Komm ins Atelier. Ich zeige dir Stoffe, Wappen und deine Talente.']
-];
-export function daylight(ms){
- const hour=(ms/30000+8)%24;
- return {hour:Math.floor(hour),dark:Math.min(1,Math.max(0,(Math.abs(hour-12)-4)/3))};
-}
-const memories=[
- 'Ich habe das erste Dach hier gedeckt. Im Gebälk steckt noch mein Glückspfennig.',
- 'Früher bin ich mit der Fähre gefahren. Seit der Flut lerne ich schwimmen.',
- 'Heute waren wieder Pfotenabdrücke am Brunnen. Ich stelle Milch raus.',
- 'Mein Vater bewachte den Pass. Seine Karte endet ausgerechnet im Eis.',
- 'Ich färbe Wolle mit den Beeren am Kai. Die blauen wachsen nur bei Regen.',
- 'Borin hat mir die Narbe am Daumen eingebracht. Er sagt, jetzt sei ich Lehrling.',
- 'Als die Glocken verstummten, habe ich ihre Melodie aufgeschrieben.',
- 'Ich bringe Rika jeden Morgen ihre Pilze. Die mit den Punkten lasse ich stehen.',
- 'Die Minenlampen waren mein Entwurf. Eine brennt noch unten am Schacht.',
- 'Im alten Turm habe ich eine Flaschenpost gefunden. Sie war an mich adressiert.',
- 'Meine Schwester schickt Briefe aus dem Sumpf. Auf einmal duften sie nach Schnee.',
- 'Ich schnitze kleine Schiffe für die Kinder. Eines ist gestern zurückgesegelt.'
-];
-export function residents(t,area,time,hour=daylight(Date.now()).hour){
- const list=[];
- function walk(index,person,lane,offset,base=82,width=552){
-  const cycle=(time*(20+index%4*3)+offset)%(2*width);
-  const x=base+Math.min(cycle,2*width-cycle);
-  const y=lane+Math.sin((x-base)/width*Math.PI)*9;
-  const [name,role,say,ask,answer]=person;
-  list.push({id:'person',name,role,say,ask,answer,x,y,index,flip:cycle>width});
- }
- if(area===0){
-  walk(0,people[0],219,80);
-  if(hour>=6&&hour<19)walk(1,people[1],193,45,473,150);
- }else if(area===6){
-  if(t.smith)walk(2,people[2],200,20,66,119);
- }else if(area===1){
-  if(hour>=6&&hour<19)walk(3,people[3],199,50,428,206);
-  walk(4,people[4],387,44,90,201);walk(5,people[5],201,150,79,240);
- }else if(area===2&&(hour>=19||hour<6)){
-  walk(3,people[3],221,70);walk(1,people[1],240,315);
- }else if(area===4){
-  walk(19,['Siv','Kapitänin','Die Laterne zeigt nach Osten. Das Meer liegt im Süden.','Was ist dort?','Ein zweiter Himmel unter dem Wasser. Frag am Leuchtturm nach den Bauplänen.'],212,300);
- }
- t.jobs.forEach((job,i)=>{
-  const working=hour>=7&&hour<18;
-  const location=hour>=18&&hour<22?2:working&&job?6:3;
-  if(area!==location)return;
-  const duty=working&&job?'Schicht · '+plans[job][0]:area===2?'Feierabend bei Rika':hour<7||hour>=22?'Heimweg':'Im Wohnhof';
-  const base=area===2?93:working&&job?({wood:502,stone:278,iron:65})[job]:72+i%3*181;
-  walk(i+6,[names[i],duty,memories[i],'Was steht morgen an?',job?'Um sieben beginnt meine Schicht. Wir liefern '+plans[job][2]+'. Abends triffst du mich am Tresen.':'Ich suche noch Arbeit. Im Rathaus kannst du mir einen Platz zuweisen.'],i%2?231:196,i*71,base,area===2?517:155);
- });
- return list;
-}
+export {daylight,residents} from './town-world.js?v=0.128.0';
 export function sprite(c,p,time){
  const x=Math.round(p.x),y=Math.round(p.y);
  c.save();c.translate(x,y);c.scale(p.flip?-2:2,2);

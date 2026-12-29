@@ -17,31 +17,7 @@ export const KNIGHT_CLIPS=Object.freeze({
 export function knightFacing(d={x:0,y:1}){
  return Math.abs(d.x)>Math.abs(d.y)?d.x<0?'left':'right':d.y<0?'up':'down';
 }
-export function beginKnightAction(p,clip,duration,direction=p.direction){
- const spec=KNIGHT_CLIPS[clip];
- p.knightRecoveryTimer=0;
- p.knightAction={clip,elapsed:0,duration:Math.max(.09,duration||spec.duration),
-  direction:{...direction},fired:false};
- return p.knightAction;
-}
-export function advanceKnightAction(p,dt,onHit){
- p.knightRecoveryTimer=Math.max(0,(p.knightRecoveryTimer||0)-Math.max(0,dt));
- const a=p.knightAction;if(!a)return;
- const nextElapsed=Math.min(a.duration,a.elapsed+Math.max(0,dt));
- const spec=KNIGHT_CLIPS[a.clip],eventTime=spec.hitFrame===undefined?Infinity:a.duration*spec.hitFrame/spec.frames;
- if(!a.fired&&nextElapsed+1e-9>=eventTime){
-  // Sample moving hands at the exact authored release, even after a long frame.
-  a.elapsed=eventTime;a.fired=true;onHit(a);
- }
- a.elapsed=nextElapsed;
- if(p.knightAction===a&&a.elapsed+1e-9>=a.duration){
-  p.knightAction=null;
-  if(a.clip.startsWith('attack')||a.clip==='special'){
-   p.knightRecoveryTimer=KNIGHT_CLIPS.recovery.duration;
-   p.knightRecoveryDirection={...a.direction};
-  }
- }
-}
+export {beginKnightAction,advanceKnightAction} from './action-time.js?v=0.128.0';
 export function knightPose(p,time=0){
  let clip='idle',elapsed=time,duration=KNIGHT_CLIPS.idle.duration;
  let direction=p.direction;

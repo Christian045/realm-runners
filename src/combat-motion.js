@@ -1,5 +1,5 @@
-// Body and weapon clocks are independent. Screen octants start at south.
-export const DASH_SECONDS=.18;
+import {DASH_SECONDS} from './action-time.js?v=0.128.0';
+export {DASH_SECONDS,actionDelta} from './action-time.js?v=0.128.0';
 const rowOf=d=>(Math.round((Math.atan2(d.y,d.x)-Math.PI/2)*4/Math.PI)+8)%8;
 const leap={warrior:1,hunter:3,mage:4,glasscannon:3,summoner:4,alchemist:5};
 export function stridePose(p,pose){
@@ -48,16 +48,4 @@ export function soloDash(p){
  if(!(p.dashTimer>0)||p.hp<=0||p.knightAction||p.heroAction||p.flaskTarget)return null;
  return {clip:'dash',direction:p.dashVector||p.direction,
   elapsed:DASH_SECONDS-p.dashTimer,duration:DASH_SECONDS};
-}
-
-// Speed up only the remaining wind-up, never the damage cooldown or recovery.
-// Preserve the authored release boundary even on a long frame.
-export function actionDelta(p,dt){
- const a=p.knightAction||p.heroAction;
- if(!a||a.fired||a.clip==='dash'||!(p.dashTimer>0))return dt;
- const contact=a.duration*(['attack1','special'].includes(a.clip)&&p.kind==='warrior'?3/8:.5);
- const left=contact-a.elapsed;
- if(left<=0)return dt;
- a.dashRate??=Math.max(1,left/.095);
- return dt+Math.min(dt,left/a.dashRate)*(a.dashRate-1);
 }

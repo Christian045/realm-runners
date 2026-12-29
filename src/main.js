@@ -1,22 +1,23 @@
 import {forestHint} from './wildwood.js?v=0.125.0';
 import {nextQuest,ending,instructions} from './quest-guide.js?v=0.125.0';
-import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.125.0';
+import {aftermath,sideDone,sideGoals} from './odyssey.js?v=0.128.0';
 import {lore} from './relics.js?v=0.122.0';
 import {objective} from './chapters.js?v=0.125.0';
 import {comfort} from './comfort.js?v=0.122.0';
 import {controller,simulate,label as keyLabel} from './controls.js';
 import {goals,tasks,rewardText} from './endgame.js?v=0.122.0';
 import {cast,technique,resources} from './discipline.js';
-import {settlement} from './town.js?v=0.126.0';
+import {settlement} from './town.js?v=0.128.0';
 import {heroMenu} from './hero-menu.js?v=0.127.0';
 import {hall,inventory,icon,interfaceAction,paintModel,hudExtras} from './interface.js?v=0.127.0';
 import {openAnimationLab,animationLabOpen} from './animation-lab.js?v=0.127.0';
 import {CLASSES} from './data.js?v=0.93.0';
-import {loadProgress,upgradeCost} from './progression.js?v=0.21.0';
+import {loadProgress,upgradeCost} from './progression.js?v=0.128.0';
 import {ENEMY_NAMES,totalKills,formatPlayTime} from './statistics.js?v=0.21.0';
-import {Input} from './input.js?v=0.127.0';
-import {Game} from './game.js?v=0.127.0';
-import {Renderer} from './render.js?v=0.127.0';
+import {Input} from './input.js?v=0.128.0';
+import {Game} from './game.js?v=0.128.0';
+import {presentation} from './scene.js?v=0.128.0';
+import {Renderer,canvasView} from './render.js?v=0.128.0';
 import {TALENTS,RARITIES,describeStats,talentCost} from './loot.js?v=0.122.0';
 import {ITEM_SETS,RUN_POWERS,setPieces} from './buildcraft.js?v=0.21.0';
 import {installTouchGuard} from './touch-guard.js';
@@ -34,6 +35,7 @@ installTouchGuard(canvas);
 const heroes=heroMenu(),progress=heroes.progress;
 const renderer=new Renderer(canvas,progress.selectedClass),input=new Input(canvas);
 const game=new Game(progress,input,()=>refreshPanel());
+const stage=presentation(game,canvasView(renderer,game));
 const town=settlement(heroes,game,renderer,input);
 const audio=new AudioFeedback();game.sound=id=>audio.play(id);
 const openOptions=comfort({game,input,audio,renderer,heroes,town});
@@ -563,18 +565,14 @@ function frame(now){
  if(town.ui.open){town.tick(delta,now/1000);requestAnimationFrame(frame);return}
  if(animationLabOpen()){requestAnimationFrame(frame);return;}
  if(game.mode==='playing'){
-  accumulator=simulate(accumulator,delta,dt=>{
-   renderer.updateCamera(game);game.update(dt,game.camera);
-   return game.mode==='playing';
-  });
+  accumulator=simulate(accumulator,delta,stage.step);
  }else accumulator=0;
  if(game.mode==='dead'&&game.player){
   const clock=game.player.kind==='warrior'?'knightDeathElapsed':'heroDeathElapsed';
   game.player[clock]=Math.min(1.04,(game.player[clock]||0)+delta);
   $('overlay').classList.toggle('hidden',game.player[clock]<1.04);
  }
- renderer.updateCamera(game);
- renderer.draw(game);
+ stage.paint();
  if((game.mode==='menu'&&!document.getElementById('heroBook')?.open)||game.mode==='inventory')paintModel(renderer,now);
  animateMenuPreviews(now);
  if(now-hudTime>90){updateHud();hudTime=now}

@@ -1,3 +1,4 @@
+import {groundPick} from './space.js?v=0.128.0';
 import {translate,defaults} from './controls.js';
 import { normalized } from './data.js';
 export class Input {
@@ -137,9 +138,7 @@ export class Input {
   if((this.mobileAttack&&this.attackAim)||((this.attackTapQueued||this.pending?.attack>0)&&this.attackTapAim)){
    this.aim={...(this.attackAim||this.attackTapAim)};
   }else if(this.padAim){this.aim=normalized(this.padAim.x,this.padAim.y)}else if(!this.mobileAttack&&this.mouse.active){
-   const rect=this.canvas.getBoundingClientRect();
-   const wx=(this.mouse.x-rect.left)*this.canvas.width/rect.width/camera.scale+camera.x;
-   const wy=(this.mouse.y-rect.top)*this.canvas.height/rect.height/camera.scale+camera.y;
+   const {x:wx,y:wy}=groundPick(this.mouse,this.canvas,camera);
    this.aim=normalized(wx-player.x,wy-player.y);
   }else if(!this.mobileAttack){
    // Keyboard only: hold F/J to keep the initial shot direction while strafing.
@@ -156,8 +155,7 @@ export class Input {
   if(this.mouse.active){
    const rect=this.canvas.getBoundingClientRect();
    if(rect.width&&rect.height&&camera.scale){
-    const x=(this.mouse.x-rect.left)*this.canvas.width/rect.width/camera.scale+camera.x;
-    const y=(this.mouse.y-rect.top)*this.canvas.height/rect.height/camera.scale+camera.y;
+    const {x,y}=groundPick(this.mouse,this.canvas,camera,rect);
     const dx=x-player.x,dy=y-player.y,len=Math.hypot(dx,dy);
     if(len>0)return {x:player.x+dx/len*Math.min(maxRange,len),
      y:player.y+dy/len*Math.min(maxRange,len)};

@@ -1,6 +1,6 @@
 import {regionDetail} from './region-detail.js';
 import {drawForest,wolf,forestMap} from './wildwood-art.js?v=0.125.0';
-import {objectiveArt} from './odyssey.js?v=0.125.0';
+import {objectiveArt} from './encounter-canvas.js?v=0.128.0';
 import {tiers} from './workshop.js?v=0.122.0';
 import {dress} from './atelier.js';
 import {ITEM_BASES,RARITIES} from './loot.js?v=0.122.0';
@@ -15,10 +15,10 @@ import {alchemistShot} from './alchemist.js?v=0.127.0';
 import {CompanionSpriteAtlas,drawCompanionEffect,drawCompanionProjectile} from './companion-sprites.js?v=0.77.0';
 import {HeroSpriteAtlas,drawHeroRelease} from './hero-sprites.js?v=0.127.0';
 import {KNIGHT_PRODUCTION_SCALE} from './knight-production.js?v=0.75.0';
-import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.127.0';
+import {KnightSpriteAtlas,drawKnightEffect} from './knight-sprites.js?v=0.128.0';
 import {CLASSES,ENEMY_DATA,TILE,clamp} from './data.js?v=0.78.0';
 import {ROOM_W,ROOM_H,ROOM_COLS,ROOM_ROWS} from './dungeon.js?v=0.125.0';
-import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.82.0';
+import {drawDungeonAtmosphere,drawBossWarnings,drawVignette} from './atmosphere.js?v=0.128.0';
 import {drawTowerVictory} from './tower-visuals.js';
 import {PixelSpriteAtlas,spriteIdentity} from './sprites.js?v=0.23.0';
 import {PixelTileAtlas,tileTheme,tileVariant} from './tileset.js?v=0.18.1';
@@ -27,6 +27,11 @@ import {drawImpact,drawMagicTrail} from './visual-impact.js?v=0.28.0';
 import {drawWarriorSword,drawMageStaff,drawCrystalRifle,drawSummonerTome,weaponFacing} from './weapon-visuals.js?v=0.23.0';
 const hash=(x,y,seed=0)=>{let a=Math.imul(x+seed,374761393)+Math.imul(y,668265263);a=Math.imul(a^(a>>>13),1274126177);return (a^(a>>>16))>>>0};
 const fill=(ctx,color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+// This adapter alone retains access to legacy Game methods used by the HUD,
+// previews and minimap. Alternative renderers receive only the public frame.
+export function canvasView(renderer,game){
+ return {camera:()=>renderer.updateCamera(game),draw:()=>renderer.draw(game)};
+}
 export class Renderer {
  constructor(canvas,selectedKind='warrior'){
   this.reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.ctx.imageSmoothingEnabled=false;

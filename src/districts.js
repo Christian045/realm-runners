@@ -1,35 +1,8 @@
-import {land,plots} from './streets.js?v=0.124.0';
+import {plots} from './streets.js?v=0.128.0';
 import {regions} from './campaign.js';
 
-export const homes=[
- {id:'homes',name:'Wohnhof',x:124,y:166},
- {id:'fountain',name:'Wunschbrunnen',x:360,y:163},
- {id:'gardens',name:'Kräutergarten',x:592,y:166},
- {id:'workshop',name:'Bauhütte',x:120,y:350}
-];
-export const docks=[
- {id:'cargo',name:'Kontor',x:130,y:167},
- {id:'captain',name:'Hafenmeisterin',x:360,y:160},
- {id:'beacon',name:'Leuchtturm',x:585,y:165},
- {id:'boat',name:'Fähranleger',x:360,y:344}
-];
-export const arches=regions.map(({name,id})=>({id:'arch'+id,region:id,name,x:120+240*(id%3),y:id<3?158:348}));
-export const yards=[
- {id:'forge',name:'Schmiede',x:120,y:164},
- {id:'cutters',name:'Steinhof',x:360,y:163},
- {id:'mill',name:'Sägewerk',x:590,y:166},
- {id:'mine',name:'Eisenmine',x:360,y:345},
- {id:'woodgate',name:'Waldtor',x:594,y:344}
-];
-export const exterior=[0,1,3,4,6];
-export const origin=i=>({x:i===6?1440:i===1||i===4?720:0,y:i===6?157:i===1?54:i===3||i===4?460:0});
-export function districtAt(x,y){
- if(x>1430+28*Math.sin(y/75))return 6;
- const east=x>722+32*Math.sin(y/68);
- return y>(east?500:456)+26*Math.cos(x/93)?(east?4:3):(east?1:0);
-}
-export const worldPoint=(i,p)=>({...p,x:p.x+origin(i).x,y:p.y+origin(i).y,area:i});
-export const road=land;
+import {homes,docks,arches,yards,exterior,origin,districtAt,worldPoint,road} from './town-world.js?v=0.128.0';
+export {homes,docks,arches,yards,exterior,origin,districtAt,worldPoint,road} from './town-world.js?v=0.128.0';
 export function camera(p,interior,w=720,h=460){
  const axis=(v,size,span)=>span>=size?Math.round((size-span)/2):Math.round(Math.max(0,Math.min(size-span,v-span/2)));
  return {x:axis(p.x,interior?720:2160,w),y:axis(p.y,interior?460:920,h)};

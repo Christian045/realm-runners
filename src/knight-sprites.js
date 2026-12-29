@@ -82,7 +82,10 @@ export class KnightSpriteAtlas{
   if(this.painted)return this.painted.draw(ctx,p,time);
   if(this.rig?.draw(ctx,p,time))return true;
   if(!this.ready)return false;
-  const pose=knightPose(p,time),f=this.manifest.frames[pose.face][pose.row*8+pose.frame];
+  const pose=knightPose(p,time);
+  // The archived nine-row atlas predates recovery. Use its ready stance.
+  if(pose.clip==='recovery')Object.assign(pose,{clip:'idle',row:0,frame:0});
+  const f=this.manifest.frames[pose.face][pose.row*8+pose.frame];
   pose.gaitTime=time;
   const image=this.images[pose.face];
   ctx.save();ctx.imageSmoothingEnabled=false;

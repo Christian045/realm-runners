@@ -1,19 +1,5 @@
-// Coordinates are shared by the shore, the walkable area and the overview.
-export const plots=[302,368,434,500,566,632].map((x,i)=>({x,y:[788,778,766,769,779,791][i]}));
-export function shore(x){
- if(x<720)return 901-20*Math.sin(x/86)-.00034*Math.max(0,x-500)**2;
- if(x<788)return 863-(x-720)*1.8;
- if(x<1384)return 741+5*Math.sin(x/50);
- if(x<1500)return 742-(x-1384)*1.2;
- return 604+29*Math.sin((x-1500)/120)+11*Math.sin(x/52);
-}
-export const ridge=x=>82+Math.max(0,x-440)*.092+18*Math.sin(x/105);
-export function land(x,y){
- if(x<34+12*Math.sin(y/70)||x>2120+17*Math.sin(y/57)||y<ridge(x))return false;
- if(y>shore(x)-10&&!(Math.abs(x-1080)<74&&y<868))return false;
- if(y>715&&y<814&&plots.some(p=>Math.abs(p.x-x)<31&&y>p.y-36&&y<p.y+33))return false;
- return true;
-}
+import {plots,shore,ridge,land} from './town-world.js?v=0.128.0';
+export {plots,shore,ridge,land} from './town-world.js?v=0.128.0';
 const streets=[
  [52,[[96,202],[209,248],[332,235],[475,219],[587,234],[700,286],[845,268],[995,295],[1085,280],[1239,254],[1390,302],[1515,380],[1662,396],[1824,387],[2023,409],[2096,384]]],
  [35,[[118,169],[120,216],[167,289],[190,346],[135,392],[207,424],[253,499],[217,600],[135,675],[97,733],[117,847]]],

@@ -1,25 +1,24 @@
-import {terrain} from './streets.js?v=0.124.0';
+import {townCanvas} from './town-canvas.js?v=0.128.0';
+import {route,cityScale,nearbySite,moveTown,localTown,daylight,residents,origin,districtAt,worldPoint,places,gates,districts,outside,siteTitle,tradeKey} from './town-world.js?v=0.128.0';
+export {cityScale,route,followRoute} from './town-world.js?v=0.128.0';
+import {unproject} from './space.js?v=0.128.0';
+
 import {nextQuest} from './quest-guide.js?v=0.125.0';
 import {journal} from './journal.js?v=0.125.0';
-import {border,camera,origin,exterior,districtAt,landscape,weather,worldPoint} from './districts.js?v=0.126.0';
-import {outside,siteTitle,tradeKey} from './quarter.js?v=0.126.0';
-import {innArt} from './inn.js?v=0.122.0';
+import {camera} from './districts.js?v=0.128.0';
 import {regions} from './campaign.js?v=0.124.0';
-import {places,gates,free,districts,drawExit} from './quarter.js?v=0.126.0';
 import {atelier} from './atelier.js';
 import {riftMenu} from './rift-menu.js?v=0.122.0';
-import {daylight,residents,life,tavern} from './living.js?v=0.124.0';
+import {tavern} from './living.js?v=0.128.0';
 import {portal} from './portal.js?v=0.125.0';
 import {armory} from './armory.js?v=0.122.0';
 import {council} from './council.js?v=0.126.0';
 import {stages} from './economy.js?v=0.122.0';
 
-import {advanceLocomotion} from './locomotion.js';
-import {townArt,labels} from './town-art.js?v=0.126.0';
 
 // Artwork, pathfinding and building anchors share plan coordinates.
 // Only the outdoor world is enlarged. Keep the hero in native world pixels.
-export const cityScale=1.5;
+
 export function townViewport(width,height,interior){
  const scale=interior?1:cityScale,aspect=width/Math.max(1,height);
  const zoom=width<700?1.06*.82:1.16*.74;
@@ -28,38 +27,13 @@ export function townViewport(width,height,interior){
  const h=Math.round(w/Math.max(.1,aspect));
  return {w,h,scale,pixelsX:Math.round(w*scale),pixelsY:Math.round(h*scale)};
 }
-export function route(p,x,y,area=0){
- const start={x:Math.round(p.x/8)*8,y:Math.round(p.y/8)*8};
- const queue=[start],seen=new Set();let best=start,d=Infinity;
- for(let i=0;i<queue.length;i++){
-  const n=queue[i],dist=Math.hypot(n.x-x,n.y-y);
-  if(dist<d){best=n;d=dist}
-  if(d<6)break;
-  for(const [dx,dy] of [[8,0],[-8,0],[0,8],[0,-8]]){
-   const a=n.x+dx,b=n.y+dy,k=a+3000*b;
-   if(!seen.has(k)&&free(a,b,area)){seen.add(k);queue.push({x:a,y:b,parent:n})}
-  }
- }
- const path=[];for(let n=best;n.parent;n=n.parent)path.unshift(n);
- return path;
-}
-// Follow each bend before consuming the remaining distance in this frame.
-export function followRoute(p,path,budget){
- while(path.length&&budget>0){
-  const n=path[0],x=n.x-p.x,y=n.y-p.y,d=Math.hypot(x,y);
-  if(d)p.direction={x:x/d,y:y/d};
-  if(d>budget){p.x+=x*budget/d;p.y+=y*budget/d;break}
-  p.x=n.x;p.y=n.y;budget-=d;path.shift();
- }
-}
-export function settlement(heroes,game,renderer,input){
+export function settlement(heroes,game,renderer,input,makeView=townCanvas){
  const {book,hero,progress}=heroes;
  const ui=document.createElement('dialog');ui.id='town';ui.setAttribute('aria-label','Aschenwacht');
  ui.innerHTML='<header><strong>Aschenwacht</strong><time></time><span id="stock"></span><button aria-label="Hauptmenü" title="Hauptmenü">☰ Menü</button></header><p></p><canvas tabindex="-1" aria-label="Stadt zu Fuß erkunden" width="720" height="460"></canvas><footer><button></button> <button id="quests">Quests</button><button id="travel">Schnellreise</button><button id="crossing"></button></footer><section hidden></section>';
  document.body.append(ui);
- const canvas=ui.querySelector('canvas'),ctx=canvas.getContext('2d'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
- const painter=Object.create(renderer);painter.ctx=ctx;
- const maps=[];let area=0,services,ground;
+ const canvas=ui.querySelector('canvas'),card=ui.querySelector('section'),act=ui.querySelector('footer button');
+ const scene=makeView(renderer,canvas);let area=0,services;
  let view={x:0,y:0},viewport;
  function focusWorld(){canvas.focus({preventScroll:true})}
  function hideCard(){card.hidden=true;focusWorld()}
@@ -142,7 +116,7 @@ export function settlement(heroes,game,renderer,input){
    card.className='cityPlan';
    line('Du bist der weiße Punkt. Wähle ein Ziel, um dorthin zu laufen.');
    const map=line('','canvas');map.width=1080;map.height=460;
-   ground??=terrain();const c=map.getContext('2d');c.drawImage(ground,0,0);
+   const c=map.getContext('2d');c.drawImage(scene.overview(),0,0);
    c.font='bold 17px system-ui';c.textAlign='center';
    function pin(x,y,color){
     c.fillStyle='#13202a';c.beginPath();c.arc(x/2,y/2,10,0,Math.PI*2);c.fill();
@@ -279,7 +253,7 @@ export function settlement(heroes,game,renderer,input){
   if(!card.hidden||!e.isPrimary||e.button!==0)return;
   e.preventDefault();focusWorld();
   if(keys.size)return;
-  let r=canvas.getBoundingClientRect(),x=view.x+(e.clientX-r.left)*viewport.w/r.width,y=view.y+(e.clientY-r.top)*viewport.h/r.height;
+  const {x,y}=unproject(e.clientX,e.clientY,canvas.getBoundingClientRect(),view,viewport.w,viewport.h);
   const gate=inside()?gates[area]:null;
   destination=gate&&Math.abs(x-gate.x)<64&&Math.abs(y-gate.y)<22?gate:(inside()?places[area]:outside).find(s=>Math.abs(x-s.x)<62&&y>=s.y-106&&y<=s.y+15);
   const person=folk.find(v=>Math.abs(x-v.wx)<16&&y>v.wy-66&&y<v.wy+2);
@@ -306,13 +280,13 @@ export function settlement(heroes,game,renderer,input){
   viewport=townViewport(canvas.clientWidth,canvas.clientHeight,inside());
   const {w,h,pixelsX,pixelsY,scale}=viewport;
   if(canvas.width!==pixelsX||canvas.height!==pixelsY){
-   canvas.width=pixelsX;canvas.height=pixelsY;ctx.imageSmoothingEnabled=false;
+   canvas.width=pixelsX;canvas.height=pixelsY;
   }
   view=camera(player,inside(),w,h);
   if(canvas.dataset.scale!==String(scale))canvas.dataset.scale=scale;
  }
  window.addEventListener('blur',()=>keys.clear());
- let nextTick=0,nextBackdrop=0,frame;
+ let nextTick=0,nextBackdrop=0;
  function tick(dt,time){
   if(!ui.open)return;
   if(time>nextTick&&t.jobs.some(Boolean)){
@@ -324,73 +298,21 @@ export function settlement(heroes,game,renderer,input){
    if(time<nextBackdrop)return;
    nextBackdrop=time+.1;
   }
-  const p=player,fromX=p.x,fromY=p.y;
+  const p=player;
   const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
   const dx=pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
   const dy=pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-  const length=Math.hypot(dx,dy),step=208*dt/(inside()?1:cityScale);
-  if(path.length&&card.hidden){
-   followRoute(p,path,step);
-  }else if(length&&card.hidden){
-   p.direction={x:dx/length,y:dy/length};
-   const x=p.x+p.direction.x*step,y=p.y+p.direction.y*step;
-   if(free(x,p.y,inside()?area:-1))p.x=x;
-   if(free(p.x,y,inside()?area:-1))p.y=y;
-
-  }
-  const strideScale=inside()?1:cityScale;
-  advanceLocomotion(p,p.x-(p.x-fromX)*strideScale,p.y-(p.y-fromY)*strideScale,false,dt);
+  moveTown(p,card.hidden?path:[],inside()?area:-1,card.hidden?dx:0,card.hidden?dy:0,dt);
   if(!inside()&&area!==districtAt(p.x,p.y)){area=districtAt(p.x,p.y);update()}
-  const gate=inside()?gates[area]:null;
-  near=gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<42?gate:(inside()?places[area]:outside).find(s=>Math.hypot(s.x-p.x,s.y-p.y)<76);
+  near=nearbySite(p,area);
   const sun=daylight(Date.now());
   const clock=ui.querySelector('time'),stamp=(sun.dark>.6?'☾ ':'☀ ')+String(sun.hour).padStart(2,'0')+' Uhr';
   if(clock.textContent!==stamp)clock.textContent=stamp;
   if(!path.length&&destination&&Math.hypot(p.x-destination.x,p.y-destination.y)<76)show(destination);
   resizeView();
-  const {w,h,scale}=viewport;
-  if(inside()){
-   if(!frame||frame.width!==w||frame.height!==h||frame.area!==area){
-    frame=document.createElement('canvas');frame.width=w;frame.height=h;frame.area=area;
-    border(frame.getContext('2d'),view,area,time);
-   }
-   ctx.drawImage(frame,0,0);
-  }else border(ctx,view,area,time);
-  const visible=(inside()?[area]:exterior).filter(i=>{
-   const o=origin(i);return o.x<view.x+w&&o.x+720>view.x&&o.y<view.y+h&&o.y+460>view.y;
-  });
-  folk=[];ctx.save();ctx.scale(scale,scale);ctx.translate(-view.x,-view.y);
-  if(!inside()){
-   ground??=terrain();ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(ground,0,0,2160,920);
-  }
-  for(const i of visible){
-   const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
-   if(i<3){maps[i]??=i===2?innArt():townArt(i);maps[i](ctx,t,time)}
-   else landscape(i,ctx,t,time);
-   ctx.restore();
-  }
-  const wet=Math.floor(Date.now()/90000)%4===1;
-  if(inside())drawExit(ctx,area);
-  else{
-   ctx.fillStyle='rgba(9,16,63,'+sun.dark*.53+')';ctx.fillRect(view.x,view.y,w,h);
-   ctx.fillStyle='rgba(255,131,46,'+(.12*Math.sin(sun.dark*Math.PI))+')';ctx.fillRect(view.x,view.y,w,h);
-   if(wet){ctx.fillStyle='#15325436';ctx.fillRect(view.x,view.y,w,h)}
-  }
-  for(const i of visible){
-   const {x,y}=origin(i);ctx.save();ctx.translate(x,y);
-   const group=residents(t,i,time,sun.hour);
-   for(const v of group)folk.push(Object.assign(v,{wx:v.x+x,wy:v.y+y}));
-   const npc=group.find(v=>Math.hypot(v.wx-p.x,v.wy-p.y)<35);
-   if(!near&&!destination&&npc)near=npc;
-   ctx.beginPath();ctx.rect(0,0,720,460);ctx.clip();
-   if(i!==5)life(ctx,group,inside()?0:sun.dark,time,npc,inside());
-   if(!inside())weather(ctx,time,wet,i);
-   labels(ctx,t,places[i].find(v=>v.id===near?.id),i);
-   ctx.restore();
-  }
-  ctx.translate(p.x,p.y);ctx.scale(1/scale,1/scale);ctx.translate(-p.x,-p.y);
-  painter.player(p,time);ctx.restore();
+  const state=localTown(t,p,area,time,sun,view,viewport,near,destination,Math.floor(Date.now()/90000)%4===1);
+  folk=state.folk;near=state.near;
+  scene.draw(state);
   const target=near?.id||'',label=near?siteTitle(t,near)+' · E':'Zum Ziel gehen';
   if(act.dataset.target!==target)act.dataset.target=target;
   if(act.disabled!==!near)act.disabled=!near;

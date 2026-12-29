@@ -1,13 +1,7 @@
-import {sprite} from './living.js?v=0.122.0';
+import {sprite} from './living.js?v=0.128.0';
 
-export const tables=[
- {id:'hearth',name:'Kamin',x:120,y:152},
- {id:'bar',name:'Rikas Tresen',x:360,y:163},
- {id:'notice',name:'Reisechronik',x:598,y:152},
- {id:'company',name:'Stammtisch',x:155,y:334},
- {id:'tales',name:'Geschichten',x:565,y:334}
-];
-
+import {tables} from './town-world.js?v=0.128.0';
+export {tables} from './town-world.js?v=0.128.0';
 export function innArt(){
  const layer=document.createElement('canvas');layer.width=360;layer.height=230;
  const c=layer.getContext('2d');

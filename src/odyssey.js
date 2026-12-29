@@ -115,22 +115,6 @@ export function taskPending(g,r,dt){
  if(!r.called){g.createEffect('text',r.cx,r.cy-90,'In den Kreis treten',g.region.color,3);r.called=true}
  return r.channel<(r.task==='seal'?2.4:.5);
 }
-export function objectiveArt(c,g){
- const r=g.dungeon.roomAt(g.player.x,g.player.y);
- if(!r||r.cleared)return;
- if(r.cache){c.save();c.fillStyle='#ffdc80';c.font='bold 14px system-ui';c.fillText('Verschütteter Zug',r.cx-60,r.cy+85);c.restore()}
- if(!r.task)return;
- c.save();c.translate(r.cx,r.cy);c.lineWidth=4;c.strokeStyle=g.region.color;
- c.beginPath();c.arc(0,0,58,0,Math.PI*2);c.stroke();
- if(r.channel){c.strokeStyle='#fff';c.beginPath();c.arc(0,0,50,0,Math.PI*2*r.channel/(r.task==='seal'?2.4:.5));c.stroke()}
- c.font='bold 14px system-ui';c.fillStyle='#ffecb3';c.textAlign='center';c.fillText(r.called?'Im Kreis bleiben':r.roomLabel,0,-68);
- if(r.task==='rescue'){
-  c.fillStyle='#d5975e';c.fillRect(-8,-18,16,19);c.fillStyle='#ffddae';c.fillRect(-6,-30,12,12);
-  for(let j=-15;j<=15;j+=6){c.fillStyle='#767888';c.fillRect(j,-34,3,36)}
- }
- c.restore();
-}
-
 export const sideGoals=[
  'Besiege Graufang in der Wolfshöhle und finde Fenjas Versteck im Süden.',
  'Räume die drei mit einem weißen Kreuz markierten Stollen.',

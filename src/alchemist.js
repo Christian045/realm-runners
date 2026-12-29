@@ -35,13 +35,7 @@ export function alchemistPose(p,time=0,action=p.heroAction) {
  return {clip,row,frame,gait,progress,direction,face:heroFacing(direction),held,recipe,large:clip==='special'&&frame<7};
 }
 
-export function lockFlaskTarget(p,action,target,recipe) {
- action.target={...target};
- // A queued throw or a soft lock may differ from the current input direction.
- action.direction=directionTo(p,target,action.direction);
- action.recipe=recipe;
-}
-
+export {lockFlaskTarget} from './flask-rules.js?v=0.128.0';
 // Palm, floor contact and resting bottle, from the three fall keys.
 const fallFlasks=[
  [[25,68],[19,76],[19,84],[43,85]],[[25,66],[20,74],[19,84],[43,85]],
